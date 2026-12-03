@@ -1,0 +1,6 @@
+# Garde-fou : ce dépôt est public et ne doit contenir QUE l'application.
+# Une sauvegarde exportée depuis l'appli (Réglages -> Sauvegarder) contient tout
+# le stock, les ventes et les déposants. Elle ne doit jamais pouvoir être publiée.
+*.json
+*.csv
+stock-*

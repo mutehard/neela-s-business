@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- POLITIQUE DE SECURITE. Seul le script dont l'empreinte figure ici peut s'executer, et le
+     reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
+     preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
+     relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-O+gRL0PO6HCX0ckyfD2gRAsWYTFb8oFjcxTCuaS+nLk='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stock v1.0</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stock">
+<meta name="theme-color" content="#f6f5f3">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACbUlEQVR42u3cMWoCQRSA4Th4rYCtYGMrpFTPkMbCJmewzgHSBGwDOZJonUIQMQkEozvvzX5/lW519subXZhkcNjvHqSfKpZAcAgOwSE4BIfgEByCQ3AIDgkOwSE4BIfgEByCQ3AIDsEhwSE4BIfgEByCQ3AIDsEhOCQ4BIfgEByCQ3AIDsEhOASH4JDgEByCQ/dsmPFDr5fjjB97tdnCcXcZi/ksqelcPgoZnbWYz3LNvEIGH+lxNCAjnY9CBh9eZfloEUdjY8MDKRktDI9CBh/5cPRkN4nso5DBRyYcPXwCjemjkMFHDhw9f2uN5qOQwUd0HGQE9FHI4CPZq6wi+KiPw9gIWyHD8IiIg4zgPgoZfPzW4LDfdc/CLb+ujg+ve1sRHIJDuZ85PHnEf9qoieNCxnQycvu/9/b+UddH/W2FjLArUwHH+dgg4+8+ut+IPZAKDsEhOASH4BAcgkNwCA7BIcEhOASH4FCVhs1/w4vzVLet7fMoQyz+f4lWidhW1L/JcRobL6+f97vK89Pj8VpNDg+TQ3AIDsEhOASH4BAcgkNwCA4JDsEhOASH4BAcgkPZa/aY4HQyOp4UPJ7ku/e1TA6ZHA0Njwd/twJHb++fbUVwCA7BITgEh+CQ4BAcgkNwCA7BITgEh+AQHFIVHKvN9vRzB/9kOHXn63O+bn2ZHHyEXZnBYb+rcuH1cuz2Xzdu258cVb4tGWm2FT6Cr1K1bcUWE/+XJwQOeZUVHIJDcAgOCQ7BITgEh+AQHIJDcAgOwSHBITgEh+AQHIJDcAgOwSE4JDgEh+AQHIJDcAgOwSE4BIfgkOAQHLpFXwByu+0c7Es4AAAAAElFTkSuQmCC">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACbUlEQVR42u3cMWoCQRSA4Th4rYCtYGMrpFTPkMbCJmewzgHSBGwDOZJonUIQMQkEozvvzX5/lW519subXZhkcNjvHqSfKpZAcAgOwSE4BIfgEByCQ3AIDgkOwSE4BIfgEByCQ3AIDsEhwSE4BIfgEByCQ3AIDsEhOCQ4BIfgEByCQ3AIDsEhOASH4JDgEByCQ/dsmPFDr5fjjB97tdnCcXcZi/ksqelcPgoZnbWYz3LNvEIGH+lxNCAjnY9CBh9eZfloEUdjY8MDKRktDI9CBh/5cPRkN4nso5DBRyYcPXwCjemjkMFHDhw9f2uN5qOQwUd0HGQE9FHI4CPZq6wi+KiPw9gIWyHD8IiIg4zgPgoZfPzW4LDfdc/CLb+ujg+ve1sRHIJDuZ85PHnEf9qoieNCxnQycvu/9/b+UddH/W2FjLArUwHH+dgg4+8+ut+IPZAKDsEhOASH4BAcgkNwCA7BIcEhOASH4FCVhs1/w4vzVLet7fMoQyz+f4lWidhW1L/JcRobL6+f97vK89Pj8VpNDg+TQ3AIDsEhOASH4BAcgkNwCA4JDsEhOASH4BAcgkPZa/aY4HQyOp4UPJ7ku/e1TA6ZHA0Njwd/twJHb++fbUVwCA7BITgEh+CQ4BAcgkNwCA7BITgEh+AQHFIVHKvN9vRzB/9kOHXn63O+bn2ZHHyEXZnBYb+rcuH1cuz2Xzdu258cVb4tGWm2FT6Cr1K1bcUWE/+XJwQOeZUVHIJDcAgOCQ7BITgEh+AQHIJDcAgOwSHBITgEh+AQHIJDcAgOwSE4JDgEh+AQHIJDcAgOwSE4BIfgkOAQHLpFXwByu+0c7Es4AAAAAElFTkSuQmCC">
+
+<!--
+  Stock (nom provisoire) — inventaire Vinted de Neela.
+  Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
+  Spec : CAHIER-DES-CHARGES-v1.3.md. Contexte : CONTEXTE.md.
+
+  Historique
+    v1.0 — Phase 1 : contenants avec tailles, deposants, articles et lots, references,
+            saisie assistee par l'IA (texte), saisie rapide, vente simple et groupee au
+            prorata, retraits, annulations, reglement simple avec regularisations,
+            inventaire, export et import, rappel de sauvegarde, donnees de demonstration.
+-->
+
+<style>
+/* THEME NEUTRE PROVISOIRE : toutes les couleurs passent par ces variables, pour que
+   l'habillage choisi par Neela se pose en une seule passe. */
+:root {
+  --fond: #f6f5f3; --carte: #ffffff; --texte: #1d1d1f; --doux: #6e6e73; --ligne: #e3e1dd;
+  --accent: #3d5a80; --accent-txt: #ffffff; --accent-doux: #e8eef5;
+  --ok: #2e7d4f; --ok-doux: #e6f2ea; --alerte: #a15c00; --alerte-doux: #fdf1e1;
+  --danger: #b3261e; --danger-doux: #fbe9e7;
+  --rayon: 14px; --ombre: 0 1px 2px rgba(0,0,0,.06);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #121212; --carte: #1e1e1f; --texte: #f2f2f2; --doux: #a1a1a6; --ligne: #333336;
+    --accent: #8fb3e0; --accent-txt: #10233a; --accent-doux: #1f2c3b;
+    --ok: #7cc79a; --ok-doux: #17291e; --alerte: #f0b35a; --alerte-doux: #2e2312;
+    --danger: #ff8a80; --danger-doux: #331715;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--fond); color: var(--texte); }
+body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+       padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+body.modal { overflow: hidden; }
+.hidden { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+input, select, textarea { font-size: 16px; width: 100%; padding: 11px 12px; border: 1px solid var(--ligne);
+  border-radius: 10px; background: var(--carte); }
+textarea { min-height: 110px; resize: vertical; }
+input[type=checkbox] { width: 22px; height: 22px; padding: 0; accent-color: var(--accent); flex: none; }
+label.champ { display: block; margin: 12px 0 4px; font-size: 14px; color: var(--doux); }
+a { color: var(--accent); }
+
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--fond); }
+.top h1 { flex: 1; margin: 0; font-size: 22px; }
+.ico { width: 44px; height: 44px; border: 0; border-radius: 22px; background: var(--carte);
+  box-shadow: var(--ombre); font-size: 20px; }
+main { padding: 0 16px; max-width: 720px; margin: 0 auto; }
+
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex;
+  background: var(--carte); border-top: 1px solid var(--ligne); padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { flex: 1; border: 0; background: none; padding: 9px 0 8px; font-size: 12px; color: var(--doux); }
+.tabs button span { display: block; font-size: 22px; line-height: 26px; }
+.tabs button.on { color: var(--accent); font-weight: 600; }
+
+.carte { background: var(--carte); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 14px; margin: 12px 0; }
+.carte h2 { margin: 0 0 8px; font-size: 17px; }
+.doux { color: var(--doux); } .petit { font-size: 13px; } .gras { font-weight: 600; }
+.ligne { display: flex; align-items: center; gap: 10px; }
+.grow { flex: 1; min-width: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px;
+  padding: 10px 16px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-txt);
+  font-weight: 600; text-decoration: none; }
+.btn.sec { background: var(--accent-doux); color: var(--accent); }
+.btn.danger { background: var(--danger-doux); color: var(--danger); }
+.btn.grand { width: 100%; min-height: 60px; font-size: 19px; margin: 6px 0; }
+.btn.large { width: 100%; margin: 6px 0; }
+.btn.sm { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+.btn:disabled { opacity: .45; }
+.lien { border: 0; background: none; color: var(--accent); padding: 8px 4px; font-size: 16px; }
+.boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.boutons .btn { width: 100%; }
+
+.recherche { display: flex; gap: 8px; margin-top: 4px; }
+.recherche input { font-size: 22px; padding: 14px; }
+.recherche .btn { min-width: 64px; }
+
+.liste { list-style: none; margin: 0; padding: 0; }
+.liste li { display: flex; align-items: center; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--ligne); }
+.liste li:last-child { border-bottom: 0; }
+.liste li[data-act] { cursor: pointer; }
+.ref { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.trunc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pastille { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: var(--accent-doux); color: var(--accent); }
+.pastille.ok { background: var(--ok-doux); color: var(--ok); }
+.pastille.alerte { background: var(--alerte-doux); color: var(--alerte); }
+.pastille.danger { background: var(--danger-doux); color: var(--danger); }
+
+.bandeau { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin: 12px 0; border-radius: var(--rayon);
+  background: var(--alerte-doux); color: var(--texte); }
+.bandeau.info { background: var(--accent-doux); }
+.bandeau b { display: block; }
+.chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chiffres div { background: var(--carte); border-radius: var(--rayon); padding: 12px; box-shadow: var(--ombre); }
+.chiffres b { display: block; font-size: 22px; }
+
+.puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.puce { border: 1px solid var(--ligne); background: var(--carte); border-radius: 18px; padding: 7px 12px; font-size: 14px; }
+.puce.on { background: var(--accent); color: var(--accent-txt); border-color: var(--accent); }
+.choix { display: grid; gap: 8px; margin: 10px 0; }
+.choix .btn { width: 100%; min-height: 56px; }
+.choix .btn.on { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+.contenant-hd { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.num { min-width: 44px; height: 44px; border-radius: 10px; background: var(--accent); color: var(--accent-txt);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; padding: 0 6px; }
+.num.inconnu { background: var(--alerte-doux); color: var(--alerte); }
+
+.prendre { text-align: center; padding: 18px; border-radius: var(--rayon); background: var(--accent); color: var(--accent-txt); margin: 12px 0; }
+.prendre small { display: block; font-size: 15px; opacity: .85; }
+.prendre b { display: block; font-size: 34px; }
+
+.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.35); display: flex; align-items: flex-end; }
+.sh-in { width: 100%; max-width: 720px; margin: 0 auto; height: calc(100% - env(safe-area-inset-top) - 18px);
+  background: var(--fond); border-radius: 18px 18px 0 0; display: flex; flex-direction: column; }
+.sh-hd { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 8px 10px;
+  border-bottom: 1px solid var(--ligne); }
+.sh-hd .lien { justify-self: start; }
+.sh-hd b { font-size: 17px; text-align: center; }
+.sh-bd { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 4px 16px calc(28px + env(safe-area-inset-bottom)); }
+.etapes { display: flex; gap: 4px; margin: 10px 0; }
+.etapes span { flex: 1; height: 4px; border-radius: 2px; background: var(--ligne); }
+.etapes span.on { background: var(--accent); }
+.annonce { white-space: pre-wrap; background: var(--carte); border: 1px solid var(--ligne); border-radius: 10px; padding: 12px; }
+.compteur { text-align: right; font-size: 12px; color: var(--doux); margin-top: 2px; }
+.ia-prix { background: var(--accent-doux); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+.erreur { background: var(--danger-doux); color: var(--danger); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.note { background: var(--accent-doux); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+details summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+table.parts { width: 100%; border-collapse: collapse; }
+table.parts td { padding: 6px 2px; border-bottom: 1px solid var(--ligne); vertical-align: middle; }
+table.parts input { padding: 8px; width: 92px; text-align: right; }
+
+#toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  z-index: 40; max-width: 90%; background: var(--texte); color: var(--fond); padding: 10px 16px; border-radius: 12px; font-size: 15px; }
+#gate { position: fixed; inset: 0; z-index: 50; background: var(--fond); overflow-y: auto;
+  padding: calc(24px + env(safe-area-inset-top)) 22px 40px; }
+#gate ol { padding-left: 22px; } #gate li { margin: 12px 0; font-size: 17px; }
+.offscreen { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+</style>
+</head>
+<body>
+<div id="gate" class="hidden"></div>
+<header class="top">
+  <h1 id="hTitre">Stock</h1>
+  <button class="ico" data-act="reglages" aria-label="Réglages">⚙︎</button>
+</header>
+<main>
+  <section id="v-accueil" class="vue"></section>
+  <section id="v-inventaire" class="vue hidden"></section>
+  <section id="v-ventes" class="vue hidden"></section>
+  <section id="v-depot" class="vue hidden"></section>
+</main>
+<nav class="tabs">
+  <button data-act="onglet" data-x="accueil" class="on"><span>⌂</span>Accueil</button>
+  <button data-act="onglet" data-x="inventaire"><span>▦</span>Inventaire</button>
+  <button data-act="onglet" data-x="ventes"><span>€</span>Ventes</button>
+  <button data-act="onglet" data-x="depot"><span>♥</span>Dépôt</button>
+</nav>
+<div id="sheets"></div>
+<div id="toast" class="hidden"></div>
+<input type="file" id="fichierImport" accept="application/json,.json" class="offscreen">
+<script>
+'use strict';
+/* =========================================================================
+   1. Stockage
+   =========================================================================
+   Un seul objet JSON sous une cle PROPRE A CETTE APPLI. L'origine mutehard.github.io
+   est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
+   Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
+   metier definies : c'est `assainirBase()` qui le valide, comme un import. */
+const VERSION = '1.0';
+const KEY = 'neela-s-business.v1';
+let DB = null;
+const S = () => DB.settings;
+
+/* Le stockage est indisponible quand la page est ouverte depuis le disque (file://)
+   ou en navigation privee : on le detecte pour prevenir au lieu de perdre en silence. */
+let STORAGE_OK = true;
+try { localStorage.setItem(KEY + '.probe', '1'); localStorage.removeItem(KEY + '.probe'); }
+catch (e) { STORAGE_OK = false; }
+
+function chargerBase() {
+  let brut = null;
+  try { brut = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { brut = null; }
+  return assainirBase(brut, true).base;
+}
+
+function save() {
+  if (!STORAGE_OK) return false;
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; }
+  catch (e) {
+    toast('Stockage plein : exporte une sauvegarde depuis les réglages, puis préviens Guy.');
+    return false;
+  }
+}
+
+/* =========================================================================
+   2. Utilitaires
+   ========================================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+
+/* Toute donnee affichee passe par esc(). Les attributs sont toujours entre guillemets
+   doubles : l'apostrophe n'a donc pas besoin d'etre echappee. */
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+let toastMinuterie = 0;
+function toast(msg, ms) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastMinuterie);
+  toastMinuterie = setTimeout(() => t.classList.add('hidden'), ms || 2600);
+}
+
+function aujourdhui() { return dateLocale(Date.now()); }
+function dateLocale(ms) {
+  const d = new Date(ms);
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function dateLisible(iso) {
+  if (!iso) return '';
+  const p = iso.split('-');
+  return (+p[2]) + ' ' + MOIS[+p[1] - 1] + ' ' + p[0];
+}
+function joursDepuis(iso) {
+  if (!iso) return 0;
+  const p = iso.split('-'), q = aujourdhui().split('-');
+  return Math.max(0, Math.round((Date.UTC(+q[0], +q[1] - 1, +q[2]) - Date.UTC(+p[0], +p[1] - 1, +p[2])) / 86400000));
+}
+function anciennete(a) {
+  const j = joursDepuis(a.enLigneDepuis);
+  return j === 0 ? 'en ligne depuis aujourd\'hui' : 'en ligne depuis ' + j + ' jour' + (j > 1 ? 's' : '');
+}
+
+async function copier(texte, quoi) {
+  try { await navigator.clipboard.writeText(texte); }
+  catch (e) {
+    const t = document.createElement('textarea');
+    t.value = texte; t.className = 'offscreen'; document.body.appendChild(t);
+    t.select(); try { document.execCommand('copy'); } catch (e2) {} t.remove();
+  }
+  toast((quoi || 'Texte') + ' copié');
+}
+
+/* Enregistre ou partage un fichier : feuille de partage d'iOS (vers Fichiers ou iCloud
+   Drive), telechargement en repli. Fichier seul, sans titre : sur iOS un titre joint
+   produit un second fichier (lecon de Coach). */
+async function livrerFichier(nom, texte, mime) {
+  const f = new File([texte], nom, { type: mime });
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f] }); return true; }
+    catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  const url = URL.createObjectURL(f);
+  const a = document.createElement('a');
+  a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('Fichier enregistré : ' + nom);
+  return true;
+}
+
+function optionsHtml(liste, valeur, vide) {
+  return (vide !== undefined ? '<option value="">' + esc(vide) + '</option>' : '') +
+    liste.map(x => {
+      const v = typeof x === 'object' ? x.v : x, l = typeof x === 'object' ? x.l : x;
+      return '<option value="' + esc(v) + '"' + (v === valeur ? ' selected' : '') + '>' + esc(l) + '</option>';
+    }).join('');
+}
+/* Liste fermee : une valeur stockee qui n'est plus dans la liste reste affichee et
+   selectionnee, pour ne jamais la perdre en enregistrant la fiche (spec 4.8). */
+function selectListe(cle, liste, valeur, vide) {
+  const l = valeur && liste.indexOf(valeur) < 0 ? liste.concat([valeur]) : liste;
+  return '<select data-k="' + cle + '">' + optionsHtml(l, valeur || '', vide === undefined ? '—' : vide) + '</select>';
+}
+function champ(label, html) { return '<label class="champ">' + esc(label) + '</label>' + html; }
+function entree(cle, valeur, attrs) {
+  return '<input data-k="' + cle + '" value="' + esc(valeur == null ? '' : valeur) + '" ' + (attrs || '') + '>';
+}
+function centimesVersSaisie(c) { return c ? (c / 100).toFixed(2).replace('.', ',') : ''; }
+
+function contenantDe(id) { return DB.contenants.find(c => c.id === id) || null; }
+function deposantDe(id) { return DB.deposants.find(d => d.id === id) || null; }
+function articleDe(id) { return DB.articles.find(a => a.id === id) || null; }
+function venteDe(id) { return DB.ventes.find(v => v.id === id) || null; }
+function libelleContenant(c) { return c ? 'n° ' + c.numero + (c.libelle ? ' · ' + c.libelle : '') : 'Contenant inconnu'; }
+function contenantsActifs() { return DB.contenants.filter(c => !c.archive).sort(comparerNumeros); }
+function deposantsActifs() { return DB.deposants.filter(d => !d.archive).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); }
+
+/* =========================================================================
+   3. Client Groq
+   =========================================================================
+   Mecanique reprise de Coach, sans ses reglages propres a l'alimentation :
+   - verrou par modele, pose sur un refus 429 avec le delai de Groq ;
+   - comptabilite locale de la minute glissante (les en-tetes x-ratelimit-* ne sont
+     PAS lisibles depuis le navigateur : CORS), corrigee par le chiffre reel de Groq ;
+   - options refusees par un modele (response_format, reasoning_*) memorisees ;
+   - journal des 12 derniers echanges, sans cle ni prompt, affiche dans les reglages.
+   L'analyse d'un refus est une fonction pure (`analyserRefus`, section 4), testee. */
+const GROQ = 'https://api.groq.com/openai/v1';
+const JOURNAL_MAX = 12;
+
+function modeleDe(emploi) { return (S().modeles[emploi] || '').trim() || MODELES_DEFAUT[emploi]; }
+
+function noterEchange(modele, emploi, statut, detail) {
+  const l = S().journalGroq;
+  l.push({ t: Date.now(), m: String(modele || '').slice(0, 60), e: emploi, s: statut,
+           d: String(detail || '').replace(/org_[A-Za-z0-9]+/g, 'org_…').slice(0, 220) });
+  while (l.length > JOURNAL_MAX) l.shift();
+}
+
+function verrouRestant(modele) {
+  const v = S().verrous[modele];
+  if (!v) return 0;
+  const r = Math.ceil((v.fin - Date.now()) / 1000);
+  if (r <= 0) { delete S().verrous[modele]; return 0; }
+  return r;
+}
+function poserVerrou(modele, secondes, parJour) {
+  S().verrous[modele] = { fin: Date.now() + secondes * 1000, parJour: !!parJour };
+}
+
+/* Reservation dans la minute glissante : prompt estime (environ 3 caracteres par jeton)
+   plus la marge de reponse, comme Groq l'oppose a l'admission. */
+function estimerJetons(body) { return Math.ceil(JSON.stringify(body.messages).length / 3) + (body.max_tokens || 0); }
+function attenteMinute(modele, estim) {
+  const t = Date.now();
+  S().reservations = S().reservations.filter(x => t - x.t < 60000);
+  const miennes = S().reservations.filter(x => x.m === modele).sort((a, b) => a.t - b.t);
+  const limite = tpmDe(modele);
+  let cumul = miennes.reduce((s, x) => s + x.n, 0);
+  if (cumul + estim <= limite || estim > limite) return 0;
+  for (const x of miennes) {
+    cumul -= x.n;
+    if (cumul + estim <= limite) return Math.max(1, Math.ceil((x.t + 60000 - t) / 1000));
+  }
+  return 60;
+}
+
+function erreurIA(message, type, secondes) {
+  const e = new Error(message); e.type = type; e.secondes = secondes || 0; return e;
+}
+
+async function groqAppel(body, emploi) {
+  const cle = (S().apiKey || '').trim();
+  if (!cle) throw erreurIA('Aucune clé Groq : ajoute-la dans les réglages, ou remplis l\'annonce toi-même.', 'cle');
+  const reste = verrouRestant(body.model);
+  if (reste) throw erreurIA(messagePause(reste, S().verrous[body.model].parJour), 'quota', reste);
+  const estim = estimerJetons(body);
+  const attente = attenteMinute(body.model, estim);
+  if (attente) { poserVerrou(body.model, attente, false); save(); throw erreurIA(messagePause(attente, false), 'quota', attente); }
+  const resa = { t: Date.now(), m: body.model, n: estim };
+  S().reservations.push(resa);
+
+  let res;
+  try {
+    res = await fetch(GROQ + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cle },
+      body: JSON.stringify(body)
+    });
+  } catch (e) {
+    noterEchange(body.model, emploi, 0, 'pas de connexion'); save();
+    throw erreurIA('Pas de connexion internet. Tu peux remplir l\'annonce toi-même.', 'reseau');
+  }
+  const txt = await res.text();
+  let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (res.ok) {
+    if (j && j.usage && j.usage.total_tokens) resa.n = j.usage.total_tokens;
+    noterEchange(body.model, emploi, 200, j && j.usage ? 'jetons ' + j.usage.total_tokens : '');
+    save();
+    return j;
+  }
+  const msg = (j && j.error && j.error.message) || txt.slice(0, 200);
+  noterEchange(body.model, emploi, res.status, msg);
+  const r = analyserRefus(res.status, msg, j && j.error && j.error.code, res.headers.get('retry-after'));
+  if (r.type === 'quota') poserVerrou(body.model, r.secondes, r.parJour);
+  save();
+  const e = erreurIA(r.message, r.type, r.secondes);
+  e.raw = msg;
+  if (r.type === 'json') e.genRatee = (j && j.error && j.error.failed_generation) || '';
+  throw e;
+}
+
+/* Options demandees a un modele, moins celles qu'il a deja refusees. Trois essais au
+   plus : chacun apprend au moins une option refusee de plus. Jamais une boucle. */
+function optionsPour(modele) {
+  const ref = S().optionsRefusees[modele] || [];
+  const o = {};
+  if (ref.indexOf('response_format') < 0) o.response_format = { type: 'json_object' };
+  if (/gpt-oss/i.test(modele) && ref.indexOf('reasoning_effort') < 0) o.reasoning_effort = 'low';
+  if (/qwen/i.test(modele) && ref.indexOf('reasoning_format') < 0) o.reasoning_format = 'hidden';
+  return o;
+}
+function noterOptionsRefusees(modele, msg, o) {
+  const cles = Object.keys(o).filter(k => msg.indexOf(k) >= 0 || (k === 'response_format' && /json_object/i.test(msg)));
+  if (!cles.length) return false;
+  const l = S().optionsRefusees[modele] || (S().optionsRefusees[modele] = []);
+  cles.forEach(k => { if (l.indexOf(k) < 0) l.push(k); });
+  save();
+  return true;
+}
+async function groqJson(body, emploi) {
+  for (let essai = 0; ; essai++) {
+    const o = optionsPour(body.model);
+    try {
+      const j = await groqAppel(Object.assign({}, body, o), emploi);
+      const c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      const r = lireJson(c);
+      if (!r) throw erreurIA('La réponse de l\'assistant est illisible. Réessaie, ou remplis l\'annonce toi-même.', 'json');
+      return r;
+    } catch (e) {
+      if (e.type === 'json' && e.genRatee) { const r = lireJson(e.genRatee); if (r) return r; }
+      if (e.type !== 'option' || essai >= 2 || !noterOptionsRefusees(body.model, e.raw || '', o)) throw e;
+    }
+  }
+}
+
+async function chargerModeles() {
+  const cle = (S().apiKey || '').trim();
+  if (!cle) throw erreurIA('Ajoute d\'abord la clé Groq.', 'cle');
+  let res;
+  try { res = await fetch(GROQ + '/models', { headers: { 'Authorization': 'Bearer ' + cle } }); }
+  catch (e) { throw erreurIA('Pas de connexion internet.', 'reseau'); }
+  noterEchange('—', 'liste des modèles', res.status, '');
+  if (res.status === 401) { save(); throw erreurIA('La clé Groq est refusée. Vérifie-la.', 'cle'); }
+  if (!res.ok) { save(); throw erreurIA('Groq ne répond pas correctement (' + res.status + ').', 'autre'); }
+  const j = await res.json();
+  S().modelesDispo = (j.data || []).map(x => String(x.id || ''))
+    .filter(id => id && !/whisper|tts|guard|playai|orpheus|compound|distil/i.test(id)).sort();
+  save();
+  return S().modelesDispo;
+}
+
+/* La seule charge utile envoyee a Groq en phase 1 : la redaction d'une annonce. Elle
+   contient le texte de Neela, la nature de l'article, les listes fermees et son style.
+   Jamais de deposant, de prix d'achat, de contenant ni de donnee d'inventaire. */
+function construireDemande(entree) {
+  const L = S().listes;
+  const sys = [
+    'Tu rédiges des annonces Vinted pour une vendeuse d\'articles d\'occasion, surtout des vêtements pour bébés et enfants.',
+    'Réponds UNIQUEMENT par un objet JSON avec exactement ces clés : titre, description, categorie, taille, genre, marque, couleur, matiere, etat, prix. prix est un objet { "min": nombre, "max": nombre, "suggere": nombre, "justification": texte }.',
+    'Règles :',
+    '- categorie : une valeur EXACTE de cette liste, sinon "" : ' + L.categories.join(' | '),
+    '- taille : une valeur EXACTE de cette liste, sinon "" : ' + L.tailles.join(' | '),
+    '- genre : une valeur EXACTE de cette liste, sinon "" : ' + L.genres.join(' | '),
+    '- etat : une valeur EXACTE de cette liste, sinon "" : ' + ETATS.join(' | '),
+    '- N\'invente jamais une marque, une taille, une couleur ou une matière qui n\'a pas été dite. En cas de doute, laisse le champ vide ("").',
+    '- titre : court et adapté à Vinted (type d\'article, marque si connue, taille).',
+    '- description : uniquement le texte de l\'annonce. Pas de titre, pas de prix, pas de référence.',
+    '- prix en euros (nombres) : réaliste pour Vinted, où beaucoup d\'articles bébé se vendent quelques euros. Tiens compte de la marque, de l\'état et du type d\'article. Pour un lot, raisonne sur le lot entier : son intérêt est d\'amortir les frais de port.',
+    '- justification : une seule phrase courte.'
+  ];
+  if (S().ton.instructions) sys.push('Consignes de style de la vendeuse :\n' + S().ton.instructions.slice(0, 2000));
+  const ex = S().ton.exemples.slice(0, 10).map(x => x.slice(0, 1200));
+  if (ex.length) sys.push('Exemples d\'annonces de la vendeuse, dont tu imites le style :\n' +
+    ex.map((x, i) => '--- Exemple ' + (i + 1) + ' ---\n' + x).join('\n'));
+  const user = (entree.nature === 'lot' ? 'Lot de ' + entree.nbPieces + ' pièces.' : 'Article seul.') +
+    '\nDescription donnée par la vendeuse :\n' + entree.texte.slice(0, 3000);
+  return { model: modeleDe('texte'), max_tokens: 2000, temperature: 0.5,
+           messages: [{ role: 'system', content: sys.join('\n') }, { role: 'user', content: user }] };
+}
+
+/* =========================================================================
+   4. Metier
+   =========================================================================
+   Tout ce qui est entre les marqueurs <METIER> est PUR : ni DOM, ni localStorage, ni
+   API propre au navigateur. verifier-metier.py extrait ce bloc et l'execute avec
+   osascript -l JavaScript (moteur integre a macOS) contre des cas attendus. Toute
+   fonction ajoutee ici doit rester executable hors navigateur. */
+/* <METIER> */
+const LISTES_DEFAUT = {
+  tailles: ['Naissance', '1 mois', '3 mois', '6 mois', '9 mois', '12 mois', '18 mois', '24 mois',
+            '3 ans', '4 ans', '5 ans', '6 ans', '8 ans', '10 ans', '12 ans', '14 ans', 'Taille unique'],
+  categories: ['Bodies', 'Pyjamas et grenouillères', 'Ensembles', 'Hauts et t-shirts', 'Pulls et gilets',
+               'Pantalons et leggings', 'Robes et jupes', 'Shorts', 'Manteaux et vestes', 'Combinaisons',
+               'Chaussures', 'Accessoires', 'Linge et gigoteuses', 'Maillots de bain', 'Autre'],
+  genres: ['Fille', 'Garçon', 'Mixte']
+};
+const ETATS = ['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant'];
+const ORIGINES = ['don', 'achat', 'depot'];
+const MOTIFS_RETRAIT = ['Donné', 'Abîmé', 'Perdu', 'Rendu au déposant', 'Autre'];
+const MODES_PAIEMENT = ['Espèces', 'Virement', 'Wero', 'PayPal', 'Autre'];
+const TYPES_CONTENANT = ['Boîte', 'Bac tissu', 'Bac plastique', 'Autre'];
+const MODELES_DEFAUT = { texte: 'openai/gpt-oss-20b', vision: 'qwen/qwen3.8-27b', transcription: 'whisper-large-v3-turbo' };
+/* Etats techniques : jamais exportes, conserves a l'import (la cle API en premier). */
+const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo'];
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+function nouvelleBase() {
+  return {
+    version: 1,
+    settings: {
+      apiKey: '', modeles: { texte: '', vision: '', transcription: '' },
+      ton: { instructions: '', exemples: [] },
+      listes: { tailles: LISTES_DEFAUT.tailles.slice(), categories: LISTES_DEFAUT.categories.slice(), genres: LISTES_DEFAUT.genres.slice() },
+      prochainNumeroRef: 1, seuilInvendusJours: 60,
+      derniereOrigine: 'don', dernierDeposantId: '',
+      lastExport: 0, remindAfter: 0, accueilFait: false,
+      journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: []
+    },
+    contenants: [], deposants: [], articles: [], ventes: [], regularisations: [], reglements: []
+  };
+}
+
+/* ---- Conversions sures : une valeur lue (stockage, import, IA) n'est jamais recopiee
+   telle quelle, elle est ramenee a son type. */
+function versEntier(v, def) {
+  const n = typeof v === 'number' ? v : parseFloat(v);
+  return isFinite(n) ? Math.round(n) : def;
+}
+function versTexte(v, max) { return (v == null || typeof v === 'object' ? '' : String(v)).slice(0, max || 2000); }
+function versBool(v) { return v === true; }
+function versDate(v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; }
+function versListe(v, f) { return Array.isArray(v) ? v.map(f).filter(x => x !== null && x !== '') : []; }
+function parmi(v, liste, def) { return liste.indexOf(v) >= 0 ? v : def; }
+function borner(n, a, b) { return Math.min(b, Math.max(a, n)); }
+function dedoublonner(l) { const vu = {}; return l.filter(x => { const k = normaliserTexte(x); if (vu[k]) return false; vu[k] = 1; return true; }); }
+function objetSimple(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+
+function normaliserTexte(s) {
+  return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+
+/* ---- Montants : centimes entiers, formatage francais fait a la main (Intl peut varier
+   d'un moteur a l'autre). */
+function euros(c) {
+  c = Math.round(c || 0);
+  const neg = c < 0; c = Math.abs(c);
+  const e = Math.floor(c / 100), ct = c % 100;
+  return (neg ? '−' : '') + String(e).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + (ct < 10 ? '0' : '') + ct + ' €';
+}
+/* Saisie d'un montant en euros -> centimes. null si vide, NaN si illisible. */
+function lireEuros(v) {
+  const s = String(v == null ? '' : v).replace(/[\s €]/g, '').replace(',', '.');
+  if (s === '') return null;
+  if (!/^\d+(\.\d{0,2})?$/.test(s)) return NaN;
+  return Math.round(parseFloat(s) * 100);
+}
+
+/* ---- References (spec 4.4). Chiffres seuls, 4 chiffres avec zeros a gauche, puis 5
+   au-dela de 9 999. Le format n'agit qu'a l'emission : les references emises sont
+   stockees telles quelles. */
+function formaterReference(n) { const s = String(n); return s.length >= 4 ? s : ('0000' + s).slice(-4); }
+/* Cle de comparaison : ignore casse, espaces, points, tirets, prefixe « Réf. » et zeros
+   de tete. null si la requete n'est pas une reference. « 427 », « 0427 » et « réf.0427 »
+   donnent la meme cle. */
+function cleReference(q) {
+  let s = String(q == null ? '' : q).toLowerCase().trim();
+  s = s.replace(/^r[ée]f\.?/, '').replace(/[\s.\-_:#]/g, '');
+  if (!/^\d+$/.test(s)) return null;
+  return s.replace(/^0+(?=\d)/, '');
+}
+/* Le compteur ne recule jamais : a l'import on garde le plus grand du compteur local,
+   de celui du fichier, et de la plus haute reference + 1 (spec 8). */
+function compteurApresImport(local, fichier, refs) {
+  let m = Math.max(versEntier(local, 1), versEntier(fichier, 1), 1);
+  (refs || []).forEach(r => { const k = parseInt(cleReference(r) || '', 10); if (isFinite(k) && k + 1 > m) m = k + 1; });
+  return m;
+}
+function texteAnnonce(a) { return (a.description || '').trim() + '\n\nRéf. ' + a.ref; }
+
+/* ---- Argent du depot-vente (spec 4.2). UNE seule fonction pour le montant du. */
+function montantDu(prixVente, taux) { return Math.round(prixVente * taux / 100); }
+
+/* Repartition d'un total (centimes) au prorata de poids, par la methode du plus fort
+   reste : chaque part est arrondie vers le bas, puis les centimes restants vont aux
+   parts qui ont le plus perdu a l'arrondi. La somme des parts vaut EXACTEMENT le total.
+   Poids tous nuls : parts egales. */
+function repartirProrata(total, poids) {
+  const n = poids.length;
+  if (!n) return [];
+  let p = poids.map(x => Math.max(0, x || 0));
+  let somme = p.reduce((a, b) => a + b, 0);
+  if (somme === 0) { p = p.map(() => 1); somme = n; }
+  const bruts = p.map(x => total * x / somme);
+  const parts = bruts.map(b => Math.floor(b + 1e-9));
+  const reste = total - parts.reduce((a, b) => a + b, 0);
+  const ordre = bruts.map((b, i) => ({ i: i, f: b - Math.floor(b + 1e-9) })).sort((a, b) => b.f - a.f || a.i - b.i);
+  for (let k = 0; k < reste; k++) parts[ordre[k % n].i]++;
+  return parts;
+}
+
+/* Ce qui reste a regler a un deposant : ventes non reglees et regularisations
+   (negatives, nees d'une annulation apres reglement) non soldees. */
+function elementsNonRegles(deposantId, base) {
+  return {
+    articles: base.articles.filter(a => a.origine === 'depot' && a.deposantId === deposantId && a.statut === 'vendu' && !a.reglementId),
+    regularisations: base.regularisations.filter(r => r.deposantId === deposantId && !r.reglementId)
+  };
+}
+function soldeDeposant(deposantId, base) {
+  const e = elementsNonRegles(deposantId, base);
+  return e.articles.reduce((s, a) => s + a.montantDu, 0) + e.regularisations.reduce((s, r) => s + r.montant, 0);
+}
+
+/* ---- Contenants (spec 4.5) */
+function comparerNumeros(a, b) { return String(a.numero).localeCompare(String(b.numero), 'fr', { numeric: true }); }
+/* Contenant propose a la saisie : celui dont les tailles contiennent la taille de
+   l'article ; s'il y en a plusieurs, le plus recemment utilise pour cette taille.
+   Aucun : le plus recemment utilise pour cette taille, puis tout court. */
+function contenantPropose(taille, base) {
+  const actifs = base.contenants.filter(c => !c.archive);
+  if (!actifs.length) return '';
+  const usage = (cid, t) => base.articles.reduce((m, a) => (a.contenantId === cid && (!t || a.taille === t) && a.creeLe > m) ? a.creeLe : m, 0);
+  if (taille) {
+    const declares = actifs.filter(c => c.tailles.indexOf(taille) >= 0);
+    if (declares.length) return declares.slice().sort((x, y) => usage(y.id, taille) - usage(x.id, taille) || comparerNumeros(x, y))[0].id;
+    const parTaille = actifs.map(c => ({ c: c, t: usage(c.id, taille) })).filter(x => x.t > 0).sort((a, b) => b.t - a.t);
+    if (parTaille.length) return parTaille[0].c.id;
+  }
+  const parUsage = actifs.map(c => ({ c: c, t: usage(c.id, '') })).filter(x => x.t > 0).sort((a, b) => b.t - a.t);
+  return parUsage.length ? parUsage[0].c.id : '';
+}
+
+/* ---- Rappel de sauvegarde (spec 8.3) : 7 jours ou 20 ventes depuis le dernier export.
+   Les ventes sont comptees a partir des ventes enregistrees, sans compteur separe. */
+function rappelExport(maintenant, settings, base) {
+  if (!base.articles.length || maintenant < (settings.remindAfter || 0)) return null;
+  const debut = settings.lastExport || base.articles.reduce((m, a) => Math.min(m, a.creeLe || maintenant), maintenant);
+  const jours = Math.floor((maintenant - debut) / 86400000);
+  const ventes = base.ventes.reduce((n, v) => n + (v.creeLe > (settings.lastExport || 0) ? v.articleIds.length : 0), 0);
+  return (jours >= 7 || ventes >= 20) ? { jours: jours, ventes: ventes } : null;
+}
+
+/* ---- Recherche (spec 6.1). Reference d'abord, puis titre, marque, taille. */
+function rechercher(q, articles) {
+  const cle = cleReference(q);
+  if (cle !== null) {
+    const exact = articles.find(a => cleReference(a.ref) === cle) || null;
+    const proches = articles.filter(a => a !== exact && (cleReference(a.ref) || '').indexOf(cle) === 0)
+      .sort((a, b) => a.ref.localeCompare(b.ref, 'fr', { numeric: true })).slice(0, 20);
+    /* « Unique » : aucune autre reference ne commence par les chiffres TELS QUE TAPES,
+       zeros compris. La saisie peut alors ouvrir la fiche sans attendre : « 0427 » et
+       « 0042 » sont complets, « 427 » ne l'est pas si 4270 existe. */
+    const tape = String(q).replace(/[^\d]/g, '');
+    const unique = !!exact && !articles.some(a => a !== exact && String(a.ref).indexOf(tape) === 0);
+    return { exact: exact, unique: unique, resultats: (exact ? [exact] : []).concat(proches) };
+  }
+  const mots = normaliserTexte(q).split(' ').filter(Boolean);
+  if (!mots.length) return { exact: null, unique: false, resultats: [] };
+  const notes = [];
+  articles.forEach(a => { const s = scoreTexte(a, mots); if (s > 0) notes.push({ a: a, s: s }); });
+  notes.sort((x, y) => y.s - x.s || (y.a.creeLe || 0) - (x.a.creeLe || 0));
+  return { exact: null, unique: false, resultats: notes.slice(0, 50).map(x => x.a) };
+}
+
+/* Score d'un article pour une recherche en mots (0 = ne correspond pas).
+   mots : la requete normalisee (minuscules, sans accents), decoupee en mots.
+   Sert surtout a retrouver les articles repris, qui n'ont pas de reference dans Vinted.
+
+   TODO(Guy) : c'est ici que se decide l'ordre des resultats. Version provisoire :
+   tous les mots doivent apparaitre quelque part, score 1. */
+function scoreTexte(article, mots) {
+  const foin = normaliserTexte([article.titre, article.marque, article.taille, article.categorie, article.couleur].join(' '));
+  return mots.every(m => foin.indexOf(m) >= 0) ? 1 : 0;
+}
+
+/* ---- IA (spec 7) */
+function lireJson(txt) {
+  if (!txt || typeof txt !== 'string') return null;
+  try { const o = JSON.parse(txt); return o && typeof o === 'object' ? o : null; } catch (e) {}
+  const a = txt.indexOf('{'), b = txt.lastIndexOf('}');
+  if (a >= 0 && b > a) { try { return JSON.parse(txt.slice(a, b + 1)); } catch (e) {} }
+  return null;
+}
+/* Proposition de l'IA -> valeurs typees. Hors des listes fermees : vide. Prix en euros
+   -> centimes. Une eventuelle ligne de reference ajoutee par le modele est retiree :
+   c'est l'appli, et elle seule, qui l'ajoute. */
+function validerPropositionIA(o, listes) {
+  o = objetSimple(o);
+  const t = (v, max) => versTexte(v, max).trim();
+  const choisir = (v, liste) => { const k = normaliserTexte(t(v, 80)); return k ? (liste.find(e => normaliserTexte(e) === k) || '') : ''; };
+  const enCentimes = v => {
+    const n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(',', '.'));
+    return isFinite(n) && n > 0 && n <= 1000 ? Math.round(n * 100) : 0;  /* au-dela de 1 000 € : reponse aberrante (centimes ?) */
+  };
+  const p = objetSimple(o.prix);
+  let min = enCentimes(p.min), max = enCentimes(p.max), sug = enCentimes(p.suggere);
+  if (min && max && min > max) { const x = min; min = max; max = x; }
+  if (sug && max && sug > max) sug = max;
+  if (sug && min && sug < min) sug = min;
+  return {
+    titre: t(o.titre, 120),
+    description: t(o.description, 5000).replace(/\s*r[ée]f(érence)?\.?\s*:?\s*\d+\s*$/i, '').trim(),
+    categorie: choisir(o.categorie, listes.categories), taille: choisir(o.taille, listes.tailles),
+    genre: choisir(o.genre, listes.genres), etat: choisir(o.etat, ETATS),
+    marque: t(o.marque, 60), couleur: t(o.couleur, 40), matiere: t(o.matiere, 80),
+    prix: { min: min, max: max, suggere: sug, justification: t(p.justification, 240) }
+  };
+}
+/* Marque proposee -> marque deja connue si elle ne differe que par la casse, les
+   accents, les espaces ou les tirets (« petit-bateau » -> « Petit Bateau »). */
+function rapprocherMarque(m, connues) {
+  const cle = x => normaliserTexte(x).replace(/[\s\-'’.]/g, '');
+  const k = cle(m);
+  if (!k) return '';
+  return connues.find(c => cle(c) === k) || String(m).trim();
+}
+function messagePause(secondes, parJour) {
+  return parJour
+    ? 'L\'assistant a atteint sa limite du jour. Il revient demain ; en attendant, remplis l\'annonce toi-même.'
+    : 'L\'assistant fait une pause, réessaie dans ' + secondes + ' s. Tu peux aussi remplir l\'annonce toi-même.';
+}
+/* Refus de Groq -> type, delai et message pour Neela (ce qu'il faut faire, pas ce qui
+   a plante). Le delai vient de l'en-tete retry-after s'il est lisible, sinon du texte
+   de Groq (« try again in 14.07s », « 1m3.5s »). */
+function analyserRefus(statut, message, code, retryAfter) {
+  const m = String(message || '');
+  if (statut === 401) return { type: 'cle', secondes: 0, message: 'La clé Groq est refusée. Vérifie-la dans les réglages, ou remplis l\'annonce toi-même.' };
+  if (statut === 400 && (code === 'json_validate_failed' || /failed to validate json/i.test(m)))
+    return { type: 'json', secondes: 0, message: 'La réponse de l\'assistant est incomplète. Réessaie, ou remplis l\'annonce toi-même.' };
+  if (statut === 400 && /reasoning_format|reasoning_effort|include_reasoning|response_format|json_object/i.test(m))
+    return { type: 'option', secondes: 0, message: m };
+  if (statut === 429) {
+    const parJour = /per day|\bRPD\b|\bTPD\b|\bASD\b/i.test(m);
+    let s = parseInt(retryAfter || '0', 10) || 0;
+    const mn = m.match(/try again in (\d+)m([\d.]+)s/i), sec = m.match(/try again in ([\d.]+)s/i);
+    if (!s && mn) s = (+mn[1]) * 60 + parseFloat(mn[2]);
+    else if (!s && sec) s = parseFloat(sec[1]);
+    if (!s) s = parJour ? 3600 : 60;
+    s = Math.ceil(s) + (parJour ? 0 : 2);
+    return { type: 'quota', secondes: s, parJour: parJour, message: messagePause(s, parJour) };
+  }
+  if (/request too large|tokens per minute/i.test(m))
+    return { type: 'taille', secondes: 0, message: 'La demande est trop longue pour ton compte Groq. Raccourcis le texte, ou retire des exemples d\'annonces dans les réglages.' };
+  if (statut === 404 || /model/i.test(m))
+    return { type: 'modele', secondes: 0, message: 'Le modèle choisi n\'est plus disponible chez Groq. Choisis-en un autre dans les réglages.' };
+  return { type: 'autre', secondes: 0, message: 'L\'assistant ne répond pas correctement (erreur ' + statut + '). Tu peux remplir l\'annonce toi-même.' };
+}
+function tpmDe(modele) { return /gpt-oss/i.test(modele) ? 8000 : 6000; }
+
+/* ---- Validation d'une base (stockage ou import). Chaque champ est ramene a son type ;
+   rien n'est recopie tel quel. Les entrees qui ne sont pas des objets sont ignorees,
+   les autres sont conservees (une base abimee ne perd pas d'articles en silence).
+   garderTech : conserver les etats techniques (lecture du stockage local), jamais
+   pour un import. Renvoie { base, exporteLe }. */
+function assainirBase(b, garderTech) {
+  const base = nouvelleBase();
+  if (!b || typeof b !== 'object') return { base: base, exporteLe: 0 };
+  const s = objetSimple(b.settings), N = base.settings;
+  const mo = objetSimple(s.modeles);
+  N.modeles = { texte: versTexte(mo.texte, 100), vision: versTexte(mo.vision, 100), transcription: versTexte(mo.transcription, 100) };
+  const ton = objetSimple(s.ton);
+  N.ton = { instructions: versTexte(ton.instructions, 3000), exemples: versListe(ton.exemples, x => versTexte(x, 3000).trim()).slice(0, 20) };
+  const li = objetSimple(s.listes);
+  ['tailles', 'categories', 'genres'].forEach(k => {
+    const v = dedoublonner(versListe(li[k], x => versTexte(x, 60).trim()));
+    if (v.length) N.listes[k] = v;
+  });
+  N.prochainNumeroRef = Math.max(1, versEntier(s.prochainNumeroRef, 1));
+  N.seuilInvendusJours = borner(versEntier(s.seuilInvendusJours, 60), 1, 3650);
+  N.derniereOrigine = parmi(s.derniereOrigine, ORIGINES, 'don');
+  N.dernierDeposantId = versTexte(s.dernierDeposantId, 40);
+  N.lastExport = Math.max(0, versEntier(s.lastExport, 0));
+  N.remindAfter = Math.max(0, versEntier(s.remindAfter, 0));
+  N.accueilFait = versBool(s.accueilFait);
+  if (garderTech) {
+    N.apiKey = versTexte(s.apiKey, 300);
+    N.journalGroq = (Array.isArray(s.journalGroq) ? s.journalGroq : []).filter(x => x && typeof x === 'object').slice(-12);
+    N.optionsRefusees = objetSimple(s.optionsRefusees);
+    N.verrous = objetSimple(s.verrous);
+    N.reservations = (Array.isArray(s.reservations) ? s.reservations : []).filter(x => x && typeof x === 'object');
+    N.modelesDispo = versListe(s.modelesDispo, x => versTexte(x, 100));
+  }
+  const ident = v => versTexte(v, 40) || uid();
+  const objets = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object' && !Array.isArray(x));
+
+  base.contenants = objets(b.contenants).map(c => ({
+    id: ident(c.id), numero: versTexte(c.numero, 20).trim(), libelle: versTexte(c.libelle, 80),
+    tailles: versListe(c.tailles, x => versTexte(x, 60)), type: parmi(c.type, TYPES_CONTENANT, 'Autre'),
+    notes: versTexte(c.notes, 500), archive: versBool(c.archive), creeLe: Math.max(0, versEntier(c.creeLe, 0)), demo: versBool(c.demo)
+  }));
+  base.deposants = objets(b.deposants).map(d => ({
+    id: ident(d.id), nom: versTexte(d.nom, 80).trim() || 'Sans nom', taux: borner(versEntier(d.taux, 0), 0, 100),
+    archive: versBool(d.archive), creeLe: Math.max(0, versEntier(d.creeLe, 0)), demo: versBool(d.demo)
+  }));
+  const cent = v => Math.max(0, versEntier(v, 0));
+  base.articles = objets(b.articles).map(a => ({
+    id: ident(a.id), ref: /^\d{1,7}$/.test(String(a.ref || '')) ? String(a.ref) : '',
+    nature: parmi(a.nature, ['article', 'lot'], 'article'), nbPieces: borner(versEntier(a.nbPieces, 1), 1, 999),
+    titre: versTexte(a.titre, 200), description: versTexte(a.description, 5000),
+    categorie: versTexte(a.categorie, 60), taille: versTexte(a.taille, 60), genre: versTexte(a.genre, 60),
+    marque: versTexte(a.marque, 60), couleur: versTexte(a.couleur, 40), matiere: versTexte(a.matiere, 80),
+    etat: versTexte(a.etat, 40),
+    origine: parmi(a.origine, ORIGINES, 'don'), prixAchat: cent(a.prixAchat),
+    deposantId: versTexte(a.deposantId, 40), tauxReverse: borner(versEntier(a.tauxReverse, 0), 0, 100),
+    contenantId: versTexte(a.contenantId, 40),
+    prixAffiche: cent(a.prixAffiche),
+    historiquePrix: objets(a.historiquePrix).map(h => ({ date: versDate(h.date), prix: cent(h.prix) })).filter(h => h.date),
+    lienVinted: /^https:\/\//i.test(String(a.lienVinted || '')) ? versTexte(a.lienVinted, 500) : '',
+    refDansVinted: versBool(a.refDansVinted), enLigneDepuis: versDate(a.enLigneDepuis),
+    statut: parmi(a.statut, ['en_stock', 'vendu', 'retire'], 'en_stock'), creeLe: Math.max(0, versEntier(a.creeLe, 0)),
+    dejaVendu: versBool(a.dejaVendu),
+    venteId: versTexte(a.venteId, 40), venduLe: versDate(a.venduLe), prixVente: cent(a.prixVente),
+    montantDu: cent(a.montantDu), reglementId: versTexte(a.reglementId, 40),
+    retraitMotif: versTexte(a.retraitMotif, 40), retraitPrecision: versTexte(a.retraitPrecision, 200), retireLe: versDate(a.retireLe),
+    notes: versTexte(a.notes, 1000), demo: versBool(a.demo)
+  }));
+  base.ventes = objets(b.ventes).map(v => ({
+    id: ident(v.id), date: versDate(v.date), creeLe: Math.max(0, versEntier(v.creeLe, 0)), total: cent(v.total),
+    articleIds: versListe(v.articleIds, x => versTexte(x, 40)),
+    retours: objets(v.retours).map(r => ({ articleId: versTexte(r.articleId, 40), part: cent(r.part), date: versDate(r.date) })),
+    annulee: versBool(v.annulee), demo: versBool(v.demo)
+  }));
+  base.regularisations = objets(b.regularisations).map(r => ({
+    id: ident(r.id), deposantId: versTexte(r.deposantId, 40), date: versDate(r.date),
+    montant: Math.min(0, versEntier(r.montant, 0)), articleId: versTexte(r.articleId, 40),
+    venteId: versTexte(r.venteId, 40), reglementId: versTexte(r.reglementId, 40), demo: versBool(r.demo)
+  }));
+  base.reglements = objets(b.reglements).map(r => ({
+    id: ident(r.id), deposantId: versTexte(r.deposantId, 40), date: versDate(r.date),
+    mode: parmi(r.mode, MODES_PAIEMENT, ''), montant: cent(r.montant),
+    articleIds: versListe(r.articleIds, x => versTexte(x, 40)),
+    regularisationIds: versListe(r.regularisationIds, x => versTexte(x, 40)), demo: versBool(r.demo)
+  }));
+  /* Une reference manquante est attribuee depuis le compteur, jamais reutilisee. */
+  N.prochainNumeroRef = compteurApresImport(N.prochainNumeroRef, 1, base.articles.map(a => a.ref));
+  base.articles.forEach(a => { if (!a.ref) a.ref = formaterReference(N.prochainNumeroRef++); });
+  return { base: base, exporteLe: Math.max(0, versEntier(b.exporteLe, 0)) };
+}
+/* </METIER> */
+
+/* =========================================================================
+   5. Rendus d'ecrans
+   =========================================================================
+   Vues des onglets, puis feuilles modales empilees (PILE). Chaque feuille garde son
+   etat dans `s.etat` ; les champs portent data-k="chemin" et l'ecrivent a chaque
+   saisie (section 6), si bien qu'un redessin ne perd jamais ce qui a ete tape. */
+let ONGLET = 'accueil';
+const RECH = { q: '', mode: 'num' };
+const INV = { taille: '', origine: '', statut: 'en_stock', ouverts: {} };
+const NOMS_ORIGINE = { don: 'Don', achat: 'Achat', depot: 'Dépôt-vente' };
+
+function rendreVues() {
+  ({ accueil: rendreAccueil, inventaire: rendreInventaire, ventes: rendreVentes, depot: rendreDepot })[ONGLET]();
+  $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.x === ONGLET));
+  $$('.vue').forEach(v => v.classList.toggle('hidden', v.id !== 'v-' + ONGLET));
+}
+
+function pastilleStatut(a) {
+  if (a.statut === 'vendu') return '<span class="pastille ok">vendu</span>';
+  if (a.statut === 'retire') return '<span class="pastille alerte">retiré</span>';
+  return '';
+}
+function ligneArticle(a, avecAge) {
+  const c = contenantDe(a.contenantId);
+  const infos = [a.taille,
+    a.statut === 'en_stock' ? (c ? 'n° ' + c.numero : 'à ranger') : '',
+    euros(a.statut === 'vendu' ? a.prixVente : a.prixAffiche),
+    avecAge && a.statut === 'en_stock' ? joursDepuis(a.enLigneDepuis) + ' j' : ''].filter(Boolean).join(' · ');
+  return '<li data-act="fiche" data-id="' + esc(a.id) + '"><span class="ref">' + esc(a.ref) + '</span>' +
+    '<div class="grow"><div class="trunc">' + esc(a.titre || '(sans titre)') + (a.nature === 'lot' ? ' <span class="pastille">lot de ' + a.nbPieces + '</span>' : '') + '</div>' +
+    '<div class="petit doux trunc">' + esc(infos) + '</div></div>' + pastilleStatut(a) + '</li>';
+}
+
+/* ---- Accueil */
+function rendreAccueil() {
+  const box = $('#v-accueil');
+  const rap = rappelExport(Date.now(), S(), DB);
+  const dus = DB.deposants.map(d => soldeDeposant(d.id, DB)).filter(x => x > 0);
+  const mois = aujourdhui().slice(0, 7);
+  const vMois = DB.articles.filter(a => a.statut === 'vendu' && a.venduLe.slice(0, 7) === mois);
+  const aRanger = DB.articles.filter(a => a.statut === 'en_stock' && !contenantDe(a.contenantId)).length;
+  let h = '';
+  if (!STORAGE_OK) h += '<div class="bandeau"><div class="grow"><b>Rien ne sera enregistré</b>Le stockage de l’appli est indisponible. Ouvre l’appli depuis son icône sur l’écran d’accueil, puis préviens Guy si cela continue.</div></div>';
+  h += '<div class="recherche"><input id="rech" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
+    'placeholder="' + (RECH.mode === 'num' ? 'Référence' : 'Référence ou mots') + '" inputmode="' + (RECH.mode === 'num' ? 'numeric' : 'search') + '" value="' + esc(RECH.q) + '">' +
+    '<button class="btn sec" data-act="clavier" aria-label="Changer de clavier">' + (RECH.mode === 'num' ? 'ABC' : '123') + '</button>' +
+    '<button class="btn" data-act="chercher">OK</button></div><div id="resultats"></div>';
+  h += '<button class="btn grand" data-act="nouvel">＋ Nouvel article</button>';
+  if (rap) h += '<div class="bandeau"><div class="grow"><b>Pense à sauvegarder</b>' +
+    esc(S().lastExport ? 'Dernière sauvegarde il y a ' + rap.jours + ' jour' + (rap.jours > 1 ? 's' : '') + (rap.ventes ? ', ' + rap.ventes + ' vente' + (rap.ventes > 1 ? 's' : '') + ' depuis.' : '.') : 'Aucune sauvegarde pour l’instant.') +
+    ' Tes données n’existent que sur cet iPhone.</div><button class="btn sm" data-act="exporter">Sauvegarder</button><button class="lien" data-act="plusTard">Plus tard</button></div>';
+  if (dus.length) h += '<div class="bandeau info" data-act="onglet" data-x="depot"><div class="grow"><b>Sommes dues aux déposants</b>' +
+    esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</div><span>›</span></div>';
+  if (aRanger) h += '<div class="bandeau info" data-act="onglet" data-x="inventaire"><div class="grow"><b>' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</b>Ils n’ont pas encore de contenant.</div><span>›</span></div>';
+  if (!DB.contenants.length) h += '<div class="note">Commence par créer tes contenants dans l’onglet Inventaire.</div>';
+  h += '<div class="carte"><h2>Ce mois-ci</h2><div class="chiffres"><div><b>' + vMois.length + '</b>vente' + (vMois.length > 1 ? 's' : '') + '</div>' +
+    '<div><b>' + esc(euros(vMois.reduce((s, a) => s + a.prixVente, 0))) + '</b>chiffre d’affaires</div></div></div>';
+  box.innerHTML = h;
+  afficherResultats(false);
+}
+
+/* Une reference complete et sans ambiguite ouvre la fiche des la frappe ; sinon la
+   liste s'affiche et « OK » (ou Entree) ouvre la reference exacte. */
+function afficherResultats(valider) {
+  const box = $('#resultats');
+  if (!box) return;
+  const q = RECH.q.trim();
+  if (!q) { box.innerHTML = ''; return; }
+  const r = rechercher(q, DB.articles);
+  if (r.exact && (valider || (r.unique && q.replace(/\D/g, '').length >= 4))) {
+    RECH.q = ''; const i = $('#rech'); if (i) { i.value = ''; i.blur(); }
+    box.innerHTML = '';
+    ouvrir('fiche', { id: r.exact.id });
+    return;
+  }
+  if (!r.resultats.length) {
+    box.innerHTML = '<div class="carte doux">Aucun article trouvé.' + (cleReference(q) !== null ? ' Vérifie la référence, ou cherche avec des mots (bouton ABC).' : '') + '</div>';
+    return;
+  }
+  box.innerHTML = '<div class="carte"><ul class="liste">' + r.resultats.map(a => ligneArticle(a, false)).join('') + '</ul></div>';
+}
+
+/* ---- Inventaire */
+function rendreInventaire() {
+  const box = $('#v-inventaire');
+  const garde = a => (INV.statut === 'tous' || a.statut === INV.statut) && (!INV.taille || a.taille === INV.taille) && (!INV.origine || a.origine === INV.origine);
+  const parC = {};
+  DB.articles.filter(garde).forEach(a => { const k = contenantDe(a.contenantId) ? a.contenantId : ''; (parC[k] = parC[k] || []).push(a); });
+  const tri = l => l.slice().sort((a, b) => (a.enLigneDepuis || '').localeCompare(b.enLigneDepuis || '') || a.creeLe - b.creeLe);
+  let h = '<div class="boutons"><button class="btn" data-act="contenantNouveau">＋ Contenant</button><button class="btn sec" data-act="saisieRapide">Saisie rapide</button></div>';
+  h += '<div class="boutons" style="grid-template-columns:1fr 1fr 1fr">' +
+    '<select data-f="taille">' + optionsHtml(S().listes.tailles, INV.taille, 'Toutes tailles') + '</select>' +
+    '<select data-f="origine">' + optionsHtml([{ v: 'don', l: 'Dons' }, { v: 'achat', l: 'Achats' }, { v: 'depot', l: 'Dépôts' }], INV.origine, 'Toutes origines') + '</select>' +
+    '<select data-f="statut">' + optionsHtml([{ v: 'en_stock', l: 'En stock' }, { v: 'vendu', l: 'Vendus' }, { v: 'retire', l: 'Retirés' }, { v: 'tous', l: 'Tous' }], INV.statut) + '</select></div>';
+  if (parC['']) h += '<div class="carte"><div class="contenant-hd"><div class="num inconnu">?</div><div class="grow"><b>À ranger</b><div class="petit doux">Articles sans contenant</div></div><b>' + parC[''].length + '</b></div>' +
+    '<ul class="liste">' + tri(parC['']).map(a => ligneArticle(a, true)).join('') + '</ul></div>';
+  const actifs = contenantsActifs();
+  if (!actifs.length) h += '<div class="note">Aucun contenant. Crée-les avec le numéro écrit sur leur étiquette, et les tailles qu’ils accueillent.</div>';
+  actifs.forEach(c => {
+    const l = parC[c.id] || [], ouvert = !!INV.ouverts[c.id];
+    h += '<div class="carte"><div class="contenant-hd" data-act="deplier" data-id="' + esc(c.id) + '"><div class="num">' + esc(c.numero) + '</div>' +
+      '<div class="grow"><b>' + esc(c.libelle || 'Contenant ' + c.numero) + '</b><div class="petit doux trunc">' + esc([c.type, c.tailles.join(', ')].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<b>' + l.length + '</b><span class="doux">' + (ouvert ? '▾' : '▸') + '</span></div>';
+    if (ouvert) h += '<div style="text-align:right"><button class="lien" data-act="contenantModifier" data-id="' + esc(c.id) + '">Modifier le contenant</button></div>' +
+      (l.length ? '<ul class="liste">' + tri(l).map(a => ligneArticle(a, true)).join('') + '</ul>' : '<div class="petit doux">Aucun article.</div>');
+    h += '</div>';
+  });
+  const arch = DB.contenants.filter(c => c.archive).sort(comparerNumeros);
+  if (arch.length) h += '<details class="carte"><summary>Contenants archivés (' + arch.length + ')</summary><ul class="liste">' +
+    arch.map(c => '<li data-act="contenantModifier" data-id="' + esc(c.id) + '"><div class="num inconnu">' + esc(c.numero) + '</div><div class="grow">' + esc(c.libelle) + '</div></li>').join('') + '</ul></details>';
+  box.innerHTML = h;
+}
+
+/* ---- Ventes (phase 1 : la liste des colis) */
+function rendreVentes() {
+  const box = $('#v-ventes');
+  const l = DB.ventes.slice().sort((a, b) => b.creeLe - a.creeLe);
+  if (!l.length) { box.innerHTML = '<div class="note">Aucune vente pour l’instant. Une vente s’enregistre depuis la fiche d’un article : bouton « Vendu ».</div>'; return; }
+  box.innerHTML = '<div class="carte"><ul class="liste">' + l.slice(0, 300).map(v => {
+    const arts = v.articleIds.map(articleDe).filter(Boolean);
+    const titre = v.annulee ? 'Vente annulée' : arts.map(a => a.ref).join(', ');
+    return '<li data-act="venteDetail" data-id="' + esc(v.id) + '"><div class="grow"><div class="trunc"><b>' + esc(titre) + '</b></div>' +
+      '<div class="petit doux">' + esc(dateLisible(v.date) + ' · ' + (v.articleIds.length > 1 ? v.articleIds.length + ' articles' : (v.annulee ? '' : '1 article'))) + '</div></div>' +
+      (v.annulee ? '<span class="pastille alerte">annulée</span>' : '<b>' + esc(euros(v.total)) + '</b>') + '</li>';
+  }).join('') + '</ul></div>' + (l.length > 300 ? '<div class="petit doux">Les 300 ventes les plus récentes sont affichées.</div>' : '');
+}
+
+/* ---- Depot */
+function libelleSolde(s) {
+  if (s > 0) return '<b>' + esc(euros(s)) + '</b><div class="petit doux">à verser</div>';
+  if (s < 0) return '<b>' + esc(euros(-s)) + '</b><div class="petit doux">en ta faveur</div>';
+  return '<span class="pastille ok">à jour</span>';
+}
+function rendreDepot() {
+  const box = $('#v-depot');
+  let h = '<button class="btn large" data-act="deposantNouveau">＋ Déposant</button>';
+  const l = deposantsActifs();
+  if (!l.length) h += '<div class="note">Aucun déposant. Ajoute ici les personnes qui te confient des articles, avec la part du prix de vente que tu leur reverses.</div>';
+  else h += '<div class="carte"><ul class="liste">' + l.map(d => {
+    const stock = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'en_stock').length;
+    const vendus = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'vendu').length;
+    return '<li data-act="deposantDetail" data-id="' + esc(d.id) + '"><div class="grow"><b>' + esc(d.nom) + '</b><div class="petit doux">' +
+      esc(d.taux + ' % · ' + stock + ' en stock · ' + vendus + ' vendu' + (vendus > 1 ? 's' : '')) + '</div></div><div style="text-align:right">' + libelleSolde(soldeDeposant(d.id, DB)) + '</div></li>';
+  }).join('') + '</ul></div>';
+  const arch = DB.deposants.filter(d => d.archive);
+  if (arch.length) h += '<details class="carte"><summary>Déposants archivés (' + arch.length + ')</summary><ul class="liste">' +
+    arch.map(d => '<li data-act="deposantDetail" data-id="' + esc(d.id) + '"><div class="grow">' + esc(d.nom) + '</div>' + libelleSolde(soldeDeposant(d.id, DB)) + '</li>').join('') + '</ul></details>';
+  box.innerHTML = h;
+}
+
+/* =========================================================================
+   Feuilles modales
+   ========================================================================= */
+const PILE = [];
+const FEUILLES = {};
+function haut() { return PILE[PILE.length - 1] || null; }
+function ouvrir(type, etat) {
+  const s = { type: type, etat: etat || {} };
+  if (FEUILLES[type].init) FEUILLES[type].init(s.etat);
+  s.el = document.createElement('div');
+  s.el.className = 'sheet';
+  PILE.push(s);
+  $('#sheets').appendChild(s.el);
+  document.body.classList.add('modal');
+  dessiner(s);
+  return s;
+}
+function dessiner(s) {
+  const def = FEUILLES[s.type];
+  s.el.innerHTML = '<div class="sh-in"><div class="sh-hd"><button class="lien" data-act="fermer">' + (PILE.indexOf(s) > 0 ? '‹ Retour' : 'Fermer') + '</button>' +
+    '<b>' + esc(def.titre(s.etat)) + '</b><span></span></div><div class="sh-bd">' + def.corps(s.etat, s) + '</div></div>';
+  if (def.monte) def.monte(s);
+}
+function redessiner() {
+  const s = haut();
+  if (!s) return;
+  const bd = s.el.querySelector('.sh-bd'), y = bd ? bd.scrollTop : 0;
+  dessiner(s);
+  const bd2 = s.el.querySelector('.sh-bd'); if (bd2) bd2.scrollTop = y;
+}
+function fermer(n) {
+  for (let i = 0; i < (n || 1) && PILE.length; i++) {
+    const s = PILE.pop();
+    if (FEUILLES[s.type].ferme) FEUILLES[s.type].ferme(s.etat);
+    s.el.remove();
+  }
+  if (!PILE.length) document.body.classList.remove('modal');
+  rendreVues();
+  if (PILE.length) redessiner();
+}
+function fermerTout() { fermer(PILE.length); }
+function erreurHtml(m) { return m ? '<div class="erreur">' + esc(m) + '</div>' : ''; }
+function marquesConnues() { return dedoublonner(DB.articles.map(a => a.marque).filter(Boolean)).sort((a, b) => a.localeCompare(b, 'fr')); }
+function couleursConnues() { return dedoublonner(DB.articles.map(a => a.couleur).filter(Boolean)).sort((a, b) => a.localeCompare(b, 'fr')); }
+function datalists() {
+  return '<datalist id="dl-marques">' + marquesConnues().map(m => '<option value="' + esc(m) + '">').join('') + '</datalist>' +
+    '<datalist id="dl-couleurs">' + couleursConnues().map(m => '<option value="' + esc(m) + '">').join('') + '</datalist>';
+}
+function selectContenant(cle, valeur) {
+  const l = contenantsActifs().map(c => ({ v: c.id, l: 'n° ' + c.numero + (c.libelle ? ' · ' + c.libelle : '') }));
+  return '<select data-k="' + cle + '">' + optionsHtml(l, valeur || '', 'Aucun (à ranger)') + '</select>';
+}
+function selectDeposant(cle, valeur) {
+  const l = deposantsActifs().map(d => ({ v: d.id, l: d.nom + ' (' + d.taux + ' %)' }));
+  return '<select data-k="' + cle + '">' + optionsHtml(l, valeur || '', 'Choisir…') + '</select>';
+}
+function compteur(id, n) { return '<div class="compteur" id="' + id + '">' + n + ' caractère' + (n > 1 ? 's' : '') + '</div>'; }
+/* La ligne « Réf. 0000 » et son saut de ligne comptent dans la description Vinted. */
+const LONGUEUR_LIGNE_REF = 11;
+
+/* Champs de l'annonce, communs a l'assistant et a la modification. */
+function champsAnnonce(e) {
+  const L = S().listes;
+  return champ('Titre', entree('titre', e.titre, 'autocapitalize="sentences"')) + compteur('cpt-titre', (e.titre || '').length) +
+    champ('Texte de l’annonce', '<textarea data-k="description" rows="7">' + esc(e.description || '') + '</textarea>') +
+    compteur('cpt-desc', (e.description || '').trim().length + LONGUEUR_LIGNE_REF) +
+    '<div class="boutons">' +
+    '<div>' + champ('Catégorie', selectListe('categorie', L.categories, e.categorie)) + '</div>' +
+    '<div>' + champ('Taille', selectListe('taille', L.tailles, e.taille)) + '</div>' +
+    '<div>' + champ('Genre', selectListe('genre', L.genres, e.genre)) + '</div>' +
+    '<div>' + champ('État', selectListe('etat', ETATS, e.etat)) + '</div>' +
+    '<div>' + champ('Marque', entree('marque', e.marque, 'list="dl-marques" autocapitalize="words"')) + '</div>' +
+    '<div>' + champ('Couleur', entree('couleur', e.couleur, 'list="dl-couleurs"')) + '</div></div>' +
+    champ('Matière', entree('matiere', e.matiere)) + datalists();
+}
+function majCompteurs(s, k) {
+  if (k === 'titre') { const c = s.el.querySelector('#cpt-titre'); if (c) c.textContent = (s.etat.titre || '').length + ' caractères'; }
+  if (k === 'description') { const c = s.el.querySelector('#cpt-desc'); if (c) c.textContent = ((s.etat.description || '').trim().length + LONGUEUR_LIGNE_REF) + ' caractères'; }
+}
+/* Champs d'origine, communs a l'assistant et a la modification. */
+function champsOrigine(e) {
+  let h = '<div class="choix">' + ['don', 'achat', 'depot'].map(o =>
+    '<button class="btn sec' + (e.origine === o ? ' on' : '') + '" data-act="poser" data-k="origine" data-v="' + o + '">' +
+    ({ don: '🎁 Don', achat: '🛍️ Achat', depot: '🤝 Dépôt-vente' })[o] + '</button>').join('') + '</div>';
+  if (e.origine === 'achat') h += champ('Prix payé pour ' + (e.nature === 'lot' ? 'ce lot' : 'cet article'), entree('prixAchat', e.prixAchat, 'inputmode="decimal" placeholder="0,00"')) +
+    '<details><summary class="petit">Acheté avec d’autres pièces ?</summary><div class="boutons">' +
+    '<div>' + champ('Coût total', entree('aideTotal', e.aideTotal, 'inputmode="decimal"')) + '</div>' +
+    '<div>' + champ('Nombre de pièces', entree('aideNb', e.aideNb, 'inputmode="numeric"')) + '</div></div>' +
+    '<div class="petit doux">Le prix payé est calculé : coût total ÷ nombre de pièces.</div></details>';
+  if (e.origine === 'depot') {
+    h += deposantsActifs().length ? champ('Déposant', selectDeposant('deposantId', e.deposantId))
+      : '<div class="note">Aucun déposant. <button class="lien" data-act="deposantNouveau">Créer un déposant</button></div>';
+    const d = deposantDe(e.deposantId);
+    if (d && e.tauxFige !== undefined && e.deposantInitial === e.deposantId) h += '<div class="petit doux">Taux figé sur cet article : ' + e.tauxFige + ' %.</div>';
+    else if (d) h += '<div class="petit doux">' + esc(d.nom) + ' recevra ' + d.taux + ' % du prix de vente.</div>';
+  }
+  return h;
+}
+function saisieAideAchat(s, k) {
+  if (k !== 'aideTotal' && k !== 'aideNb') return;
+  const t = lireEuros(s.etat.aideTotal), n = parseInt(s.etat.aideNb, 10);
+  if (t > 0 && n > 0) {
+    s.etat.prixAchat = centimesVersSaisie(Math.round(t / n));
+    const i = s.el.querySelector('[data-k="prixAchat"]'); if (i) i.value = s.etat.prixAchat;
+  }
+}
+/* Controle commun de l'origine. Renvoie un message d'erreur ou ''. */
+function erreurOrigine(e) {
+  if (e.origine === 'achat') { const p = lireEuros(e.prixAchat); if (p === null || isNaN(p)) return 'Indique le prix payé (par exemple 2,50).'; }
+  if (e.origine === 'depot' && !deposantDe(e.deposantId)) return 'Choisis le déposant.';
+  return '';
+}
+
+/* ---- Fiche article */
+FEUILLES.fiche = {
+  titre: () => 'Article',
+  corps: e => {
+    const a = articleDe(e.id);
+    if (!a) return '<div class="note">Cet article n’existe plus.</div>';
+    const c = contenantDe(a.contenantId), d = deposantDe(a.deposantId);
+    let h = '<div class="prendre"><small>' + (a.statut === 'en_stock' ? 'Rangé dans' : 'Contenant d’origine') + '</small><b>' +
+      (c ? 'n° ' + esc(c.numero) : 'Contenant inconnu') + '</b>' + (c && c.libelle ? '<small>' + esc(c.libelle) + '</small>' : '') + '</div>';
+    h += '<div class="ligne"><span class="ref" style="font-size:24px">Réf. ' + esc(a.ref) + '</span><span class="grow"></span>' + pastilleStatut(a) + '</div>';
+    h += '<h2 style="margin:8px 0 4px">' + esc(a.titre || '(sans titre)') + '</h2>';
+    h += '<div class="doux">' + esc([a.nature === 'lot' ? 'Lot de ' + a.nbPieces + ' pièces' : '', a.taille, a.categorie, a.genre, a.marque, a.couleur, a.matiere, a.etat].filter(Boolean).join(' · ')) + '</div>';
+    h += '<div class="carte">';
+    if (a.statut === 'vendu') h += '<div>Vendu le ' + esc(dateLisible(a.venduLe)) + ' pour <b>' + esc(euros(a.prixVente)) + '</b></div>';
+    h += '<div>Prix affiché : <b>' + esc(euros(a.prixAffiche)) + '</b></div>';
+    h += '<div>Origine : ' + esc(NOMS_ORIGINE[a.origine]) +
+      (a.origine === 'achat' ? ' · payé ' + esc(euros(a.prixAchat)) : '') +
+      (a.origine === 'depot' ? ' · ' + esc(d ? d.nom : 'déposant inconnu') + ' · taux figé ' + a.tauxReverse + ' %' : '') + '</div>';
+    if (a.origine === 'depot' && a.statut === 'vendu') h += '<div>Part du déposant : <b>' + esc(euros(a.montantDu)) + '</b> ' + (a.reglementId ? '<span class="pastille ok">réglée</span>' : '<span class="pastille alerte">à verser</span>') + '</div>';
+    if (a.statut === 'en_stock') h += '<div class="doux">' + esc(anciennete(a)) + '</div>';
+    if (a.statut === 'retire') h += '<div>Retiré le ' + esc(dateLisible(a.retireLe)) + ' : ' + esc(a.retraitMotif + (a.retraitPrecision ? ' (' + a.retraitPrecision + ')' : '')) + '</div>';
+    if (a.historiquePrix.length > 1) h += '<details><summary class="petit">Historique des prix</summary>' +
+      a.historiquePrix.map(x => '<div class="petit">' + esc(dateLisible(x.date) + ' : ' + euros(x.prix)) + '</div>').join('') + '</details>';
+    if (a.lienVinted) h += '<div><a href="' + esc(a.lienVinted) + '" target="_blank" rel="noopener noreferrer">Ouvrir l’annonce Vinted ↗</a></div>';
+    h += '<label class="ligne" style="margin-top:8px"><input type="checkbox" data-k="refDansVinted"' + (a.refDansVinted ? ' checked' : '') + '> Référence ajoutée dans Vinted</label>';
+    if (a.notes) h += '<div class="petit doux">' + esc(a.notes) + '</div>';
+    h += '</div>';
+    if (a.statut === 'en_stock') {
+      h += '<button class="btn grand" data-act="vendre" data-id="' + esc(a.id) + '">Vendu</button>' +
+        '<div class="boutons"><button class="btn sec" data-act="prix" data-id="' + esc(a.id) + '">Changer le prix</button>' +
+        '<button class="btn sec" data-act="deplacer" data-id="' + esc(a.id) + '">Déplacer</button>' +
+        '<button class="btn sec" data-act="modifier" data-id="' + esc(a.id) + '">Modifier</button>' +
+        '<button class="btn sec" data-act="copierAnnonce" data-id="' + esc(a.id) + '">Recopier l’annonce</button>' +
+        '<button class="btn sec" data-act="retirer" data-id="' + esc(a.id) + '">Retirer</button>' +
+        (a.dejaVendu ? '' : '<button class="btn danger" data-act="supprimer" data-id="' + esc(a.id) + '">Supprimer</button>') + '</div>';
+    } else if (a.statut === 'vendu') {
+      h += '<div class="boutons"><button class="btn sec" data-act="venteDetail" data-id="' + esc(a.venteId) + '">Voir la vente</button>' +
+        '<button class="btn danger" data-act="annulerVenteArticle" data-id="' + esc(a.id) + '">Annuler la vente</button>' +
+        '<button class="btn sec" data-act="copierAnnonce" data-id="' + esc(a.id) + '">Recopier l’annonce</button>' +
+        '<button class="btn sec" data-act="modifier" data-id="' + esc(a.id) + '">Modifier</button></div>';
+    } else {
+      h += '<div class="boutons"><button class="btn" data-act="annulerRetrait" data-id="' + esc(a.id) + '">Annuler le retrait</button>' +
+        '<button class="btn sec" data-act="modifier" data-id="' + esc(a.id) + '">Modifier</button>' +
+        (a.dejaVendu ? '' : '<button class="btn danger" data-act="supprimer" data-id="' + esc(a.id) + '">Supprimer</button>') + '</div>';
+    }
+    return h;
+  },
+  saisie: (s, k, el) => {
+    const a = articleDe(s.etat.id);
+    if (a && k === 'refDansVinted') { a.refDansVinted = !!el.checked; save(); }
+  }
+};
+
+/* ---- Nouvel article : assistant en etapes (spec 6.2) */
+const ETAPES_NOUVEL = 6;
+FEUILLES.nouvel = {
+  titre: e => e.etape === 6 ? 'Article enregistré' : 'Nouvel article',
+  init: e => {
+    Object.assign(e, { etape: 1, nature: 'article', nbPieces: '2', origine: S().derniereOrigine,
+      deposantId: deposantDe(S().dernierDeposantId) && !deposantDe(S().dernierDeposantId).archive ? S().dernierDeposantId : '',
+      prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', enCours: false, ia: null,
+      titre: '', description: '', categorie: '', taille: '', genre: '', etat: '', marque: '', couleur: '', matiere: '',
+      prixAffiche: '', contenantId: undefined, enLigneDepuis: aujourdhui(), articleId: '', lien: '' });
+  },
+  corps: e => {
+    let h = e.etape < 6 ? '<div class="etapes">' + [1, 2, 3, 4, 5].map(i => '<span class="' + (i <= e.etape ? 'on' : '') + '"></span>').join('') + '</div>' : '';
+    if (e.etape === 1) {
+      h += '<h2>Un article seul ou un lot ?</h2><div class="choix">' +
+        '<button class="btn sec' + (e.nature === 'article' ? ' on' : '') + '" data-act="poser" data-k="nature" data-v="article">Article seul</button>' +
+        '<button class="btn sec' + (e.nature === 'lot' ? ' on' : '') + '" data-act="poser" data-k="nature" data-v="lot">Lot</button></div>';
+      if (e.nature === 'lot') h += champ('Nombre de pièces dans le lot', entree('nbPieces', e.nbPieces, 'inputmode="numeric"'));
+    }
+    if (e.etape === 2) h += '<h2>D’où vient ' + (e.nature === 'lot' ? 'ce lot' : 'cet article') + ' ?</h2>' + champsOrigine(e);
+    if (e.etape === 3) {
+      h += '<h2>Décris ' + (e.nature === 'lot' ? 'le lot' : 'l’article') + '</h2>' +
+        '<textarea data-k="texte" rows="6" placeholder="Type, marque, taille, couleur, état, défauts… Tu peux dicter avec le micro du clavier.">' + esc(e.texte) + '</textarea>';
+      if (!S().apiKey) h += '<div class="note">Pas de clé Groq : remplis l’annonce toi-même, ou ajoute la clé dans les réglages.</div>';
+      h += erreurHtml(e.erreur);
+      h += e.enCours ? '<div class="note">L’assistant rédige l’annonce…</div>'
+        : '<button class="btn grand" data-act="nouvelIA"' + (S().apiKey ? '' : ' disabled') + '>✨ Rédiger avec l’assistant</button>' +
+          '<button class="btn sec large" data-act="nouvelManuel">Remplir moi-même</button>';
+    }
+    if (e.etape === 4) {
+      h += '<h2>L’annonce</h2>';
+      if (e.ia && e.ia.prix.suggere) h += '<div class="ia-prix">Prix conseillé : <b>' + esc(euros(e.ia.prix.suggere)) + '</b>' +
+        (e.ia.prix.min && e.ia.prix.max ? ' (de ' + esc(euros(e.ia.prix.min)) + ' à ' + esc(euros(e.ia.prix.max)) + ')' : '') +
+        (e.ia.prix.justification ? '<div class="petit">' + esc(e.ia.prix.justification) + '</div>' : '') + '</div>';
+      h += champsAnnonce(e);
+    }
+    if (e.etape === 5) {
+      const pa = lireEuros(e.prixAffiche), pach = e.origine === 'achat' ? lireEuros(e.prixAchat) : null;
+      h += '<h2>Prix et rangement</h2>' + champ('Prix affiché sur Vinted', entree('prixAffiche', e.prixAffiche, 'inputmode="decimal" placeholder="0,00"'));
+      h += '<div id="avert-achat">' + (pach > 0 && pa > 0 && pa < pach ? '<div class="note">Attention : ce prix est inférieur au prix payé (' + esc(euros(pach)) + ').</div>' : '') + '</div>';
+      h += champ('Contenant', selectContenant('contenantId', e.contenantId));
+      h += champ('Mis en ligne le', entree('enLigneDepuis', e.enLigneDepuis, 'type="date"'));
+    }
+    if (e.etape === 6) {
+      const a = articleDe(e.articleId), c = a && contenantDe(a.contenantId);
+      if (!a) return '<div class="note">Article introuvable.</div>';
+      h += '<div class="prendre"><small>Référence</small><b>' + esc(a.ref) + '</b><small>À ranger dans : ' + esc(c ? 'contenant n° ' + c.numero : 'aucun contenant') + '</small></div>';
+      h += '<button class="btn grand" data-act="copierAnnonce" data-id="' + esc(a.id) + '">Copier l’annonce</button>' +
+        '<div class="boutons"><button class="btn sec" data-act="copierTitre" data-id="' + esc(a.id) + '">Copier le titre</button>' +
+        '<button class="btn sec" data-act="copierRef" data-id="' + esc(a.id) + '">Copier la référence</button></div>';
+      h += '<div class="annonce">' + esc(texteAnnonce(a)) + '</div>';
+      h += champ('Lien de l’annonce Vinted (facultatif)', entree('lien', e.lien, 'type="url" inputmode="url" placeholder="https://www.vinted.fr/items/…"'));
+      h += '<div class="boutons"><button class="btn sec" data-act="nouvelEncore">Autre article</button><button class="btn" data-act="fermer">Terminé</button></div>';
+      return h;
+    }
+    h += erreurHtml(e.etape !== 3 ? e.erreur : '');
+    h += '<div class="boutons">' + (e.etape > 1 ? '<button class="btn sec" data-act="nouvelRetour">Retour</button>' : '<span></span>') +
+      (e.etape === 3 ? '' : '<button class="btn" data-act="nouvelSuivant">' + (e.etape === 5 ? 'Enregistrer' : 'Suivant') + '</button>') + '</div>';
+    return h;
+  },
+  saisie: (s, k, el, ev) => {
+    const e = s.etat;
+    saisieAideAchat(s, k);
+    majCompteurs(s, k);
+    if (k === 'contenantId') e.contenantChoisi = true;
+    if (k === 'prixAffiche' && e.origine === 'achat') {
+      const pa = lireEuros(e.prixAffiche), pach = lireEuros(e.prixAchat), box = s.el.querySelector('#avert-achat');
+      if (box) box.innerHTML = pach > 0 && pa > 0 && pa < pach ? '<div class="note">Attention : ce prix est inférieur au prix payé (' + esc(euros(pach)) + ').</div>' : '';
+    }
+    if (k === 'deposantId' && ev === 'change') redessiner();
+    if (k === 'lien') {
+      const a = articleDe(e.articleId), v = String(e.lien || '').trim();
+      if (a && (v === '' || /^https:\/\//i.test(v))) { a.lienVinted = v; save(); }
+    }
+  }
+};
+
+/* ---- Modifier un article */
+FEUILLES.modifier = {
+  titre: () => 'Modifier',
+  init: e => {
+    const a = articleDe(e.id);
+    ['titre', 'description', 'categorie', 'taille', 'genre', 'etat', 'marque', 'couleur', 'matiere', 'origine', 'deposantId', 'enLigneDepuis', 'lienVinted', 'notes', 'nature']
+      .forEach(k => { e[k] = a[k]; });
+    Object.assign(e, { nbPieces: String(a.nbPieces), prixAffiche: centimesVersSaisie(a.prixAffiche), prixAchat: centimesVersSaisie(a.prixAchat),
+      tauxFige: a.tauxReverse, deposantInitial: a.deposantId, origineInitiale: a.origine, erreur: '' });
+  },
+  corps: e => {
+    const a = articleDe(e.id);
+    if (!a) return '<div class="note">Cet article n’existe plus.</div>';
+    let h = champsAnnonce(e);
+    h += '<div class="boutons"><div>' + champ('Prix affiché', entree('prixAffiche', e.prixAffiche, 'inputmode="decimal"' + (a.statut === 'en_stock' ? '' : ' disabled'))) + '</div>' +
+      '<div>' + champ('Mis en ligne le', entree('enLigneDepuis', e.enLigneDepuis, 'type="date"')) + '</div></div>';
+    if (a.nature === 'lot') h += champ('Nombre de pièces', entree('nbPieces', e.nbPieces, 'inputmode="numeric"'));
+    h += champ('Lien de l’annonce Vinted', entree('lienVinted', e.lienVinted, 'type="url" inputmode="url"'));
+    h += champ('Notes', '<textarea data-k="notes" rows="2">' + esc(e.notes) + '</textarea>');
+    if (!a.dejaVendu && a.statut === 'en_stock') h += '<h2 style="margin-top:18px">Origine</h2>' + champsOrigine(e);
+    else h += '<div class="petit doux" style="margin-top:12px">L’origine d’un article déjà vendu ne se modifie plus.</div>';
+    h += erreurHtml(e.erreur) + '<button class="btn large" data-act="modifierEnregistrer">Enregistrer</button>';
+    return h;
+  },
+  saisie: (s, k, el, ev) => { saisieAideAchat(s, k); majCompteurs(s, k); if (k === 'deposantId' && ev === 'change') redessiner(); }
+};
+
+/* ---- Vente simple ou groupee (spec 4.6) */
+FEUILLES.vente = {
+  titre: () => 'Vente',
+  init: e => {
+    e.date = aujourdhui(); e.ajout = ''; e.erreur = '';
+    e.total = centimesVersSaisie(e.ids.reduce((s, id) => s + articleDe(id).prixAffiche, 0));
+    repartirVente(e);
+  },
+  corps: e => {
+    const arts = e.ids.map(articleDe);
+    let h = '<table class="parts">' + arts.map((a, i) => '<tr><td><span class="ref">' + esc(a.ref) + '</span></td><td class="trunc" style="max-width:150px">' + esc(a.titre) +
+      '<div class="petit doux">affiché ' + esc(euros(a.prixAffiche)) + '</div></td><td>' + entree('parts.' + i, e.parts[i], 'inputmode="decimal"') + '</td>' +
+      '<td>' + (arts.length > 1 ? '<button class="lien" data-act="venteRetirer" data-i="' + i + '" aria-label="Retirer du colis">✕</button>' : '') + '</td></tr>').join('') + '</table>';
+    h += '<div class="ligne" style="margin-top:10px"><input data-k="ajout" inputmode="numeric" placeholder="Réf. d’un autre article du colis" value="' + esc(e.ajout) + '">' +
+      '<button class="btn sec" data-act="venteAjout">Ajouter</button></div>';
+    h += '<div class="boutons"><div>' + champ('Total payé par l’acheteur', entree('total', e.total, 'inputmode="decimal"')) + '</div>' +
+      '<div>' + champ('Date', entree('date', e.date, 'type="date"')) + '</div></div>';
+    h += '<div class="petit doux">Hors frais de port. ' + (arts.length > 1 ? 'Le total est réparti au prorata des prix affichés ; tu peux corriger chaque part.' : '') + '</div>';
+    h += '<div id="dus">' + dusVente(e) + '</div>';
+    h += erreurHtml(e.erreur) + '<button class="btn grand" data-act="venteValider">Valider la vente</button>';
+    return h;
+  },
+  saisie: (s, k) => {
+    const e = s.etat;
+    if (k === 'total') {
+      repartirVente(e);
+      e.parts.forEach((p, i) => { const el = s.el.querySelector('[data-k="parts.' + i + '"]'); if (el) el.value = p; });
+    }
+    if (k.indexOf('parts.') === 0) {
+      const v = e.parts.map(lireEuros);
+      if (v.every(x => x !== null && !isNaN(x))) {
+        e.total = centimesVersSaisie(v.reduce((a, b) => a + b, 0));
+        const el = s.el.querySelector('[data-k="total"]'); if (el) el.value = e.total;
+      }
+    }
+    const d = s.el.querySelector('#dus'); if (d) d.innerHTML = dusVente(e);
+  }
+};
+function repartirVente(e) {
+  const t = lireEuros(e.total);
+  if (t === null || isNaN(t)) return;
+  e.parts = repartirProrata(t, e.ids.map(id => articleDe(id).prixAffiche)).map(centimesVersSaisie);
+}
+function dusVente(e) {
+  const l = [];
+  e.ids.forEach((id, i) => {
+    const a = articleDe(id), p = lireEuros(e.parts[i]);
+    if (a.origine === 'depot' && p > 0) { const d = deposantDe(a.deposantId); l.push(esc((d ? d.nom : 'Déposant') + ' : ' + euros(montantDu(p, a.tauxReverse)) + ' (' + a.tauxReverse + ' % de ' + euros(p) + ')')); }
+  });
+  return l.length ? '<div class="note">Part des déposants<br>' + l.join('<br>') + '</div>' : '';
+}
+
+/* Confirmation : ou prendre les articles (spec 4.6). */
+FEUILLES.venteFaite = {
+  titre: () => 'Vente enregistrée',
+  corps: e => {
+    const v = venteDe(e.venteId);
+    if (!v) return '';
+    const groupes = {};
+    v.articleIds.map(articleDe).filter(Boolean).forEach(a => { const k = contenantDe(a.contenantId) ? a.contenantId : ''; (groupes[k] = groupes[k] || []).push(a); });
+    const cles = Object.keys(groupes).sort((x, y) => x === '' ? 1 : y === '' ? -1 : comparerNumeros(contenantDe(x), contenantDe(y)));
+    return cles.map(k => {
+      const c = contenantDe(k);
+      return '<div class="prendre"><small>À prendre dans :</small><b>' + (c ? 'contenant n° ' + esc(c.numero) : 'contenant inconnu') + '</b></div>' +
+        '<ul class="liste carte">' + groupes[k].map(a => '<li><span class="ref">' + esc(a.ref) + '</span><div class="grow">' + esc(a.titre) + '<div class="petit doux">' + esc(a.taille) + '</div></div></li>').join('') + '</ul>';
+    }).join('') + '<button class="btn large" data-act="fermer">Terminé</button>';
+  }
+};
+
+FEUILLES.venteDetail = {
+  titre: () => 'Vente',
+  corps: e => {
+    const v = venteDe(e.id);
+    if (!v) return '<div class="note">Vente introuvable.</div>';
+    let h = '<div class="carte"><div>' + esc(dateLisible(v.date)) + '</div><div>Total : <b>' + esc(euros(v.total)) + '</b>' + (v.annulee ? ' <span class="pastille alerte">annulée</span>' : '') + '</div></div>';
+    const arts = v.articleIds.map(articleDe).filter(Boolean);
+    if (arts.length) h += '<div class="carte"><ul class="liste">' + arts.map(a => '<li><span class="ref" data-act="fiche" data-id="' + esc(a.id) + '">' + esc(a.ref) + '</span>' +
+      '<div class="grow" data-act="fiche" data-id="' + esc(a.id) + '"><div class="trunc">' + esc(a.titre) + '</div><div class="petit doux">' + esc(euros(a.prixVente) + (a.origine === 'depot' ? ' · déposant ' + euros(a.montantDu) : '')) + '</div></div>' +
+      (arts.length > 1 ? '<button class="btn sm danger" data-act="annulerVenteArticle" data-id="' + esc(a.id) + '">Annuler</button>' : '') + '</li>').join('') + '</ul></div>';
+    if (v.retours.length) h += '<div class="carte"><h2>Articles annulés</h2>' + v.retours.map(r => {
+      const a = articleDe(r.articleId);
+      return '<div class="petit">' + esc((a ? 'Réf. ' + a.ref + ' ' + a.titre : 'Article supprimé') + ' · ' + euros(r.part) + ' · ' + dateLisible(r.date)) + '</div>';
+    }).join('') + '</div>';
+    if (arts.length) h += '<button class="btn danger large" data-act="annulerColis" data-id="' + esc(v.id) + '">Annuler ' + (arts.length > 1 ? 'tout le colis' : 'la vente') + '</button>';
+    return h;
+  }
+};
+
+FEUILLES.retrait = {
+  titre: () => 'Retirer l’article',
+  init: e => { e.motif = ''; e.precision = ''; e.erreur = ''; },
+  corps: e => champ('Motif', '<select data-k="motif">' + optionsHtml(MOTIFS_RETRAIT, e.motif, 'Choisir…') + '</select>') +
+    champ('Précision' + (e.motif === 'Autre' ? '' : ' (facultatif)'), entree('precision', e.precision)) +
+    '<div class="petit doux">L’article sort du stock. Tu pourras annuler le retrait s’il est retrouvé.</div>' +
+    erreurHtml(e.erreur) + '<button class="btn large" data-act="retraitValider">Retirer</button>',
+  saisie: (s, k, el, ev) => { if (k === 'motif' && ev === 'change') redessiner(); }
+};
+
+FEUILLES.prix = {
+  titre: () => 'Changer le prix',
+  init: e => { e.prix = ''; e.erreur = ''; },
+  corps: e => {
+    const a = articleDe(e.id);
+    return '<div class="carte">Prix actuel : <b>' + esc(euros(a.prixAffiche)) + '</b>' + (a.origine === 'achat' ? '<div class="petit doux">Prix payé : ' + esc(euros(a.prixAchat)) + '</div>' : '') + '</div>' +
+      champ('Nouveau prix', entree('prix', e.prix, 'inputmode="decimal" placeholder="0,00"')) +
+      '<div class="petit doux">Le changement est daté et gardé dans l’historique. Pense à l’appliquer aussi sur Vinted.</div>' +
+      erreurHtml(e.erreur) + '<button class="btn large" data-act="prixValider">Enregistrer</button>';
+  }
+};
+
+FEUILLES.deplacer = {
+  titre: () => 'Déplacer',
+  corps: e => {
+    const a = articleDe(e.id);
+    return '<div class="choix">' + contenantsActifs().map(c => '<button class="btn sec' + (c.id === a.contenantId ? ' on' : '') + '" data-act="deplacerVers" data-v="' + esc(c.id) + '">' +
+      esc('n° ' + c.numero + (c.libelle ? ' · ' + c.libelle : '')) + '</button>').join('') +
+      '<button class="btn sec' + (!contenantDe(a.contenantId) ? ' on' : '') + '" data-act="deplacerVers" data-v="">Aucun (à ranger)</button></div>';
+  }
+};
+
+/* ---- Contenant (spec 4.5) */
+FEUILLES.contenant = {
+  titre: e => e.id ? 'Contenant n° ' + e.numero : 'Nouveau contenant',
+  init: e => {
+    const c = e.id ? contenantDe(e.id) : null;
+    Object.assign(e, c ? { numero: c.numero, libelle: c.libelle, tailles: c.tailles.slice(), type: c.type, notes: c.notes }
+      : { numero: String(DB.contenants.reduce((m, x) => Math.max(m, parseInt(x.numero, 10) || 0), 0) + 1), libelle: '', tailles: [], type: 'Boîte', notes: '' });
+    e.erreur = ''; e.cible = '';
+  },
+  corps: e => {
+    const c = e.id ? contenantDe(e.id) : null;
+    let h = champ('Numéro (celui de l’étiquette)', entree('numero', e.numero, 'inputmode="numeric"')) +
+      champ('Libellé', entree('libelle', e.libelle, 'placeholder="Par exemple : 0 à 3 mois"')) +
+      champ('Tailles rangées dedans', '<div class="puces">' + S().listes.tailles.map(t => '<button class="puce' + (e.tailles.indexOf(t) >= 0 ? ' on' : '') + '" data-act="basculerTaille" data-v="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div>') +
+      champ('Type', '<select data-k="type">' + optionsHtml(TYPES_CONTENANT, e.type) + '</select>') +
+      champ('Notes', '<textarea data-k="notes" rows="2">' + esc(e.notes) + '</textarea>') +
+      erreurHtml(e.erreur) + '<button class="btn large" data-act="contenantEnregistrer">Enregistrer</button>';
+    if (c) {
+      const dedans = DB.articles.filter(a => a.contenantId === c.id && a.statut === 'en_stock');
+      const refere = DB.articles.some(a => a.contenantId === c.id);
+      if (dedans.length) {
+        h += '<div class="carte"><b>' + dedans.length + ' article' + (dedans.length > 1 ? 's' : '') + ' dedans.</b> Pour archiver ou supprimer ce contenant, déplace-les d’abord.' +
+          champ('Déplacer tout vers', '<select data-k="cible">' + optionsHtml(contenantsActifs().filter(x => x.id !== c.id).map(x => ({ v: x.id, l: 'n° ' + x.numero + (x.libelle ? ' · ' + x.libelle : '') })), e.cible, 'Choisir…') + '</select>') +
+          '<button class="btn sec large" data-act="contenantVider">Déplacer les ' + dedans.length + ' articles</button></div>';
+      } else if (c.archive) {
+        h += '<button class="btn sec large" data-act="contenantArchiver" data-v="0">Désarchiver</button>';
+      } else {
+        h += '<button class="btn sec large" data-act="contenantArchiver" data-v="1">Archiver</button><div class="petit doux">Un contenant archivé garde son numéro mais n’est plus proposé.</div>';
+      }
+      if (!refere) h += '<button class="btn danger large" data-act="contenantSupprimer">Supprimer</button>';
+    }
+    return h;
+  }
+};
+
+/* ---- Deposant (spec 4.2) */
+FEUILLES.deposant = {
+  titre: e => e.id ? 'Modifier le déposant' : 'Nouveau déposant',
+  init: e => {
+    const d = e.id ? deposantDe(e.id) : null;
+    e.nom = d ? d.nom : ''; e.taux = d ? String(d.taux) : ''; e.erreur = '';
+  },
+  corps: e => {
+    const d = e.id ? deposantDe(e.id) : null;
+    let h = champ('Nom', entree('nom', e.nom, 'autocapitalize="words"')) +
+      champ('Part reversée au déposant (%)', entree('taux', e.taux, 'inputmode="numeric" placeholder="50"')) +
+      '<div class="petit doux">' + (d ? 'Changer le taux ne concerne que les articles saisis ensuite : chaque article garde le taux de sa saisie.' : 'Pourcentage du prix de vente (hors port) que tu lui reverses.') + '</div>' +
+      erreurHtml(e.erreur) + '<button class="btn large" data-act="deposantEnregistrer">Enregistrer</button>';
+    if (d) {
+      h += '<button class="btn sec large" data-act="deposantArchiver" data-v="' + (d.archive ? '0' : '1') + '">' + (d.archive ? 'Désarchiver' : 'Archiver') + '</button>';
+      if (!DB.articles.some(a => a.deposantId === d.id) && !DB.reglements.some(r => r.deposantId === d.id))
+        h += '<button class="btn danger large" data-act="deposantSupprimer">Supprimer</button>';
+    }
+    return h;
+  }
+};
+
+FEUILLES.deposantDetail = {
+  titre: e => { const d = deposantDe(e.id); return d ? d.nom : 'Déposant'; },
+  corps: e => {
+    const d = deposantDe(e.id);
+    if (!d) return '';
+    const nr = elementsNonRegles(d.id, DB), s = soldeDeposant(d.id, DB);
+    let h = '<div class="prendre"><small>' + (s > 0 ? 'À verser' : s < 0 ? 'En ta faveur' : 'Solde') + '</small><b>' + esc(euros(Math.abs(s))) + '</b><small>Taux actuel : ' + d.taux + ' %</small></div>';
+    if (nr.articles.length || nr.regularisations.length) {
+      h += '<div class="carte"><h2>Non réglé</h2><ul class="liste">' +
+        nr.articles.map(a => '<li data-act="fiche" data-id="' + esc(a.id) + '"><span class="ref">' + esc(a.ref) + '</span><div class="grow"><div class="trunc">' + esc(a.titre) + '</div>' +
+          '<div class="petit doux">' + esc(dateLisible(a.venduLe) + ' · vendu ' + euros(a.prixVente) + ' · ' + a.tauxReverse + ' %') + '</div></div><b>' + esc(euros(a.montantDu)) + '</b></li>').join('') +
+        nr.regularisations.map(r => { const a = articleDe(r.articleId); return '<li><div class="grow">Vente annulée' + (a ? ' · réf. ' + esc(a.ref) : '') + '<div class="petit doux">' + esc(dateLisible(r.date)) + ' · déjà versée, à déduire</div></div><b>' + esc(euros(r.montant)) + '</b></li>'; }).join('') +
+        '</ul></div><button class="btn grand" data-act="reglement" data-id="' + esc(d.id) + '">Enregistrer un règlement</button>';
+    } else h += '<div class="note">Rien à régler pour l’instant.</div>';
+    const regs = DB.reglements.filter(r => r.deposantId === d.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (regs.length) h += '<details class="carte"><summary>Règlements (' + regs.length + ')</summary>' +
+      regs.map(r => '<div class="petit">' + esc(dateLisible(r.date) + ' · ' + euros(r.montant) + (r.mode ? ' · ' + r.mode : '') + ' · ' + r.articleIds.length + ' article' + (r.articleIds.length > 1 ? 's' : '')) + '</div>').join('') + '</details>';
+    const stock = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'en_stock');
+    if (stock.length) h += '<details class="carte"><summary>En stock (' + stock.length + ')</summary><ul class="liste">' + stock.map(a => ligneArticle(a, true)).join('') + '</ul></details>';
+    h += '<button class="btn sec large" data-act="deposantModifier" data-id="' + esc(d.id) + '">Modifier le déposant</button>';
+    return h;
+  }
+};
+
+/* ---- Reglement simple (spec 4.7, phase 1) */
+FEUILLES.reglement = {
+  titre: () => 'Règlement',
+  init: e => {
+    const nr = elementsNonRegles(e.id, DB);
+    e.coches = {};
+    nr.articles.forEach(a => { e.coches[a.id] = true; });
+    nr.regularisations.forEach(r => { e.coches[r.id] = true; });
+    e.date = aujourdhui(); e.mode = ''; e.erreur = '';
+  },
+  corps: e => {
+    const nr = elementsNonRegles(e.id, DB);
+    let h = '<div class="carte"><ul class="liste">' +
+      nr.articles.map(a => '<li><input type="checkbox" data-k="coches.' + esc(a.id) + '"' + (e.coches[a.id] ? ' checked' : '') + '><div class="grow"><div class="trunc">' + esc(a.ref + ' · ' + a.titre) + '</div>' +
+        '<div class="petit doux">' + esc(euros(a.prixVente) + ' × ' + a.tauxReverse + ' %') + '</div></div><b>' + esc(euros(a.montantDu)) + '</b></li>').join('') +
+      nr.regularisations.map(r => '<li><input type="checkbox" data-k="coches.' + esc(r.id) + '"' + (e.coches[r.id] ? ' checked' : '') + '><div class="grow">Vente annulée, déjà versée</div><b>' + esc(euros(r.montant)) + '</b></li>').join('') +
+      '</ul></div><div class="prendre"><small>Montant du règlement</small><b id="total-regl">' + esc(euros(totalReglement(e))) + '</b></div>' +
+      '<div class="boutons"><div>' + champ('Date', entree('date', e.date, 'type="date"')) + '</div>' +
+      '<div>' + champ('Mode (facultatif)', '<select data-k="mode">' + optionsHtml(MODES_PAIEMENT, e.mode, '—') + '</select>') + '</div></div>' +
+      erreurHtml(e.erreur) + '<button class="btn grand" data-act="reglementValider">Enregistrer le règlement</button>';
+    return h;
+  },
+  saisie: s => { const t = s.el.querySelector('#total-regl'); if (t) t.textContent = euros(totalReglement(s.etat)); }
+};
+function totalReglement(e) {
+  const nr = elementsNonRegles(e.id, DB);
+  return nr.articles.filter(a => e.coches[a.id]).reduce((s, a) => s + a.montantDu, 0) +
+    nr.regularisations.filter(r => e.coches[r.id]).reduce((s, r) => s + r.montant, 0);
+}
+
+/* ---- Saisie rapide (spec 6.8) : reprise de l'existant, sans IA */
+FEUILLES.saisieRapide = {
+  titre: () => 'Saisie rapide',
+  init: e => Object.assign(e, { titre: '', taille: '', prix: '', contenantId: '', contenantChoisi: false, origine: S().derniereOrigine === 'achat' ? 'achat' : S().derniereOrigine,
+    deposantId: S().dernierDeposantId, prixAchat: '', enLigneDepuis: aujourdhui(), ajoutes: [], erreur: '' }),
+  corps: e => {
+    let h = '<div class="petit doux">Pour enregistrer vite les articles déjà en ligne. Le contenant, la taille et l’origine restent d’une ligne à l’autre.</div>' +
+      champ('Titre', entree('titre', e.titre, 'id="rapide-titre" enterkeyhint="done" autocapitalize="sentences"')) +
+      '<div class="boutons"><div>' + champ('Taille', selectListe('taille', S().listes.tailles, e.taille)) + '</div>' +
+      '<div>' + champ('Prix affiché', entree('prix', e.prix, 'inputmode="decimal" enterkeyhint="done"')) + '</div></div>' +
+      champ('Contenant', selectContenant('contenantId', e.contenantId)) +
+      '<div class="boutons"><div>' + champ('Origine', '<select data-k="origine">' + optionsHtml([{ v: 'don', l: 'Don' }, { v: 'achat', l: 'Achat' }, { v: 'depot', l: 'Dépôt-vente' }], e.origine) + '</select>') + '</div><div>' +
+      (e.origine === 'depot' ? champ('Déposant', selectDeposant('deposantId', e.deposantId)) : e.origine === 'achat' ? champ('Prix payé', entree('prixAchat', e.prixAchat, 'inputmode="decimal" enterkeyhint="done"')) : '') + '</div></div>' +
+      champ('Mis en ligne le', entree('enLigneDepuis', e.enLigneDepuis, 'type="date"')) +
+      erreurHtml(e.erreur) + '<button class="btn grand" data-act="rapideAjouter">Ajouter</button>';
+    if (e.ajoutes.length) h += '<div class="carte"><h2>Ajoutés (' + e.ajoutes.length + ')</h2><ul class="liste">' +
+      e.ajoutes.slice(-10).reverse().map(articleDe).filter(Boolean).map(a => ligneArticle(a, false)).join('') + '</ul></div>';
+    return h;
+  },
+  monte: s => { const i = s.el.querySelector('#rapide-titre'); if (i && !s.etat.sansFocus) i.focus(); },
+  saisie: (s, k, el, ev) => {
+    const e = s.etat;
+    if (k === 'contenantId') e.contenantChoisi = true;
+    if (k === 'taille' && !e.contenantChoisi) {
+      e.contenantId = contenantPropose(e.taille, DB);
+      const sel = s.el.querySelector('[data-k="contenantId"]'); if (sel) sel.value = e.contenantId;
+    }
+    if (k === 'origine' && ev === 'change') { e.sansFocus = true; redessiner(); e.sansFocus = false; }
+  }
+};
+
+/* ---- Import : apercu puis confirmation (spec 8.2) */
+FEUILLES.importer = {
+  titre: () => 'Importer une sauvegarde',
+  corps: e => {
+    const b = e.res.base;
+    const plusRecentLocal = DB.articles.reduce((m, a) => Math.max(m, a.creeLe), 0);
+    const ancien = e.res.exporteLe && (plusRecentLocal > e.res.exporteLe || S().lastExport > e.res.exporteLe);
+    let h = '<div class="carte"><div><b>' + esc(e.nom) + '</b></div>' +
+      '<div>Sauvegarde du ' + esc(e.res.exporteLe ? dateLisible(dateLocale(e.res.exporteLe)) : 'date inconnue') + '</div>' +
+      '<div>' + b.articles.length + ' articles · ' + b.contenants.length + ' contenants · ' + b.deposants.length + ' déposants · ' + b.ventes.length + ' ventes</div></div>';
+    if (ancien) h += '<div class="erreur">Ce fichier est plus ancien que les données actuelles. Ce qui a été saisi depuis sera perdu.</div>';
+    h += '<div class="note">Toutes les données actuelles seront remplacées par celles du fichier. La clé Groq de cet appareil est conservée, et les références déjà attribuées ne seront jamais réutilisées.</div>' +
+      '<button class="btn danger large" data-act="importConfirmer">Remplacer toutes les données</button>';
+    return h;
+  }
+};
+
+/* ---- Reglages (spec 6.7) */
+FEUILLES.reglages = {
+  titre: () => 'Réglages',
+  init: e => {
+    Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), instructions: S().ton.instructions, exemples: S().ton.exemples.slice(),
+      tailles: S().listes.tailles.join('\n'), categories: S().listes.categories.join('\n'), genres: S().listes.genres.join('\n'),
+      seuil: String(S().seuilInvendusJours), message: '', enCours: false });
+  },
+  corps: e => {
+    const modeles = dedoublonner([e.modeleTexte].concat(S().modelesDispo));
+    let h = '<div class="carte"><h2>Assistant (Groq)</h2>' +
+      champ('Clé Groq', entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"')) +
+      '<div class="petit doux">Ne communique jamais cette clé, à personne. Elle reste sur cet iPhone et n’est jamais dans les sauvegardes.</div>' +
+      '<div class="boutons"><button class="btn" data-act="cleEnregistrer">Enregistrer</button><button class="btn sec" data-act="cleTester"' + (e.enCours ? ' disabled' : '') + '>Tester la clé</button></div>' +
+      (e.message ? '<div class="note">' + esc(e.message) + '</div>' : '') +
+      '<details><summary class="petit">Créer une clé en 4 étapes</summary><ol class="petit">' +
+      '<li>Ouvre <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com</a> et crée un compte gratuit.</li>' +
+      '<li>Dans « API Keys », touche « Create API Key ».</li><li>Copie la clé (elle commence par gsk_).</li><li>Colle-la ci-dessus, puis « Enregistrer ».</li></ol></details>' +
+      champ('Modèle de rédaction', '<select data-k="modeleTexte">' + optionsHtml(modeles, e.modeleTexte) + '</select>') +
+      '<div class="boutons"><button class="btn sec" data-act="modelesActualiser">Actualiser la liste</button><button class="btn sec" data-act="modeleEnregistrer">Choisir ce modèle</button></div>' +
+      (S().journalGroq.length ? '<details><summary class="petit">Derniers échanges avec Groq</summary>' + S().journalGroq.slice().reverse().map(x => {
+        const d = new Date(x.t);
+        return '<div class="petit" style="margin:6px 0">' + esc(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + (x.s === 200 ? 'OK' : (x.s || 'réseau')) + ' · ' + x.e + ' · ' + x.m) + (x.d ? '<br>' + esc(x.d) : '') + '</div>';
+      }).join('') + '</details>' : '') + '</div>';
+    h += '<div class="carte"><h2>Style des annonces</h2>' +
+      champ('Consignes (ton, émojis, formules)', '<textarea data-k="instructions" rows="4">' + esc(e.instructions) + '</textarea>') +
+      '<div class="petit doux">Exemples d’annonces : colle le texte d’une dizaine d’annonces que tu aimes.</div>' +
+      e.exemples.map((x, i) => champ('Exemple ' + (i + 1), '<textarea data-k="exemples.' + i + '" rows="4">' + esc(x) + '</textarea>') +
+        '<button class="lien" data-act="exempleRetirer" data-i="' + i + '">Retirer cet exemple</button>').join('') +
+      '<div class="boutons"><button class="btn sec" data-act="exempleAjouter">＋ Exemple</button><button class="btn" data-act="styleEnregistrer">Enregistrer</button></div></div>';
+    h += '<div class="carte"><h2>Listes</h2><div class="petit doux">Une valeur par ligne. Les articles déjà saisis gardent leur valeur.</div>' +
+      champ('Tailles', '<textarea data-k="tailles" rows="6">' + esc(e.tailles) + '</textarea>') +
+      champ('Catégories', '<textarea data-k="categories" rows="6">' + esc(e.categories) + '</textarea>') +
+      champ('Genres', '<textarea data-k="genres" rows="3">' + esc(e.genres) + '</textarea>') +
+      '<button class="btn large" data-act="listesEnregistrer">Enregistrer les listes</button></div>';
+    h += '<div class="carte"><h2>Invendus</h2>' + champ('Un article est ancien après (jours)', entree('seuil', e.seuil, 'inputmode="numeric"')) +
+      '<button class="btn sec large" data-act="seuilEnregistrer">Enregistrer</button></div>';
+    h += '<div class="carte"><h2>Sauvegarde</h2><div>' + esc(S().lastExport ? 'Dernière sauvegarde : ' + dateLisible(dateLocale(S().lastExport)) : 'Aucune sauvegarde pour l’instant.') + '</div>' +
+      '<div class="petit doux">Enregistre le fichier dans Fichiers ou iCloud Drive. Il ne contient pas la clé Groq.</div>' +
+      '<div class="boutons"><button class="btn" data-act="exporter">Sauvegarder</button><button class="btn sec" data-act="importer">Importer</button></div></div>';
+    const demo = DB.articles.some(a => a.demo) || DB.contenants.some(c => c.demo);
+    h += '<details class="carte"><summary>Données de démonstration</summary><div class="petit doux">Pour essayer l’appli sans vraies données. Possible seulement quand l’appli ne contient aucun article.</div>' +
+      '<div class="boutons"><button class="btn sec" data-act="demoGenerer"' + (DB.articles.length ? ' disabled' : '') + '>Générer</button>' +
+      '<button class="btn danger" data-act="demoVider"' + (demo ? '' : ' disabled') + '>Vider</button></div></details>';
+    h += '<div class="petit doux" style="text-align:center;margin:16px 0">Stock v' + VERSION + '</div>';
+    return h;
+  }
+};
+
+/* ---- Premier lancement (spec 9.4, etapes 2 a 5 ; l'etape 1 est l'ecran #gate) */
+FEUILLES.bienvenue = {
+  titre: () => 'Bienvenue',
+  init: e => Object.assign(e, { etape: 1, apiKey: '', nb: '6', lignes: [], deps: [{ nom: '', taux: '' }], exemples: [''], erreur: '' }),
+  corps: e => {
+    let h = '<div class="etapes">' + [1, 2, 3, 4].map(i => '<span class="' + (i <= e.etape ? 'on' : '') + '"></span>').join('') + '</div>';
+    if (e.etape === 1) h += '<h2>La clé de l’assistant</h2><div class="petit doux">L’assistant rédige les annonces. Sans clé, tout reste possible à la main ; tu pourras l’ajouter plus tard dans les réglages.</div>' +
+      champ('Clé Groq', entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"')) +
+      '<div class="petit doux">Ne la communique jamais à personne.</div>';
+    if (e.etape === 2) {
+      h += '<h2>Tes contenants</h2>' + champ('Combien de contenants ?', '<div class="ligne">' + entree('nb', e.nb, 'inputmode="numeric"') + '<button class="btn sec" data-act="bvLignes">OK</button></div>');
+      h += e.lignes.map((l, i) => '<div class="carte"><div class="boutons" style="grid-template-columns:90px 1fr"><div>' + champ('Numéro', entree('lignes.' + i + '.numero', l.numero, 'inputmode="numeric"')) + '</div>' +
+        '<div>' + champ('Libellé', entree('lignes.' + i + '.libelle', l.libelle, 'placeholder="0 à 3 mois"')) + '</div></div>' +
+        '<div class="puces">' + S().listes.tailles.map(t => '<button class="puce' + (l.tailles.indexOf(t) >= 0 ? ' on' : '') + '" data-act="bvTaille" data-i="' + i + '" data-v="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div></div>').join('');
+    }
+    if (e.etape === 3) h += '<h2>Tes déposants</h2><div class="petit doux">Les personnes qui te confient des articles, avec la part que tu leur reverses. Laisse vide s’il n’y en a pas.</div>' +
+      e.deps.map((d, i) => '<div class="boutons" style="grid-template-columns:1fr 90px"><div>' + champ('Nom', entree('deps.' + i + '.nom', d.nom, 'autocapitalize="words"')) + '</div>' +
+        '<div>' + champ('Part %', entree('deps.' + i + '.taux', d.taux, 'inputmode="numeric"')) + '</div></div>').join('') +
+      '<button class="btn sec large" data-act="bvDeposant">＋ Un autre déposant</button>';
+    if (e.etape === 4) h += '<h2>Exemples d’annonces</h2><div class="petit doux">Colle le texte de quelques annonces que tu aimes : l’assistant imitera ton style. Tu pourras en ajouter dans les réglages.</div>' +
+      e.exemples.map((x, i) => '<textarea data-k="exemples.' + i + '" rows="4" style="margin-top:8px">' + esc(x) + '</textarea>').join('') +
+      '<button class="btn sec large" data-act="bvExemple">＋ Un autre exemple</button>';
+    h += erreurHtml(e.erreur) + '<div class="boutons"><button class="btn sec" data-act="bvPasser">' + (e.etape === 4 ? 'Terminer sans' : 'Passer') + '</button>' +
+      '<button class="btn" data-act="bvSuivant">' + (e.etape === 4 ? 'Terminer' : 'Suivant') + '</button></div>';
+    return h;
+  },
+  ferme: () => { S().accueilFait = true; save(); }
+};
+
+/* =========================================================================
+   6. Evenements et demarrage
+   =========================================================================
+   Aucun gestionnaire n'est ecrit dans le HTML (condition de l'empreinte CSP) : un
+   seul ecouteur par type d'evenement, qui aiguille selon data-act / data-k / data-f. */
+function poserChemin(obj, chemin, val) {
+  const p = chemin.split('.');
+  let o = obj;
+  for (let i = 0; i < p.length - 1; i++) {
+    if (o[p[i]] == null || typeof o[p[i]] !== 'object') o[p[i]] = /^\d+$/.test(p[i + 1]) ? [] : {};
+    o = o[p[i]];
+  }
+  o[p[p.length - 1]] = val;
+}
+
+/* ---- Operations sur les donnees ---- */
+function creerArticle(e, depuisRapide) {
+  const d = e.origine === 'depot' ? deposantDe(e.deposantId) : null;
+  const prix = lireEuros(depuisRapide ? e.prix : e.prixAffiche) || 0;
+  const a = {
+    id: uid(), ref: formaterReference(S().prochainNumeroRef++),
+    nature: e.nature === 'lot' ? 'lot' : 'article', nbPieces: e.nature === 'lot' ? borner(parseInt(e.nbPieces, 10) || 2, 2, 999) : 1,
+    titre: String(e.titre || '').trim(), description: String(e.description || '').trim(),
+    categorie: e.categorie || '', taille: e.taille || '', genre: e.genre || '', etat: e.etat || '',
+    marque: rapprocherMarque(e.marque || '', marquesConnues()), couleur: String(e.couleur || '').trim(), matiere: String(e.matiere || '').trim(),
+    origine: e.origine, prixAchat: e.origine === 'achat' ? (lireEuros(e.prixAchat) || 0) : 0,
+    deposantId: d ? d.id : '', tauxReverse: d ? d.taux : 0,
+    contenantId: contenantDe(e.contenantId) ? e.contenantId : '',
+    prixAffiche: prix, historiquePrix: [{ date: aujourdhui(), prix: prix }],
+    lienVinted: '', refDansVinted: !depuisRapide, enLigneDepuis: versDate(e.enLigneDepuis) || aujourdhui(),
+    statut: 'en_stock', creeLe: Date.now(), dejaVendu: false,
+    venteId: '', venduLe: '', prixVente: 0, montantDu: 0, reglementId: '',
+    retraitMotif: '', retraitPrecision: '', retireLe: '', notes: '', demo: false
+  };
+  DB.articles.push(a);
+  S().derniereOrigine = e.origine;
+  if (d) S().dernierDeposantId = d.id;
+  save();
+  return a;
+}
+
+/* Annule la vente d'un article (spec 4.6). Somme deja versee au deposant : une
+   regularisation negative est creee, rien n'est efface. */
+function annulerVenteArticle(a) {
+  const v = venteDe(a.venteId), d = aujourdhui();
+  if (a.reglementId && a.montantDu > 0)
+    DB.regularisations.push({ id: uid(), deposantId: a.deposantId, date: d, montant: -a.montantDu, articleId: a.id, venteId: v ? v.id : '', reglementId: '', demo: a.demo });
+  if (v) {
+    v.retours.push({ articleId: a.id, part: a.prixVente, date: d });
+    v.articleIds = v.articleIds.filter(x => x !== a.id);
+    v.total = Math.max(0, v.total - a.prixVente);
+    if (!v.articleIds.length) v.annulee = true;
+  }
+  const c = contenantDe(a.contenantId);
+  if (!c || c.archive) a.contenantId = '';
+  Object.assign(a, { statut: 'en_stock', venteId: '', venduLe: '', prixVente: 0, montantDu: 0, reglementId: '' });
+}
+function texteConfirmationAnnulation(arts) {
+  const regles = arts.filter(a => a.reglementId && a.montantDu > 0);
+  return (arts.length > 1 ? 'Les ' + arts.length + ' articles reviennent' : 'L’article revient') + ' en stock dans leur contenant.' +
+    (regles.length ? '\n\nLa part déjà versée au déposant (' + euros(regles.reduce((s, a) => s + a.montantDu, 0)) + ') sera déduite du prochain règlement.' : '') + '\n\nAnnuler la vente ?';
+}
+
+async function exporter() {
+  const copie = JSON.parse(JSON.stringify(DB));
+  CLES_TECHNIQUES.forEach(k => { delete copie.settings[k]; });
+  copie.exporteLe = Date.now();
+  const ok = await livrerFichier('stock-' + aujourdhui() + '.json', JSON.stringify(copie), 'application/json');
+  if (ok) {
+    S().lastExport = Date.now(); S().remindAfter = 0; save();
+    rendreVues();
+    if (haut() && haut().type === 'reglages') redessiner();
+  }
+}
+
+/* ---- Donnees de demonstration (spec 8.6) : seulement sur une appli sans article,
+   toutes marquees demo, retirables sans toucher aux donnees reelles. */
+function genererDemo() {
+  if (DB.articles.length) { toast('Impossible : l’appli contient déjà des articles.'); return; }
+  const alea = l => l[Math.floor(Math.random() * l.length)];
+  const T = S().listes.tailles, maintenant = Date.now(), J = 86400000;
+  if (!contenantsActifs().length) {
+    [['Naissance', '1 mois'], ['3 mois'], ['6 mois'], ['9 mois', '12 mois'], ['18 mois', '24 mois'], ['3 ans', '4 ans', '5 ans', '6 ans']].forEach((t, i) =>
+      DB.contenants.push({ id: uid(), numero: String(i + 1), libelle: t[0] + (t.length > 1 ? ' à ' + t[t.length - 1] : ''), tailles: t, type: alea(TYPES_CONTENANT), notes: '', archive: false, creeLe: maintenant, demo: true }));
+  }
+  const deps = [['Démo Alice', 50], ['Démo Bruno', 60], ['Démo Chloé', 40]].map(x => {
+    const d = { id: uid(), nom: x[0], taux: x[1], archive: false, creeLe: maintenant, demo: true }; DB.deposants.push(d); return d;
+  });
+  const conts = contenantsActifs();
+  const marques = ['Petit Bateau', 'Obaïbi', 'Kiabi', 'Vertbaudet', 'Jacadi', 'Zara', 'H&M', 'Cyrillus', 'Okaïdi', '', ''];
+  const couleurs = ['blanc', 'bleu', 'rose', 'gris', 'jaune', 'vert', 'beige', 'marine'];
+  const types = [['Body', 'Bodies'], ['Pyjama', 'Pyjamas et grenouillères'], ['Ensemble', 'Ensembles'], ['T-shirt', 'Hauts et t-shirts'], ['Gilet', 'Pulls et gilets'],
+    ['Pantalon', 'Pantalons et leggings'], ['Robe', 'Robes et jupes'], ['Manteau', 'Manteaux et vestes'], ['Chaussons', 'Chaussures'], ['Gigoteuse', 'Linge et gigoteuses']];
+  const vendus = [];
+  for (let i = 0; i < 800; i++) {
+    const ty = alea(types), taille = alea(T.slice(0, 14)), marque = alea(marques), couleur = alea(couleurs);
+    const r = Math.random(), origine = r < 0.6 ? 'don' : r < 0.8 ? 'achat' : 'depot', dep = origine === 'depot' ? alea(deps) : null;
+    const lot = Math.random() < 0.1, age = Math.floor(Math.random() * 200), prix = (4 + Math.floor(Math.random() * 27)) * 50;
+    const c = conts.find(x => x.tailles.indexOf(taille) >= 0) || alea(conts);
+    const enLigne = dateLocale(maintenant - age * J);
+    const a = { id: uid(), ref: formaterReference(S().prochainNumeroRef++), nature: lot ? 'lot' : 'article', nbPieces: lot ? 3 : 1,
+      titre: (lot ? 'Lot de 3 ' + ty[0].toLowerCase() + 's' : ty[0] + ' ' + couleur) + (marque ? ' ' + marque : '') + ' ' + taille,
+      description: ty[0] + ' ' + couleur + ', taille ' + taille + '. Article de démonstration.', categorie: ty[1], taille: taille,
+      genre: alea(S().listes.genres), etat: alea(ETATS), marque: marque, couleur: couleur, matiere: '',
+      origine: origine, prixAchat: origine === 'achat' ? Math.round(prix * 0.4) : 0, deposantId: dep ? dep.id : '', tauxReverse: dep ? dep.taux : 0,
+      contenantId: c ? c.id : '', prixAffiche: prix, historiquePrix: [{ date: enLigne, prix: prix }], lienVinted: '', refDansVinted: Math.random() < 0.5,
+      enLigneDepuis: enLigne, statut: 'en_stock', creeLe: maintenant - age * J, dejaVendu: false, venteId: '', venduLe: '', prixVente: 0, montantDu: 0,
+      reglementId: '', retraitMotif: '', retraitPrecision: '', retireLe: '', notes: '', demo: true };
+    DB.articles.push(a);
+    if (Math.random() < 0.35 && age > 3) vendus.push(a);
+  }
+  /* Ventes par colis de 1 a 3 articles, avec une petite remise sur les colis groupes. */
+  for (let i = 0; i < vendus.length;) {
+    const n = Math.min(vendus.length - i, 1 + Math.floor(Math.random() * 3)), lot = vendus.slice(i, i + n); i += n;
+    const plusRecent = lot.reduce((m, a) => Math.max(m, a.creeLe), 0);
+    const jour = dateLocale(plusRecent + Math.floor(Math.random() * Math.max(1, (maintenant - plusRecent) / J)) * J);
+    const affiche = lot.reduce((s, a) => s + a.prixAffiche, 0), total = n > 1 ? Math.round(affiche * 0.85) : affiche;
+    const parts = repartirProrata(total, lot.map(a => a.prixAffiche));
+    const v = { id: uid(), date: jour, creeLe: Date.parse(jour + 'T12:00:00'), total: total, articleIds: lot.map(a => a.id), retours: [], annulee: false, demo: true };
+    lot.forEach((a, k) => Object.assign(a, { statut: 'vendu', dejaVendu: true, venteId: v.id, venduLe: jour, prixVente: parts[k], montantDu: a.origine === 'depot' ? montantDu(parts[k], a.tauxReverse) : 0 }));
+    DB.ventes.push(v);
+  }
+  /* Les parts vendues il y a plus de 30 jours sont deja reglees. */
+  deps.forEach(d => {
+    const vieux = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'vendu' && joursDepuis(a.venduLe) > 30);
+    if (!vieux.length) return;
+    const r = { id: uid(), deposantId: d.id, date: dateLocale(maintenant - 30 * J), mode: 'Virement', montant: vieux.reduce((s, a) => s + a.montantDu, 0), articleIds: vieux.map(a => a.id), regularisationIds: [], demo: true };
+    vieux.forEach(a => { a.reglementId = r.id; });
+    DB.reglements.push(r);
+  });
+  save();
+  toast('800 articles de démonstration créés');
+}
+function viderDemo() {
+  ['articles', 'contenants', 'deposants', 'ventes', 'regularisations', 'reglements'].forEach(k => { DB[k] = DB[k].filter(x => !x.demo); });
+  if (!DB.articles.length) S().prochainNumeroRef = 1;
+  save();
+  toast('Données de démonstration retirées');
+}
+
+/* ---- Actions (data-act) ---- */
+const ACTIONS = {
+  fermer: () => fermer(1),
+  onglet: el => { ONGLET = el.dataset.x; fermerTout(); window.scrollTo(0, 0); },
+  reglages: () => ouvrir('reglages'),
+  poser: el => { poserChemin(haut().etat, el.dataset.k, el.dataset.v); haut().etat.erreur = ''; redessiner(); },
+
+  /* Accueil */
+  clavier: () => {
+    RECH.mode = RECH.mode === 'num' ? 'txt' : 'num';
+    const i = $('#rech');
+    rendreAccueil();
+    const j = $('#rech'); if (j && i) j.focus();
+  },
+  chercher: () => afficherResultats(true),
+  nouvel: () => ouvrir('nouvel'),
+  exporter: () => exporter(),
+  plusTard: () => { S().remindAfter = Date.now() + 2 * 86400000; save(); rendreVues(); },
+  fiche: el => ouvrir('fiche', { id: el.dataset.id }),
+
+  /* Inventaire */
+  deplier: el => { INV.ouverts[el.dataset.id] = !INV.ouverts[el.dataset.id]; rendreInventaire(); },
+  contenantNouveau: () => ouvrir('contenant', { id: '' }),
+  contenantModifier: el => ouvrir('contenant', { id: el.dataset.id }),
+  saisieRapide: () => {
+    if (!contenantsActifs().length && !confirm('Aucun contenant n’existe encore : les articles seront « à ranger ». Continuer ?')) return;
+    ouvrir('saisieRapide');
+  },
+  basculerTaille: el => {
+    const l = haut().etat.tailles, v = el.dataset.v, i = l.indexOf(v);
+    if (i >= 0) l.splice(i, 1); else l.push(v);
+    el.classList.toggle('on');
+  },
+  contenantEnregistrer: () => {
+    const e = haut().etat, num = String(e.numero || '').trim();
+    if (!num) { e.erreur = 'Indique le numéro écrit sur l’étiquette.'; return redessiner(); }
+    if (DB.contenants.some(c => c.id !== e.id && c.numero.toLowerCase() === num.toLowerCase())) { e.erreur = 'Le numéro ' + num + ' existe déjà.'; return redessiner(); }
+    const ordre = S().listes.tailles;
+    const champs = { numero: num, libelle: String(e.libelle || '').trim(), tailles: e.tailles.slice().sort((a, b) => ordre.indexOf(a) - ordre.indexOf(b)), type: parmi(e.type, TYPES_CONTENANT, 'Autre'), notes: String(e.notes || '') };
+    if (e.id) Object.assign(contenantDe(e.id), champs);
+    else DB.contenants.push(Object.assign({ id: uid(), archive: false, creeLe: Date.now(), demo: false }, champs));
+    save(); fermer(1); toast('Contenant enregistré');
+  },
+  contenantVider: () => {
+    const e = haut().etat, cible = contenantDe(e.cible);
+    if (!cible) { e.erreur = 'Choisis le contenant de destination.'; return redessiner(); }
+    const l = DB.articles.filter(a => a.contenantId === e.id && a.statut === 'en_stock');
+    l.forEach(a => { a.contenantId = cible.id; });
+    save(); toast(l.length + ' articles déplacés vers le n° ' + cible.numero); redessiner();
+  },
+  contenantArchiver: el => {
+    const c = contenantDe(haut().etat.id);
+    if (el.dataset.v === '1' && DB.articles.some(a => a.contenantId === c.id && a.statut === 'en_stock')) { toast('Le contenant doit être vide.'); return; }
+    c.archive = el.dataset.v === '1'; save(); fermer(1);
+  },
+  contenantSupprimer: () => {
+    const c = contenantDe(haut().etat.id);
+    if (DB.articles.some(a => a.contenantId === c.id)) { toast('Des articles y font référence : archive-le plutôt.'); return; }
+    if (!confirm('Supprimer le contenant n° ' + c.numero + ' ?')) return;
+    DB.contenants = DB.contenants.filter(x => x.id !== c.id); save(); fermer(1);
+  },
+
+  /* Nouvel article */
+  nouvelSuivant: () => {
+    const s = haut(), e = s.etat;
+    e.erreur = '';
+    if (e.etape === 1 && e.nature === 'lot' && !(parseInt(e.nbPieces, 10) >= 2)) e.erreur = 'Un lot compte au moins 2 pièces.';
+    if (e.etape === 2) e.erreur = erreurOrigine(e);
+    if (e.etape === 4 && !String(e.titre || '').trim()) e.erreur = 'Donne au moins un titre.';
+    if (e.etape === 5) {
+      const p = lireEuros(e.prixAffiche);
+      if (!(p > 0)) e.erreur = 'Indique le prix affiché (par exemple 4,50).';
+      else if (!versDate(e.enLigneDepuis)) e.erreur = 'Indique la date de mise en ligne.';
+    }
+    if (e.erreur) return redessiner();
+    if (e.etape === 5) {
+      const a = creerArticle(e, false);
+      e.articleId = a.id; e.etape = 6;
+      return redessiner();
+    }
+    e.etape++;
+    if (e.etape === 5 && !e.contenantChoisi) e.contenantId = contenantPropose(e.taille, DB);
+    redessiner();
+  },
+  nouvelRetour: () => { const e = haut().etat; e.erreur = ''; e.etape = e.etape === 4 ? 3 : e.etape - 1; redessiner(); },
+  nouvelManuel: () => { const e = haut().etat; e.erreur = ''; if (!e.description && e.texte) e.description = e.texte; e.etape = 4; redessiner(); },
+  nouvelIA: async () => {
+    const s = haut(), e = s.etat;
+    if (!String(e.texte || '').trim()) { e.erreur = 'Décris d’abord l’article en quelques mots.'; return redessiner(); }
+    e.enCours = true; e.erreur = ''; redessiner();
+    try {
+      const brut = await groqJson(construireDemande({ nature: e.nature, nbPieces: parseInt(e.nbPieces, 10) || 2, texte: e.texte }), 'annonce');
+      const p = validerPropositionIA(brut, S().listes);
+      p.marque = rapprocherMarque(p.marque, marquesConnues());
+      e.ia = p;
+      ['titre', 'description', 'categorie', 'taille', 'genre', 'etat', 'marque', 'couleur', 'matiere'].forEach(k => { e[k] = p[k]; });
+      if (p.prix.suggere) e.prixAffiche = centimesVersSaisie(p.prix.suggere);
+      e.etape = 4;
+    } catch (err) {
+      e.erreur = (err && err.message) || 'L’assistant ne répond pas. Tu peux remplir l’annonce toi-même.';
+    }
+    e.enCours = false;
+    if (haut() === s) redessiner();
+  },
+  nouvelEncore: () => { fermer(1); ouvrir('nouvel'); },
+  copierAnnonce: el => { const a = articleDe(el.dataset.id); copier(texteAnnonce(a), 'Annonce'); },
+  copierTitre: el => copier(articleDe(el.dataset.id).titre, 'Titre'),
+  copierRef: el => copier(articleDe(el.dataset.id).ref, 'Référence'),
+
+  /* Fiche */
+  vendre: el => ouvrir('vente', { ids: [el.dataset.id] }),
+  prix: el => ouvrir('prix', { id: el.dataset.id }),
+  deplacer: el => ouvrir('deplacer', { id: el.dataset.id }),
+  modifier: el => ouvrir('modifier', { id: el.dataset.id }),
+  retirer: el => ouvrir('retrait', { id: el.dataset.id }),
+  supprimer: el => {
+    const a = articleDe(el.dataset.id);
+    if (a.dejaVendu) { toast('Un article déjà vendu ne se supprime pas : retire-le.'); return; }
+    if (!confirm('Supprimer la référence ' + a.ref + ' ? Ce numéro ne sera jamais réutilisé.')) return;
+    DB.articles = DB.articles.filter(x => x.id !== a.id); save(); fermer(1); toast('Article supprimé');
+  },
+  annulerRetrait: el => {
+    const a = articleDe(el.dataset.id), c = contenantDe(a.contenantId);
+    if (!c || c.archive) a.contenantId = '';
+    Object.assign(a, { statut: 'en_stock', retraitMotif: '', retraitPrecision: '', retireLe: '' });
+    save(); redessiner(); toast('L’article est de nouveau en stock');
+  },
+  prixValider: () => {
+    const e = haut().etat, a = articleDe(e.id), p = lireEuros(e.prix);
+    if (!(p > 0)) { e.erreur = 'Indique le nouveau prix (par exemple 3,50).'; return redessiner(); }
+    a.prixAffiche = p; a.historiquePrix.push({ date: aujourdhui(), prix: p });
+    save(); fermer(1);
+    toast(a.origine === 'achat' && p < a.prixAchat ? 'Prix enregistré, inférieur au prix payé' : 'Prix enregistré');
+  },
+  deplacerVers: el => {
+    const a = articleDe(haut().etat.id);
+    a.contenantId = el.dataset.v; save(); fermer(1);
+    const c = contenantDe(a.contenantId); toast(c ? 'Rangé dans le n° ' + c.numero : 'Article à ranger');
+  },
+  retraitValider: () => {
+    const e = haut().etat, a = articleDe(e.id);
+    if (!e.motif) { e.erreur = 'Choisis le motif.'; return redessiner(); }
+    if (e.motif === 'Autre' && !String(e.precision || '').trim()) { e.erreur = 'Précise le motif.'; return redessiner(); }
+    Object.assign(a, { statut: 'retire', retraitMotif: e.motif, retraitPrecision: String(e.precision || '').trim(), retireLe: aujourdhui() });
+    save(); fermer(1); toast('Article retiré');
+  },
+  modifierEnregistrer: () => {
+    const e = haut().etat, a = articleDe(e.id);
+    if (!String(e.titre || '').trim()) { e.erreur = 'Le titre ne peut pas être vide.'; return redessiner(); }
+    const p = lireEuros(e.prixAffiche);
+    if (a.statut === 'en_stock' && !(p > 0)) { e.erreur = 'Indique le prix affiché.'; return redessiner(); }
+    if (!versDate(e.enLigneDepuis)) { e.erreur = 'Indique la date de mise en ligne.'; return redessiner(); }
+    const origineModifiable = !a.dejaVendu && a.statut === 'en_stock';
+    if (origineModifiable) { const m = erreurOrigine(e); if (m) { e.erreur = m; return redessiner(); } }
+    const lien = String(e.lienVinted || '').trim();
+    if (lien && !/^https:\/\//i.test(lien)) { e.erreur = 'Le lien doit commencer par https://'; return redessiner(); }
+    Object.assign(a, { titre: e.titre.trim(), description: String(e.description || '').trim(), categorie: e.categorie || '', taille: e.taille || '',
+      genre: e.genre || '', etat: e.etat || '', marque: rapprocherMarque(e.marque || '', marquesConnues()), couleur: String(e.couleur || '').trim(),
+      matiere: String(e.matiere || '').trim(), enLigneDepuis: e.enLigneDepuis, lienVinted: lien, notes: String(e.notes || '') });
+    if (a.nature === 'lot') a.nbPieces = borner(parseInt(e.nbPieces, 10) || a.nbPieces, 2, 999);
+    if (a.statut === 'en_stock' && p !== a.prixAffiche) { a.prixAffiche = p; a.historiquePrix.push({ date: aujourdhui(), prix: p }); }
+    if (origineModifiable) {
+      /* Le taux reste fige tant que le deposant ne change pas ; un nouveau deposant
+         fige SON taux du moment (spec 4.1). */
+      const d = e.origine === 'depot' ? deposantDe(e.deposantId) : null;
+      if (d && (a.origine !== 'depot' || a.deposantId !== d.id)) a.tauxReverse = d.taux;
+      a.origine = e.origine; a.deposantId = d ? d.id : ''; if (!d) a.tauxReverse = 0;
+      a.prixAchat = e.origine === 'achat' ? (lireEuros(e.prixAchat) || 0) : 0;
+    }
+    save(); fermer(1); toast('Modifications enregistrées');
+  },
+
+  /* Vente */
+  venteAjout: () => {
+    const s = haut(), e = s.etat, r = rechercher(e.ajout, DB.articles), a = r.exact;
+    if (!a) { e.erreur = 'Aucun article avec la référence « ' + e.ajout + ' ».'; return redessiner(); }
+    if (a.statut !== 'en_stock') { e.erreur = 'La référence ' + a.ref + ' n’est pas en stock.'; return redessiner(); }
+    if (e.ids.indexOf(a.id) >= 0) { e.erreur = 'Cet article est déjà dans le colis.'; return redessiner(); }
+    e.ids.push(a.id); e.ajout = ''; e.erreur = '';
+    e.total = centimesVersSaisie(e.ids.reduce((t, id) => t + articleDe(id).prixAffiche, 0));
+    repartirVente(e); redessiner();
+  },
+  venteRetirer: el => {
+    const e = haut().etat;
+    e.ids.splice(+el.dataset.i, 1);
+    e.total = centimesVersSaisie(e.ids.reduce((t, id) => t + articleDe(id).prixAffiche, 0));
+    repartirVente(e); redessiner();
+  },
+  venteValider: () => {
+    const e = haut().etat, total = lireEuros(e.total), parts = e.parts.map(lireEuros);
+    e.erreur = '';
+    if (!(total > 0)) e.erreur = 'Indique le total payé par l’acheteur.';
+    else if (parts.some(p => p === null || isNaN(p))) e.erreur = 'Une part est illisible.';
+    else if (parts.reduce((a, b) => a + b, 0) !== total) e.erreur = 'La somme des parts doit égaler le total.';
+    else if (!versDate(e.date)) e.erreur = 'Indique la date de la vente.';
+    else if (e.ids.some(id => articleDe(id).statut !== 'en_stock')) e.erreur = 'Un des articles n’est plus en stock.';
+    if (e.erreur) return redessiner();
+    const v = { id: uid(), date: e.date, creeLe: Date.now(), total: total, articleIds: e.ids.slice(), retours: [], annulee: false, demo: false };
+    e.ids.forEach((id, i) => {
+      const a = articleDe(id);
+      Object.assign(a, { statut: 'vendu', dejaVendu: true, venteId: v.id, venduLe: e.date, prixVente: parts[i],
+        montantDu: a.origine === 'depot' ? montantDu(parts[i], a.tauxReverse) : 0, reglementId: '' });
+    });
+    DB.ventes.push(v); save();
+    fermerTout(); ouvrir('venteFaite', { venteId: v.id });
+  },
+  venteDetail: el => ouvrir('venteDetail', { id: el.dataset.id }),
+  annulerVenteArticle: el => {
+    const a = articleDe(el.dataset.id);
+    if (!confirm(texteConfirmationAnnulation([a]))) return;
+    annulerVenteArticle(a); save(); redessiner(); toast('Vente annulée pour la réf. ' + a.ref);
+  },
+  annulerColis: el => {
+    const v = venteDe(el.dataset.id), arts = v.articleIds.map(articleDe).filter(Boolean);
+    if (!confirm(texteConfirmationAnnulation(arts))) return;
+    arts.forEach(annulerVenteArticle); save(); redessiner(); toast('Vente annulée');
+  },
+
+  /* Depot */
+  deposantNouveau: () => ouvrir('deposant', { id: '' }),
+  deposantDetail: el => ouvrir('deposantDetail', { id: el.dataset.id }),
+  deposantModifier: el => ouvrir('deposant', { id: el.dataset.id }),
+  deposantEnregistrer: () => {
+    const e = haut().etat, nom = String(e.nom || '').trim(), t = String(e.taux || '').trim();
+    if (!nom) { e.erreur = 'Indique le nom.'; return redessiner(); }
+    if (!/^\d{1,3}$/.test(t) || +t > 100) { e.erreur = 'La part est un nombre entier entre 0 et 100.'; return redessiner(); }
+    if (e.id) Object.assign(deposantDe(e.id), { nom: nom, taux: +t });
+    else {
+      const d = { id: uid(), nom: nom, taux: +t, archive: false, creeLe: Date.now(), demo: false };
+      DB.deposants.push(d);
+      const dessous = PILE[PILE.length - 2];
+      if (dessous && (dessous.type === 'nouvel' || dessous.type === 'modifier') && dessous.etat.origine === 'depot') dessous.etat.deposantId = d.id;
+    }
+    save(); fermer(1); toast('Déposant enregistré');
+  },
+  deposantArchiver: el => { deposantDe(haut().etat.id).archive = el.dataset.v === '1'; save(); fermer(1); },
+  deposantSupprimer: () => {
+    const d = deposantDe(haut().etat.id);
+    if (DB.articles.some(a => a.deposantId === d.id)) { toast('Des articles y font référence : archive-le plutôt.'); return; }
+    if (!confirm('Supprimer ' + d.nom + ' ?')) return;
+    DB.deposants = DB.deposants.filter(x => x.id !== d.id); save(); fermer(2);
+  },
+  reglement: el => ouvrir('reglement', { id: el.dataset.id }),
+  reglementValider: () => {
+    const e = haut().etat, nr = elementsNonRegles(e.id, DB), total = totalReglement(e);
+    const arts = nr.articles.filter(a => e.coches[a.id]), regs = nr.regularisations.filter(r => e.coches[r.id]);
+    if (!arts.length && !regs.length) { e.erreur = 'Coche au moins une ligne.'; return redessiner(); }
+    if (total <= 0) { e.erreur = 'Le total est en ta faveur : rien à verser. Il sera déduit du prochain règlement.'; return redessiner(); }
+    if (!versDate(e.date)) { e.erreur = 'Indique la date du règlement.'; return redessiner(); }
+    const r = { id: uid(), deposantId: e.id, date: e.date, mode: parmi(e.mode, MODES_PAIEMENT, ''), montant: total,
+      articleIds: arts.map(a => a.id), regularisationIds: regs.map(x => x.id), demo: false };
+    arts.forEach(a => { a.reglementId = r.id; });
+    regs.forEach(x => { x.reglementId = r.id; });
+    DB.reglements.push(r); save(); fermer(1); toast('Règlement de ' + euros(total) + ' enregistré');
+  },
+
+  /* Saisie rapide */
+  rapideAjouter: () => ajouterRapide(),
+
+  /* Reglages */
+  cleEnregistrer: () => { S().apiKey = String(haut().etat.apiKey || '').trim(); save(); haut().etat.message = S().apiKey ? 'Clé enregistrée.' : 'Clé retirée.'; redessiner(); },
+  cleTester: async () => {
+    const s = haut(), e = s.etat;
+    S().apiKey = String(e.apiKey || '').trim(); save();
+    e.enCours = true; e.message = 'Test en cours…'; redessiner();
+    try { const l = await chargerModeles(); e.message = 'La clé fonctionne : ' + l.length + ' modèles disponibles.'; }
+    catch (err) { e.message = err.message; }
+    e.enCours = false; if (haut() === s) redessiner();
+  },
+  modelesActualiser: async () => {
+    const s = haut();
+    try { await chargerModeles(); s.etat.message = 'Liste des modèles à jour.'; } catch (err) { s.etat.message = err.message; }
+    if (haut() === s) redessiner();
+  },
+  modeleEnregistrer: () => {
+    const v = String(haut().etat.modeleTexte || '');
+    S().modeles.texte = v === MODELES_DEFAUT.texte ? '' : v; save();
+    haut().etat.message = 'Modèle de rédaction : ' + modeleDe('texte'); redessiner();
+  },
+  exempleAjouter: () => { haut().etat.exemples.push(''); redessiner(); },
+  exempleRetirer: el => { haut().etat.exemples.splice(+el.dataset.i, 1); redessiner(); },
+  styleEnregistrer: () => {
+    const e = haut().etat;
+    S().ton = { instructions: String(e.instructions || '').trim().slice(0, 3000), exemples: e.exemples.map(x => String(x || '').trim().slice(0, 3000)).filter(Boolean).slice(0, 20) };
+    e.exemples = S().ton.exemples.slice(); save(); toast('Style enregistré'); redessiner();
+  },
+  listesEnregistrer: () => {
+    const e = haut().etat, lire = t => dedoublonner(String(t || '').split('\n').map(x => x.trim()).filter(Boolean));
+    const l = { tailles: lire(e.tailles), categories: lire(e.categories), genres: lire(e.genres) };
+    if (!l.tailles.length || !l.categories.length || !l.genres.length) { toast('Chaque liste doit garder au moins une valeur'); return; }
+    S().listes = l; save(); toast('Listes enregistrées');
+  },
+  seuilEnregistrer: () => {
+    const n = parseInt(haut().etat.seuil, 10);
+    if (!(n >= 1 && n <= 3650)) { toast('Indique un nombre de jours entre 1 et 3650'); return; }
+    S().seuilInvendusJours = n; save(); toast('Seuil enregistré');
+  },
+  importer: () => { const i = $('#fichierImport'); i.value = ''; i.click(); },
+  importConfirmer: () => {
+    if (!confirm('Remplacer toutes les données de l’appli par celles du fichier ?')) return;
+    const nb = haut().etat.res.base;
+    CLES_TECHNIQUES.forEach(k => { nb.settings[k] = S()[k]; });
+    nb.settings.prochainNumeroRef = compteurApresImport(S().prochainNumeroRef, nb.settings.prochainNumeroRef, nb.articles.map(a => a.ref));
+    nb.settings.accueilFait = true;
+    DB = nb; save(); fermerTout(); toast('Données importées');
+  },
+  demoGenerer: () => { genererDemo(); redessiner(); },
+  demoVider: () => { if (confirm('Retirer toutes les données de démonstration ?')) { viderDemo(); redessiner(); } },
+
+  /* Premier lancement */
+  bvLignes: () => {
+    const e = haut().etat, n = borner(parseInt(e.nb, 10) || 0, 0, 60);
+    while (e.lignes.length < n) e.lignes.push({ numero: String(e.lignes.length + 1), libelle: '', tailles: [] });
+    e.lignes.length = n; redessiner();
+  },
+  bvTaille: el => {
+    const l = haut().etat.lignes[+el.dataset.i].tailles, v = el.dataset.v, i = l.indexOf(v);
+    if (i >= 0) l.splice(i, 1); else l.push(v);
+    el.classList.toggle('on');
+  },
+  bvDeposant: () => { haut().etat.deps.push({ nom: '', taux: '' }); redessiner(); },
+  bvExemple: () => { haut().etat.exemples.push(''); redessiner(); },
+  bvPasser: () => { const e = haut().etat; e.erreur = ''; if (e.etape === 4) return fermer(1); e.etape++; if (e.etape === 2 && !e.lignes.length) ACTIONS.bvLignes(); else redessiner(); },
+  bvSuivant: () => {
+    const e = haut().etat;
+    e.erreur = '';
+    if (e.etape === 1 && String(e.apiKey || '').trim()) { S().apiKey = e.apiKey.trim(); save(); }
+    if (e.etape === 2) {
+      const nums = e.lignes.map(l => String(l.numero || '').trim());
+      if (nums.some(x => !x)) e.erreur = 'Chaque contenant a besoin d’un numéro.';
+      else if (dedoublonner(nums).length !== nums.length || nums.some(x => DB.contenants.some(c => c.numero === x))) e.erreur = 'Deux contenants ont le même numéro.';
+      if (e.erreur) return redessiner();
+      const ordre = S().listes.tailles;
+      e.lignes.forEach(l => DB.contenants.push({ id: uid(), numero: String(l.numero).trim(), libelle: String(l.libelle || '').trim(),
+        tailles: l.tailles.slice().sort((a, b) => ordre.indexOf(a) - ordre.indexOf(b)), type: 'Boîte', notes: '', archive: false, creeLe: Date.now(), demo: false }));
+      e.lignes = []; save();
+    }
+    if (e.etape === 3) {
+      const ok = e.deps.filter(d => String(d.nom || '').trim());
+      if (ok.some(d => !/^\d{1,3}$/.test(String(d.taux || '').trim()) || +d.taux > 100)) { e.erreur = 'La part est un nombre entier entre 0 et 100.'; return redessiner(); }
+      ok.forEach(d => DB.deposants.push({ id: uid(), nom: d.nom.trim(), taux: +d.taux, archive: false, creeLe: Date.now(), demo: false }));
+      e.deps = [{ nom: '', taux: '' }]; save();
+    }
+    if (e.etape === 4) {
+      S().ton.exemples = S().ton.exemples.concat(e.exemples.map(x => String(x || '').trim()).filter(Boolean)).slice(0, 20);
+      save(); return fermer(1);
+    }
+    e.etape++;
+    if (e.etape === 2 && !e.lignes.length) ACTIONS.bvLignes(); else redessiner();
+  }
+};
+
+function ajouterRapide() {
+  const s = haut(), e = s.etat;
+  e.erreur = '';
+  const p = lireEuros(e.prix);
+  if (!String(e.titre || '').trim()) e.erreur = 'Indique le titre.';
+  else if (!(p > 0)) e.erreur = 'Indique le prix affiché.';
+  else e.erreur = erreurOrigine(e);
+  if (!e.erreur && !versDate(e.enLigneDepuis)) e.erreur = 'Indique la date de mise en ligne.';
+  if (e.erreur) return redessiner();
+  const a = creerArticle(Object.assign({}, e, { nature: 'article' }), true);
+  e.ajoutes.push(a.id);
+  e.titre = ''; e.prix = ''; e.prixAchat = '';
+  toast('Réf. ' + a.ref + ' ajoutée');
+  redessiner();
+}
+
+/* ---- Aiguillage des evenements ---- */
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act]');
+  if (!t || t.disabled) return;
+  const f = ACTIONS[t.dataset.act];
+  if (!f) return;
+  ev.preventDefault();
+  try { f(t, ev); } catch (err) { toast('Quelque chose n’a pas marché. Réessaie, puis préviens Guy si cela continue.'); console.error(err); }
+});
+
+function surSaisie(ev) {
+  const t = ev.target;
+  if (t.id === 'rech') { RECH.q = t.value; if (ev.type === 'input') afficherResultats(false); return; }
+  if (t.dataset && t.dataset.f) { INV[t.dataset.f] = t.value; rendreInventaire(); return; }
+  if (!t.dataset || !t.dataset.k) return;
+  const s = haut();
+  if (!s || !s.el.contains(t)) return;
+  poserChemin(s.etat, t.dataset.k, t.type === 'checkbox' ? t.checked : t.value);
+  const def = FEUILLES[s.type];
+  if (def.saisie) def.saisie(s, t.dataset.k, t, ev.type);
+}
+document.addEventListener('input', surSaisie);
+document.addEventListener('change', surSaisie);
+
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter') return;
+  const t = ev.target, s = haut();
+  if (t.id === 'rech') { ev.preventDefault(); afficherResultats(true); return; }
+  if (!s || t.tagName !== 'INPUT') return;
+  if (s.type === 'saisieRapide') { ev.preventDefault(); ajouterRapide(); }
+  if (s.type === 'vente' && t.dataset.k === 'ajout') { ev.preventDefault(); ACTIONS.venteAjout(); }
+});
+
+$('#fichierImport').addEventListener('change', ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let brut = null;
+    try { brut = JSON.parse(String(r.result)); } catch (e) { brut = null; }
+    if (!brut || typeof brut !== 'object' || !Array.isArray(brut.articles)) { toast('Ce fichier n’est pas une sauvegarde de l’appli.', 4000); return; }
+    ouvrir('importer', { nom: f.name, res: assainirBase(brut, false) });
+  };
+  r.readAsText(f);
+});
+
+/* ---- Demarrage ---- */
+DB = chargerBase();
+
+/* Manifeste genere a la volee (Android et Chrome ; iOS lit les balises apple-*). */
+try {
+  const icone = document.querySelector('link[rel="apple-touch-icon"]').href;
+  const man = { name: 'Stock', short_name: 'Stock', start_url: '.', display: 'standalone', background_color: '#f6f5f3', theme_color: '#f6f5f3',
+                orientation: 'portrait', icons: [{ src: icone, sizes: '180x180', type: 'image/png' }] };
+  const l = document.createElement('link');
+  l.rel = 'manifest';
+  l.href = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: 'application/manifest+json' }));
+  document.head.appendChild(l);
+} catch (e) {}
+
+/* Sur iPhone, Safari et l'appli ajoutee a l'ecran d'accueil ont DEUX stockages
+   separes (lecon de Coach) : tant que l'appli n'est pas ouverte en mode installe,
+   cet ecran bloque toute saisie (spec 9.4). */
+const EST_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const INSTALLEE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+if (EST_IOS && !INSTALLEE) {
+  const g = $('#gate');
+  g.innerHTML = '<h1>Installe l’appli</h1><p>Pour que tes données soient bien gardées, l’appli doit être ouverte depuis l’écran d’accueil de l’iPhone, pas depuis Safari.</p>' +
+    '<ol><li>Touche le bouton <b>Partager</b> en bas de Safari (le carré avec une flèche vers le haut ⬆︎).</li>' +
+    '<li>Fais défiler et touche <b>« Sur l’écran d’accueil »</b>.</li><li>Touche <b>« Ajouter »</b>.</li>' +
+    '<li>Ferme Safari et ouvre l’appli <b>Stock</b> depuis son icône.</li></ol>' +
+    '<p class="doux">Rien de ce qui serait saisi ici ne se retrouverait dans l’appli installée.</p>';
+  g.classList.remove('hidden');
+} else {
+  rendreVues();
+  if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
+  if (!S().accueilFait) ouvrir('bienvenue');
+  else if (!EST_IOS && window.matchMedia && matchMedia('(pointer: fine)').matches) { const i = $('#rech'); if (i) i.focus(); }
+}
+
+/* Au retour dans l'appli (iOS la garde en memoire), la date du jour a pu changer. */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !PILE.length && $('#gate').classList.contains('hidden')) rendreVues(); });
+</script>
+</body>
+</html>
