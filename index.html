@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EaTMDkaB5Kf8VBJlm9aMm6VLZintkuL8XkBtko9FrwU='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cuo/LgekNfzYSpfcFATei/eue3eW6ZHP0bQIWU5+YMg='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.14</title>
+<title>Chez Nini v4.15</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,14 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.14.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.15.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.15 — Feuille de vente refaite selon la DA (8.3, « Vendu ! ») : grand titre, prix de vente et date,
+        ligne ciel « A reverser a … » pour le depot-vente, bouton « Confirmer » ; un autre article du
+        meme colis s'ajoute par un lien. Vente d'un seul article : la fiche reste ouverte avec son
+        bandeau peche et le grand numero (« A prendre dans le contenant » le jour de la vente), toast
+        « Vendu. Contenant 04. » ; colis de plusieurs articles : ecran « ou les prendre » comme avant.
     v4.14 — Plus rien ne defile sous la barre d'etat de l'iPad (Ventes surtout) : la page elle-meme
         ne defile plus, c'est le corps sous l'auvent qui defile, coupe net au bord de l'ecran ;
         les retours en haut de page (onglets, stock, depot) suivent ce corps.
@@ -999,6 +1004,14 @@ body.avec-panneau { padding-right: var(--panneau); }
 .compteur { text-align: right; font-size: 12px; color: var(--cn-encre-2); margin-top: 2px; }
 .ia-prix { background: var(--cn-rose); padding: 14px 16px; margin-top: 12px; }
 .erreur { background: var(--cn-peche); color: var(--cn-encre); padding: 12px 14px; margin: 12px 0; font-size: 15px; }
+/* Feuille « Vendu ! » (v4.15, DA 8.3) */
+.vd-titre { margin: 4px 0 12px; }
+.vd-art { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-top: var(--cn-filet); border-bottom: var(--cn-filet); margin-bottom: 6px; }
+.vd-art .grow { flex: 1; min-width: 0; }
+.vd-ciel { background: var(--cn-ciel); padding: 12px 14px; margin: 14px 0 0; font-size: 15px; font-weight: 600; }
+.vd-ciel + .vd-ciel { margin-top: 2px; }
+.vd-ok { width: 100%; margin-top: 18px; }
+.vd-colis { display: block; margin: 14px auto 0; }
 .note { background: var(--cn-creme); padding: 12px 14px; margin: 12px 0; font-size: 14px; }
 .note.ia { background: var(--cn-rose); margin-top: 0; }
 .cn-chargement { margin-top: 12px; }
@@ -1088,7 +1101,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.14';
+const VERSION = '4.15';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -3103,7 +3116,7 @@ FEUILLES.fiche = {
     const nbDedans = c ? DB.articles.filter(x => x.contenantId === c.id && x.statut === 'en_stock').length : 0;
     const enStock = a.statut === 'en_stock';
     let g = '<div class="fi-haut">' + (s && s.page ? retour : '') + '<span class="cn-ref">' + esc(a.ref) + '</span></div>' +
-      '<div class="cn-surtitre fi-st">' + (enStock ? 'À prendre dans le contenant' : 'Contenant d’origine') + '</div>' +
+      '<div class="cn-surtitre fi-st">' + (enStock || (a.statut === 'vendu' && a.venduLe === aujourdhui()) ? 'À prendre dans le contenant' : 'Contenant d’origine') + '</div>' +
       '<div class="hero-bas"><span class="cn-numero-geant">' + esc(c ? numeroAffiche(c.numero) : '?') + '</span><span class="hero-det">' +
       (c ? '<b>' + esc(c.type) + '</b><br>' + esc(c.libelle || c.tailles.join(', ')) + '<br>' + nbDedans + ' article' + (nbDedans > 1 ? 's' : '') : '<b>Contenant inconnu</b>') +
       '</span></div>' + (enStock ? '<div class="fi-deplacer"><button class="cn-btn-secondaire" data-act="deplacer" data-id="' + id + '">Déplacer</button></div>' : '');
@@ -3456,24 +3469,28 @@ FEUILLES.modifier = {
 
 /* ---- Vente simple ou groupee (spec 4.6) */
 FEUILLES.vente = {
-  titre: () => 'Vente',
+  titre: () => '',
   init: e => {
-    e.date = aujourdhui(); e.ajout = ''; e.erreur = '';
+    e.date = aujourdhui(); e.ajout = ''; e.erreur = ''; e.colis = false;
     e.total = centimesVersSaisie(e.ids.reduce((s, id) => s + articleDe(id).prixAffiche, 0));
     repartirVente(e);
   },
   corps: e => {
-    const arts = e.ids.map(articleDe);
-    let h = '<table class="parts">' + arts.map((a, i) => '<tr><td><span class="ref">' + esc(a.ref) + '</span></td><td class="trunc" style="max-width:150px">' + esc(a.titre) +
+    const arts = e.ids.map(articleDe), seul = arts.length === 1;
+    let h = '<h2 class="cn-titre-bloc vd-titre">Vendu !</h2>';
+    if (seul) h += '<div class="vd-art"><span class="ref">' + esc(arts[0].ref) + '</span><span class="grow trunc">' + esc(arts[0].titre) + '</span>' +
+      '<span class="cn-mini">affiché ' + esc(euros(arts[0].prixAffiche)) + '</span></div>';
+    else h += '<table class="parts">' + arts.map((a, i) => '<tr><td><span class="ref">' + esc(a.ref) + '</span></td><td class="trunc" style="max-width:150px">' + esc(a.titre) +
       '<div class="petit doux">affiché ' + esc(euros(a.prixAffiche)) + '</div></td><td>' + entree('parts.' + i, e.parts[i], 'inputmode="decimal"') + '</td>' +
-      '<td>' + (arts.length > 1 ? '<button class="lien" data-act="venteRetirer" data-i="' + i + '" aria-label="Retirer du colis">' + ico('fermer') + '</button>' : '') + '</td></tr>').join('') + '</table>';
-    h += '<div class="ligne" style="margin-top:10px"><input data-k="ajout" inputmode="numeric" placeholder="Réf. d’un autre article du colis" value="' + esc(e.ajout) + '">' +
+      '<td><button class="lien" data-act="venteRetirer" data-i="' + i + '" aria-label="Retirer du colis">' + ico('fermer') + '</button></td></tr>').join('') + '</table>';
+    if (!seul || e.colis) h += '<div class="ligne" style="margin-top:10px"><input data-k="ajout" inputmode="numeric" placeholder="Réf. d’un autre article du colis" value="' + esc(e.ajout) + '">' +
       '<button class="btn sec" data-act="venteAjout">Ajouter</button></div>';
-    h += '<div class="boutons"><div>' + champ('Total payé par l’acheteur', entree('total', e.total, 'inputmode="decimal"')) + '</div>' +
+    h += '<div class="boutons"><div>' + champ(seul ? 'Prix de vente' : 'Total payé par l’acheteur', entree('total', e.total, 'inputmode="decimal"')) + '</div>' +
       '<div>' + champ('Date', entree('date', e.date, 'type="date"')) + '</div></div>';
-    h += '<div class="petit doux">Hors frais de port. ' + (arts.length > 1 ? 'Le total est réparti au prorata des prix affichés ; tu peux corriger chaque part.' : '') + '</div>';
+    h += '<div class="cn-mini">Hors frais de port.' + (seul ? '' : ' Le total est réparti au prorata des prix affichés ; tu peux corriger chaque part.') + '</div>';
     h += '<div id="dus">' + dusVente(e) + '</div>';
-    h += erreurHtml(e.erreur) + '<button class="btn grand" data-act="venteValider">Valider la vente</button>';
+    h += erreurHtml(e.erreur) + '<button class="cn-btn-principal vd-ok" data-act="venteValider">Confirmer</button>';
+    if (seul && !e.colis) h += '<button class="cn-btn-lien vd-colis" data-act="venteColis">Un autre article dans le même colis</button>';
     return h;
   },
   saisie: (s, k) => {
@@ -3498,12 +3515,16 @@ function repartirVente(e) {
   e.parts = repartirProrata(t, e.ids.map(id => articleDe(id).prixAffiche)).map(centimesVersSaisie);
 }
 function dusVente(e) {
-  const l = [];
+  /* Une ligne ciel par deposant (DA 8.3) : « A reverser a Romy : 1,80 € ». */
+  const parDep = {}, ordre = [];
   e.ids.forEach((id, i) => {
     const a = articleDe(id), p = lireEuros(e.parts[i]);
-    if (a.origine === 'depot' && p > 0) { const d = deposantDe(a.deposantId); l.push(esc((d ? d.nom : 'Déposant') + ' : ' + euros(montantDu(p, a.tauxReverse)) + ' (' + a.tauxReverse + ' % de ' + euros(p) + ')')); }
+    if (a.origine !== 'depot' || !(p > 0)) return;
+    const k = a.deposantId || '';
+    if (!(k in parDep)) { parDep[k] = 0; ordre.push(k); }
+    parDep[k] += montantDu(p, a.tauxReverse);
   });
-  return l.length ? '<div class="note">Part des déposants<br>' + l.join('<br>') + '</div>' : '';
+  return ordre.map(k => { const d = deposantDe(k); return '<div class="vd-ciel">À reverser à ' + esc(d ? d.nom : 'la déposante') + ' : ' + esc(euros(parDep[k])) + '</div>'; }).join('');
 }
 
 /* Confirmation : ou prendre les articles (spec 4.6). */
@@ -4183,6 +4204,7 @@ const ACTIONS = {
   },
 
   /* Vente */
+  venteColis: () => { haut().etat.colis = true; redessiner(); const i = haut().el.querySelector('[data-k="ajout"]'); if (i) i.focus(); },
   venteAjout: () => {
     const s = haut(), e = s.etat, r = rechercher(e.ajout, DB.articles), a = r.exact;
     if (!a) { e.erreur = 'Aucun article avec la référence « ' + e.ajout + ' ».'; return redessiner(); }
@@ -4214,7 +4236,11 @@ const ACTIONS = {
         montantDu: a.origine === 'depot' ? montantDu(parts[i], a.tauxReverse) : 0, reglementId: '' });
     });
     DB.ventes.push(v); save();
-    fermerTout(); ouvrir('venteFaite', { venteId: v.id });
+    if (v.articleIds.length === 1) {
+      /* Un seul article : on revient a ce qu'il y avait dessous (la fiche, avec son bandeau). */
+      const c = contenantDe(articleDe(v.articleIds[0]).contenantId);
+      fermer(1); toast(c ? 'Vendu. Contenant ' + numeroAffiche(c.numero) + '.' : 'Vendu.', 4000);
+    } else { fermerTout(); ouvrir('venteFaite', { venteId: v.id }); }
   },
   venteDetail: el => ouvrir('venteDetail', { id: el.dataset.id }),
   annulerVenteArticle: el => {
