@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ut1vSu8YHJlMJNeJG2wjHt3fjjVKLUMzg3Ntq9RZ3qI='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dDfkO+I0BbirMTR690NwEjuaZiWYBpB68v4qAOlPOLM='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v3.5</title>
+<title>Chez Nini v3.6</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,11 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v3.5.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v3.6.md. Contexte : CONTEXTE.md.
 
   Historique
+    v3.6 — Accueil : benefice du mois (vente - part du deposant - prix d'achat) et carte « En ligne »
+        (articles en stock, montant potentiel aux prix affiches, benefice potentiel).
     v3.5 — Style des annonces retire (decision de Guy) : plus de carte de consignes libres dans les
         reglages ni de section de consignes dans le prompt, le modele du prompt fixe seul le ton ;
         le champ ton reste dans les donnees pour relire les anciennes sauvegardes.
@@ -179,6 +181,7 @@ main { padding: 0 16px; max-width: 720px; margin: 0 auto; }
 .chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .chiffres div { background: var(--carte); border-radius: var(--rayon); padding: 12px; box-shadow: var(--ombre); }
 .chiffres b { display: block; font-size: 22px; }
+.chiffres .large { grid-column: 1 / -1; }
 
 .puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .puce { border: 1px solid var(--ligne); background: var(--carte); border-radius: 18px; padding: 7px 12px; font-size: 14px; }
@@ -272,7 +275,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '3.5';
+const VERSION = '3.6';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -830,7 +833,15 @@ function indicateurs(base, b) {
   v.forEach(a => { colis[a.venteId || a.id] = true; });
   return { ca: ca, nbArticles: v.length, nbColis: Object.keys(colis).length, prixMoyen: v.length ? Math.round(ca / v.length) : 0,
     partNeela: ca - somme(v, a => a.origine === 'depot' ? a.montantDu : 0),
-    margeAchats: somme(ach, a => a.prixVente - a.prixAchat), nbAchats: ach.length };
+    margeAchats: somme(ach, a => a.prixVente - a.prixAchat), nbAchats: ach.length,
+    benefice: somme(v, a => a.prixVente - (a.origine === 'depot' ? a.montantDu : 0) - (a.origine === 'achat' ? a.prixAchat : 0)) };
+}
+/* Ce qui est en ligne (en stock) : nombre, montant potentiel aux prix affiches et benefice
+   potentiel (prix - part du deposant au taux fige - prix d'achat). Sans prix : compte a part. */
+function valeurStock(base) {
+  const l = base.articles.filter(a => a.statut === 'en_stock'), p = l.filter(a => a.prixAffiche > 0);
+  return { nb: l.length, sansPrix: l.length - p.length, potentiel: p.reduce((t, a) => t + a.prixAffiche, 0),
+    benefice: p.reduce((t, a) => t + a.prixAffiche - (a.origine === 'depot' ? montantDu(a.prixAffiche, a.tauxReverse) : 0) - (a.origine === 'achat' ? a.prixAchat : 0), 0) };
 }
 const AXES_STATS = [['categorie', 'Catégorie'], ['taille', 'Taille'], ['marque', 'Marque']];
 const LIBELLES_VIDES = { categorie: 'Non classée', taille: 'Taille non précisée', marque: 'Sans marque' };
@@ -1693,8 +1704,6 @@ function rendreAccueil() {
   const box = $('#v-accueil');
   const rap = rappelExport(Date.now(), S(), DB);
   const dus = DB.deposants.map(d => soldeDeposant(d.id, DB)).filter(x => x > 0);
-  const mois = aujourdhui().slice(0, 7);
-  const vMois = DB.articles.filter(a => a.statut === 'vendu' && a.venduLe.slice(0, 7) === mois);
   const aRanger = DB.articles.filter(a => a.statut === 'en_stock' && !contenantDe(a.contenantId)).length;
   let h = '';
   if (!STORAGE_OK) h += '<div class="bandeau"><div class="grow"><b>Rien ne sera enregistré</b>Le stockage de l’appli est indisponible. Ouvre l’appli depuis son icône sur l’écran d’accueil, puis préviens Guy si cela continue.</div></div>';
@@ -1712,8 +1721,14 @@ function rendreAccueil() {
   if (relancer) h += '<div class="bandeau info" data-act="invendus"><div class="grow"><b>' + relancer + ' invendu' + (relancer > 1 ? 's' : '') + ' à relancer</b>En ligne depuis plus de ' + S().seuilInvendusJours + ' jours, sans baisse de prix récente.</div><span>›</span></div>';
   if (aRanger) h += '<div class="bandeau info" data-act="onglet" data-x="inventaire"><div class="grow"><b>' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</b>Ils n’ont pas encore de contenant.</div><span>›</span></div>';
   if (!DB.contenants.length) h += '<div class="note">Commence par créer tes contenants dans l’onglet Inventaire.</div>';
-  h += '<div class="carte"><h2>Ce mois-ci</h2><div class="chiffres"><div><b>' + vMois.length + '</b>vente' + (vMois.length > 1 ? 's' : '') + '</div>' +
-    '<div><b>' + esc(euros(vMois.reduce((s, a) => s + a.prixVente, 0))) + '</b>chiffre d’affaires</div></div></div>';
+  const km = indicateurs(DB, bornesPeriode('mois', aujourdhui())), vs = valeurStock(DB);
+  h += '<div class="carte"><h2>Ce mois-ci</h2><div class="chiffres"><div><b>' + km.nbArticles + '</b>vente' + (km.nbArticles > 1 ? 's' : '') + '</div>' +
+    '<div><b>' + esc(euros(km.ca)) + '</b>chiffre d’affaires</div>' +
+    '<div class="large"><b>' + esc(euros(km.benefice)) + '</b>bénéfice (après déposants et prix d’achat)</div></div></div>';
+  h += '<div class="carte" data-act="onglet" data-x="inventaire"><h2>En ligne</h2><div class="chiffres"><div><b>' + vs.nb + '</b>article' + (vs.nb > 1 ? 's' : '') + ' en ligne</div>' +
+    '<div><b>' + esc(euros(vs.potentiel)) + '</b>montant potentiel</div>' +
+    '<div class="large"><b>' + esc(euros(vs.benefice)) + '</b>bénéfice potentiel si tout se vend au prix affiché</div></div>' +
+    (vs.sansPrix ? '<div class="petit doux" style="margin-top:8px">' + vs.sansPrix + ' article' + (vs.sansPrix > 1 ? 's' : '') + ' sans prix, non compté' + (vs.sansPrix > 1 ? 's' : '') + '.</div>' : '') + '</div>';
   box.innerHTML = h;
   afficherResultats(false);
 }
