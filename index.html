@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-chgNmDjpN1eZmEu/eXZqf6FNcwHaKg+dmUBPsD8gbo4='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j6+MFRz3zNsOJbHXejbwRdrdM9Icv4lfPIM9opSPku0='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.1</title>
+<title>Chez Nini v4.2</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,14 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.1.md et DA/chez-nini-da/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.2.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.2 — Accueil refait selon la DA (section 8.1) : deux colonnes 7/12 et 5/12 des 820 px de place,
+        recherche dont les resultats remplacent le reste de la colonne, lignes de 64 px avec pastille
+        du contenant, derniers ajouts et dernieres ventes, grand livre « ventes du mois / encaisses »,
+        liste « A faire » a liens (sauvegarde en peche des 30 jours), etats vides de la DA ; les
+        chiffres du mois et « En ligne » de la v3.6 restent, au format grand livre.
     v4.1 — Direction artistique B « La Boutique », premier temps (habillage) : chez-nini.css de la DA
         recopiee telle quelle, polices Pacifico, Fraunces et Instrument Sans embarquees (font-src data:),
         auvent, logo, bandeau date et stock, onglets en bas jusqu'a 1023 px puis barre laterale de
@@ -543,7 +548,34 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 .bandeau b { font-weight: 700; margin-right: 6px; }
 .bandeau[data-act] { cursor: pointer; }
 .bandeau + :not(.bandeau) { margin-top: 18px; }
-.afaire { margin: 24px 0 8px; }
+
+/* Accueil (DA 8.1) */
+.acc-action { margin-top: 24px; }
+.acc-st { margin: 28px 0 6px; }
+.acc-liste { list-style: none; margin: 0; padding: 0; border-top: var(--cn-filet); }
+.acc-l { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-bottom: var(--cn-filet); cursor: pointer; }
+.acc-l.sel { background: var(--cn-lavande); padding-left: 8px; padding-right: 8px; }
+.acc-l .grow { min-width: 0; }
+.acc-t { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.acc-prix { font-family: var(--cn-titre); font-weight: 900; font-size: 20px; letter-spacing: -0.02em; white-space: nowrap; }
+.num.p40 { width: 40px; height: 40px; font-size: 20px; flex: none; }
+.acc-vide { text-align: center; padding: 28px 12px; }
+.acc-vide .cn-petit { color: var(--cn-encre-2); margin-top: 6px; }
+#resultats:not(:empty) { margin-top: 18px; }
+.acc-a.en-recherche > .acc-action, .acc-a.en-recherche > .acc-ajouts { display: none; }
+.acc-livre { margin-top: 28px; }
+.acc-livre .chiffres b.xl, .acc-enligne .chiffres b.xl { font-size: 52px; line-height: 0.95; letter-spacing: -0.03em; margin-bottom: 8px; }
+.acc-enligne .chiffres[data-act] { cursor: pointer; }
+.acc-note { margin-top: 8px; }
+label.cn-surtitre { display: block; }
+.acc-ventes .acc-l .cn-puce { flex: none; }
+/* Compact : l'ordre de la maquette B (le grand livre et « À faire » remontent sous l'action). */
+@media (max-width: 699px) {
+  .accueil { display: flex; flex-direction: column; }
+  .acc-a, .acc-b { display: contents; }
+  .recherche-bloc { order: 1; } #resultats { order: 2; } .acc-action { order: 3; }
+  .acc-livre { order: 4; } .acc-faire { order: 5; } .acc-enligne { order: 6; } .acc-ventes { order: 7; } .acc-ajouts { order: 8; }
+}
 
 /* Grand livre */
 .chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--cn-encre); border-top: var(--cn-filet); border-bottom: var(--cn-filet); }
@@ -648,15 +680,10 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 
 /* Mise en page selon la place reellement disponible (le panneau ouvert la reduit). */
 @container (min-width: 600px) and (max-width: 819px) {
-  .acc-b .chiffres { grid-template-columns: repeat(3, 1fr); }
-  .acc-b .chiffres .large { grid-column: auto; }
-  .acc-b .chiffres > :nth-child(2n+1) { padding-left: 16px; }
-  .acc-b .chiffres > :nth-child(3n+1) { padding-left: 0; }
 }
 @container (min-width: 820px) {
   .accueil { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 24px; align-items: start; }
-  .acc-b > .afaire:first-child { margin-top: 4px; }
-  .acc-b > .carte:first-child { margin-top: 0; }
+  .acc-b > :first-child { margin-top: 0; }
   .colonnes { columns: 2; column-gap: 24px; }
   .colonnes > * { break-inside: avoid; -webkit-column-break-inside: avoid; display: inline-block; width: 100%; margin: 0 0 18px; }
   .vue > .chiffres { grid-template-columns: repeat(3, 1fr); }
@@ -708,7 +735,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.1';
+const VERSION = '4.2';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -2167,62 +2194,102 @@ function ligneArticle(a, avecAge) {
     '<div class="petit doux trunc">' + esc(infos) + '</div></div>' + pastilleStatut(a) + '</li>';
 }
 
-/* ---- Accueil */
+/* ---- Accueil (DA 8.1) : colonne gauche (recherche, Nouvel article, derniers ajouts),
+   colonne droite (grand livre, A faire, dernieres ventes). En compact, l'ordre suit la
+   maquette B : recherche, action, grand livre, A faire, puis les listes. */
+function dateListe(iso) { return iso ? new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; }
+/* Ligne de 64 px : pastille du contenant, titre, reference et taille, prix. */
+function ligneAccueil(a, vente) {
+  const c = contenantDe(a.contenantId);
+  const pastille = c ? pastilleC(c, 'p40') : '<div class="num p40" style="background:var(--cn-creme)" aria-label="sans contenant">?</div>';
+  const prix = a.statut === 'vendu' ? a.prixVente : a.prixAffiche;
+  const sous = vente ? dateListe(a.venduLe) : [a.ref, a.taille].filter(Boolean).join(' · ');
+  return '<li class="acc-l' + (a.id === idPanneau() ? ' sel' : '') + '" data-act="fiche" data-id="' + esc(a.id) + '">' + (vente ? '' : pastille) +
+    '<div class="grow">' + (vente ? '<div class="cn-mini">' + esc(sous) + '</div>' : '') +
+    '<div class="acc-t trunc">' + esc(a.titre || '(sans titre)') + '</div>' +
+    (vente ? '' : '<div class="cn-mini trunc">' + esc(sous) + (a.statut === 'vendu' ? ' · vendu' : a.statut === 'retire' ? ' · retiré' : '') + '</div>') + '</div>' +
+    '<div class="acc-prix">' + (prix ? esc(euros(prix)) : '') + '</div>' + (vente ? '<span class="cn-puce cn-puce--lavande">Vendu</span>' : '') + '</li>';
+}
+function videDA(titre, phrase) { return '<div class="acc-vide"><div class="cn-titre-bloc">' + esc(titre) + '</div><div class="cn-petit">' + esc(phrase) + '</div></div>'; }
+
 function rendreAccueil() {
   const box = $('#v-accueil');
   const rap = rappelExport(Date.now(), S(), DB);
   const dus = DB.deposants.map(d => soldeDeposant(d.id, DB)).filter(x => x > 0);
   const aRanger = DB.articles.filter(a => a.statut === 'en_stock' && !contenantDe(a.contenantId)).length;
+  const auj = aujourdhui();
   let h = '';
   if (!STORAGE_OK) h += '<div class="bandeau"><div class="grow"><b>Rien ne sera enregistré</b>Le stockage de l’appli est indisponible. Ouvre l’appli depuis son icône sur l’écran d’accueil, puis préviens Guy si cela continue.</div></div>';
-  h += '<div class="accueil"><div class="acc-a">';
-  h += '<div class="recherche-bloc"><div class="cn-surtitre">Retrouver un article</div><div class="recherche"><input id="rech" class="cn-recherche" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
-    'placeholder="' + (RECH.mode === 'num' ? 'Référence' : 'Référence ou mots') + '" inputmode="' + (RECH.mode === 'num' ? 'numeric' : 'search') + '" value="' + esc(RECH.q) + '">' +
+
+  /* Colonne gauche */
+  h += '<div class="accueil"><div class="acc-a' + (RECH.q.trim() ? ' en-recherche' : '') + '">';
+  h += '<div class="recherche-bloc"><label class="cn-surtitre" for="rech">Retrouver un article</label><div class="recherche"><input id="rech" class="cn-recherche" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
+    'placeholder="' + (RECH.mode === 'num' ? 'Réf. 0427' : 'Réf. 0427, Petit Bateau, 6 mois…') + '" inputmode="' + (RECH.mode === 'num' ? 'numeric' : 'search') + '" value="' + esc(RECH.q) + '">' +
     '<button class="btn sec" data-act="clavier" aria-label="Changer de clavier">' + (RECH.mode === 'num' ? 'ABC' : '123') + '</button>' +
     '<button class="btn" data-act="chercher">OK</button></div></div><div id="resultats"></div>';
-  h += '<button class="cn-action" data-act="nouvel">Nouvel article' + ico('fleche', 'ico-action') + '</button></div><div class="acc-b">';
-  if (rap) h += '<div class="bandeau"><div class="grow"><b>Pense à sauvegarder</b>' +
-    esc(S().lastExport ? 'Dernière sauvegarde il y a ' + rap.jours + ' jour' + (rap.jours > 1 ? 's' : '') + (rap.ventes ? ', ' + rap.ventes + ' vente' + (rap.ventes > 1 ? 's' : '') + ' depuis.' : '.') : 'Aucune sauvegarde pour l’instant.') +
-    ' Tes données n’existent que sur cet iPad.</div><button class="btn sm" data-act="exporter">Sauvegarder</button><button class="lien" data-act="plusTard">Plus tard</button></div>';
-  if (dus.length) h += '<div class="bandeau info" data-act="onglet" data-x="depot"><div class="grow"><b>Sommes dues aux déposants</b>' +
-    esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</div><span aria-hidden="true">→</span></div>';
-  const relancer = invendusAnciens(DB, S().seuilInvendusJours, aujourdhui()).filter(a => aRelancer(a, aujourdhui())).length;
-  if (relancer) h += '<div class="bandeau info" data-act="invendus"><div class="grow"><b>' + relancer + ' invendu' + (relancer > 1 ? 's' : '') + ' à relancer</b>En ligne depuis plus de ' + S().seuilInvendusJours + ' jours, sans baisse de prix récente.</div><span aria-hidden="true">→</span></div>';
-  if (aRanger) h += '<div class="bandeau info" data-act="onglet" data-x="inventaire"><div class="grow"><b>' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</b>Ils n’ont pas encore de contenant.</div><span aria-hidden="true">→</span></div>';
-  if (!DB.contenants.length) h += '<div class="note">Commence par créer tes contenants dans l’onglet Stock.</div>';
-  const km = indicateurs(DB, bornesPeriode('mois', aujourdhui())), vs = valeurStock(DB);
-  h += '<div class="carte"><h2>Ce mois-ci</h2><div class="chiffres"><div><b>' + km.nbArticles + '</b>vente' + (km.nbArticles > 1 ? 's' : '') + '</div>' +
-    '<div><b>' + esc(euros(km.ca)) + '</b>chiffre d’affaires</div>' +
-    '<div class="large"><b>' + esc(euros(km.benefice)) + '</b>bénéfice (après déposants et prix d’achat)</div></div></div>';
-  h += '<div class="carte" data-act="onglet" data-x="inventaire"><h2>En ligne</h2><div class="chiffres"><div><b>' + vs.nb + '</b>article' + (vs.nb > 1 ? 's' : '') + ' en ligne</div>' +
+  h += '<button class="cn-action acc-action" data-act="nouvel">Nouvel article' + ico('fleche', 'ico-action') + '</button>';
+  const ajouts = DB.articles.slice().sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0)).slice(0, 5);
+  h += '<section class="acc-ajouts"><div class="cn-surtitre acc-st">Derniers ajouts</div>' +
+    (ajouts.length ? '<ul class="acc-liste">' + ajouts.map(a => ligneAccueil(a, false)).join('') + '</ul>'
+      : videDA('Aucun article pour l’instant', 'Ajoute ton premier article, il apparaîtra ici.')) + '</section>';
+  h += '</div><div class="acc-b">';
+
+  /* Colonne droite : grand livre du mois (DA), avec le bénéfice du mois (v3.6). */
+  const km = indicateurs(DB, bornesPeriode('mois', auj)), vs = valeurStock(DB);
+  const mois = MOIS_LONGS[Number(auj.slice(5, 7)) - 1];
+  h += '<section class="acc-livre"><div class="chiffres">' +
+    '<div><b class="xl">' + km.nbArticles + '</b>vente' + (km.nbArticles > 1 ? 's' : '') + ' en ' + esc(mois) + '</div>' +
+    '<div><b>' + esc(euros(km.ca)) + '</b>encaissés</div>' +
+    '<div class="large"><b>' + esc(euros(km.benefice)) + '</b>bénéfice du mois (après déposants et prix d’achat)</div></div>' +
+    '</section>';
+  const enLigne = '<section class="acc-enligne"><div class="cn-surtitre acc-st">En ligne</div><div class="chiffres" data-act="onglet" data-x="inventaire">' +
+    '<div><b class="xl">' + vs.nb + '</b>article' + (vs.nb > 1 ? 's' : '') + ' en ligne</div>' +
     '<div><b>' + esc(euros(vs.potentiel)) + '</b>montant potentiel</div>' +
     '<div class="large"><b>' + esc(euros(vs.benefice)) + '</b>bénéfice potentiel si tout se vend au prix affiché</div></div>' +
-    (vs.sansPrix ? '<div class="petit doux" style="margin-top:8px">' + vs.sansPrix + ' article' + (vs.sansPrix > 1 ? 's' : '') + ' sans prix, non compté' + (vs.sansPrix > 1 ? 's' : '') + '.</div>' : '') + '</div>';
-  /* Surtitre « À faire » au-dessus des bandeaux, quand il y en a (DA, accueil). */
-  h = h.replace('<div class="acc-b"><div class="bandeau', '<div class="acc-b"><div class="cn-surtitre afaire">À faire</div><div class="bandeau');
+    (vs.sansPrix ? '<div class="cn-mini acc-note">' + vs.sansPrix + ' article' + (vs.sansPrix > 1 ? 's' : '') + ' sans prix, non compté' + (vs.sansPrix > 1 ? 's' : '') + '.</div>' : '') + '</section>';
+
+  /* À faire : une ligne seulement si elle a un objet. « En ligne » (v3.6) vient ensuite. */
+  const faire = [];
+  if (rap) faire.push('<a href="#" data-act="exporter"' + (!S().lastExport || rap.jours >= 30 ? ' class="cn-urgent"' : '') + '>' +
+    esc('Sauvegarde · ' + (S().lastExport ? rap.jours + ' jour' + (rap.jours > 1 ? 's' : '') + ' sans export' : 'jamais faite')) + '</a>');
+  const relancer = invendusAnciens(DB, S().seuilInvendusJours, auj).filter(a => aRelancer(a, auj)).length;
+  if (relancer) faire.push('<a href="#" data-act="invendus">' + relancer + ' invendu' + (relancer > 1 ? 's' : '') + ' à relancer · plus de ' + S().seuilInvendusJours + ' jours</a>');
+  if (dus.length) faire.push('<a href="#" data-act="onglet" data-x="depot">' + esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à reverser à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</a>');
+  if (aRanger) faire.push('<a href="#" data-act="onglet" data-x="inventaire">' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</a>');
+  if (!DB.contenants.length) faire.push('<a href="#" data-act="onglet" data-x="inventaire">Crée tes contenants, avec le numéro de leur étiquette</a>');
+  if (faire.length) h += '<section class="acc-faire"><div class="cn-surtitre acc-st">À faire</div><nav class="cn-afaire">' + faire.join('') + '</nav></section>';
+  h += enLigne;
+
+  const ventes = DB.articles.filter(a => a.statut === 'vendu')
+    .sort((a, b) => (b.venduLe || '').localeCompare(a.venduLe || '') || (b.creeLe || 0) - (a.creeLe || 0)).slice(0, 5);
+  if (ventes.length) h += '<section class="acc-ventes"><div class="cn-surtitre acc-st">Dernières ventes</div><ul class="acc-liste">' + ventes.map(a => ligneAccueil(a, true)).join('') + '</ul></section>';
+
   box.innerHTML = h + '</div></div>';
   afficherResultats(false);
 }
 
 /* Une reference complete et sans ambiguite ouvre la fiche des la frappe ; sinon la
-   liste s'affiche et « OK » (ou Entree) ouvre la reference exacte. */
+   liste remplace le reste de la colonne et « OK » (ou Entree) ouvre la reference exacte. */
 function afficherResultats(valider) {
   const box = $('#resultats');
   if (!box) return;
   const q = RECH.q.trim();
+  const col = box.closest('.acc-a');
+  if (col) col.classList.toggle('en-recherche', !!q);
   if (!q) { box.innerHTML = ''; return; }
   const r = rechercher(q, DB.articles);
   if (r.exact && (valider || (r.unique && q.replace(/\D/g, '').length >= 4))) {
     RECH.q = ''; const i = $('#rech'); if (i) { i.value = ''; i.blur(); }
     box.innerHTML = '';
+    if (col) col.classList.remove('en-recherche');
     ouvrir('fiche', { id: r.exact.id });
     return;
   }
   if (!r.resultats.length) {
-    box.innerHTML = '<div class="carte doux">Aucun article trouvé.' + (cleReference(q) !== null ? ' Vérifie la référence, ou cherche avec des mots (bouton ABC).' : '') + '</div>';
+    box.innerHTML = videDA('Rien trouvé', 'Vérifie la référence, ou cherche par marque ou par taille' + (RECH.mode === 'num' ? ' (bouton ABC).' : '.'));
     return;
   }
-  box.innerHTML = '<div class="carte"><ul class="liste">' + r.resultats.map(a => ligneArticle(a, false)).join('') + '</ul></div>';
+  box.innerHTML = '<ul class="acc-liste">' + r.resultats.map(a => ligneAccueil(a, false)).join('') + '</ul>';
 }
 
 /* ---- Inventaire */
