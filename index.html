@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dDfkO+I0BbirMTR690NwEjuaZiWYBpB68v4qAOlPOLM='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yzc5Q2A1geVJ9IAtiu5anM2LpqX5Yc3dggAaLrv6NPg='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v3.6</title>
+<title>Chez Nini v4.0</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,15 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v3.6.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.0.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.0 — Appli pensee pour l'iPad (decision de Guy, portrait et paysage) : des 768 px, barre
+        laterale a la place des onglets du bas, feuilles en fenetre centree, contenu jusqu'a
+        1 100 px ; en paysage (1 000 px et plus), fiche, colis et deposant en panneau a droite,
+        la liste reste cliquable et la ligne ouverte est surlignee ; accueil en deux colonnes,
+        contenants sur deux colonnes, statistiques a trois chiffres par ligne selon la place
+        (container queries) ; textes « iPhone » remplaces par « iPad ».
     v3.6 — Accueil : benefice du mois (vente - part du deposant - prix d'achat) et carte « En ligne »
         (articles en stock, montant potentiel aux prix affiches, benefice potentiel).
     v3.5 — Style des annonces retire (decision de Guy) : plus de carte de consignes libres dans les
@@ -104,6 +110,7 @@
   --ok: #2e7d4f; --ok-doux: #e6f2ea; --alerte: #a15c00; --alerte-doux: #fdf1e1;
   --danger: #b3261e; --danger-doux: #fbe9e7;
   --rayon: 14px; --ombre: 0 1px 2px rgba(0,0,0,.06);
+  --barre: 92px; --panneau: min(440px, 38vw);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -133,7 +140,7 @@ a { color: var(--accent); }
 .top h1 { flex: 1; margin: 0; font-size: 22px; }
 .ico { width: 44px; height: 44px; border: 0; border-radius: 22px; background: var(--carte);
   box-shadow: var(--ombre); font-size: 20px; }
-main { padding: 0 16px; max-width: 720px; margin: 0 auto; }
+main { padding: 0 16px; max-width: 720px; margin: 0 auto; container-type: inline-size; }
 
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex;
   background: var(--carte); border-top: 1px solid var(--ligne); padding-bottom: env(safe-area-inset-bottom); }
@@ -167,6 +174,7 @@ main { padding: 0 16px; max-width: 720px; margin: 0 auto; }
 .liste li { display: flex; align-items: center; gap: 10px; padding: 12px 2px; border-bottom: 1px solid var(--ligne); }
 .liste li:last-child { border-bottom: 0; }
 .liste li[data-act] { cursor: pointer; }
+.liste li.sel { background: var(--accent-doux); border-radius: 10px; padding-left: 8px; padding-right: 8px; }
 .ref { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .trunc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pastille { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: var(--accent-doux); color: var(--accent); }
@@ -242,6 +250,37 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
 .vignette { position: relative; }
 .vignette img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; display: block; }
 .vignette .lien { position: absolute; top: -8px; right: -8px; background: #fff; border-radius: 50%; width: 26px; height: 26px; padding: 0; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+
+/* ---- iPad (v4.0) : barre laterale et fenetres centrees des 768 px. */
+@media (min-width: 768px) {
+  body { padding-bottom: 24px; padding-left: var(--barre); }
+  main { max-width: 1100px; padding: 0 24px; }
+  .top { padding-left: 24px; padding-right: 24px; }
+  .tabs { top: 0; right: auto; width: var(--barre); flex-direction: column; justify-content: flex-start; gap: 4px;
+    padding: calc(76px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom); border-top: 0; border-right: 1px solid var(--ligne); }
+  .tabs button { flex: none; padding: 12px 0; font-size: 13px; }
+  .tabs button span { font-size: 26px; line-height: 32px; }
+  .sheet { align-items: center; }
+  .sh-in { max-width: 760px; height: min(88vh, 980px); border-radius: 18px; }
+  #toast { bottom: 24px; }
+  #gate { padding-left: max(22px, calc(50vw - 360px)); padding-right: max(22px, calc(50vw - 360px)); }
+}
+/* Panneau lateral (paysage) : la liste reste a gauche, utilisable. */
+body.avec-panneau { padding-right: var(--panneau); }
+.sheet.lateral { left: auto; width: var(--panneau); z-index: 8; background: none; border-left: 1px solid var(--ligne); }
+.sheet.lateral .sh-in { max-width: none; height: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); }
+/* Mise en page selon la place reellement disponible (le panneau ouvert la reduit). */
+@container (min-width: 600px) and (max-width: 819px) {
+  .acc-b .chiffres { grid-template-columns: repeat(3, 1fr); }
+  .acc-b .chiffres .large { grid-column: auto; }
+}
+@container (min-width: 820px) {
+  .accueil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  .acc-b > :first-child { margin-top: 4px; }
+  .colonnes { columns: 2; column-gap: 16px; }
+  .colonnes > * { break-inside: avoid; -webkit-column-break-inside: avoid; display: inline-block; width: 100%; margin: 0 0 12px; }
+  .vue > .chiffres { grid-template-columns: repeat(3, 1fr); }
+}
 </style>
 </head>
 <body>
@@ -275,7 +314,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '3.6';
+const VERSION = '4.0';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -1681,6 +1720,7 @@ function rendreVues() {
   ({ accueil: rendreAccueil, inventaire: rendreInventaire, ventes: rendreVentes, depot: rendreDepot })[ONGLET]();
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.x === ONGLET));
   $$('.vue').forEach(v => v.classList.toggle('hidden', v.id !== 'v-' + ONGLET));
+  marquerPanneau();
 }
 
 function pastilleStatut(a) {
@@ -1694,7 +1734,7 @@ function ligneArticle(a, avecAge) {
     a.statut === 'en_stock' ? (c ? 'n° ' + c.numero : 'à ranger') : '',
     euros(a.statut === 'vendu' ? a.prixVente : a.prixAffiche),
     avecAge && a.statut === 'en_stock' ? joursDepuis(a.enLigneDepuis) + ' j' : ''].filter(Boolean).join(' · ');
-  return '<li data-act="fiche" data-id="' + esc(a.id) + '"><span class="ref">' + esc(a.ref) + '</span>' +
+  return '<li data-act="fiche" data-id="' + esc(a.id) + '"' + (a.id === idPanneau() ? ' class="sel"' : '') + '><span class="ref">' + esc(a.ref) + '</span>' +
     '<div class="grow"><div class="trunc">' + esc(a.titre || '(sans titre)') + (a.nature === 'lot' ? ' <span class="pastille">lot de ' + a.nbPieces + '</span>' : '') + '</div>' +
     '<div class="petit doux trunc">' + esc(infos) + '</div></div>' + pastilleStatut(a) + '</li>';
 }
@@ -1707,14 +1747,15 @@ function rendreAccueil() {
   const aRanger = DB.articles.filter(a => a.statut === 'en_stock' && !contenantDe(a.contenantId)).length;
   let h = '';
   if (!STORAGE_OK) h += '<div class="bandeau"><div class="grow"><b>Rien ne sera enregistré</b>Le stockage de l’appli est indisponible. Ouvre l’appli depuis son icône sur l’écran d’accueil, puis préviens Guy si cela continue.</div></div>';
+  h += '<div class="accueil"><div class="acc-a">';
   h += '<div class="recherche"><input id="rech" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
     'placeholder="' + (RECH.mode === 'num' ? 'Référence' : 'Référence ou mots') + '" inputmode="' + (RECH.mode === 'num' ? 'numeric' : 'search') + '" value="' + esc(RECH.q) + '">' +
     '<button class="btn sec" data-act="clavier" aria-label="Changer de clavier">' + (RECH.mode === 'num' ? 'ABC' : '123') + '</button>' +
     '<button class="btn" data-act="chercher">OK</button></div><div id="resultats"></div>';
-  h += '<button class="btn grand" data-act="nouvel">＋ Nouvel article</button>';
+  h += '<button class="btn grand" data-act="nouvel">＋ Nouvel article</button></div><div class="acc-b">';
   if (rap) h += '<div class="bandeau"><div class="grow"><b>Pense à sauvegarder</b>' +
     esc(S().lastExport ? 'Dernière sauvegarde il y a ' + rap.jours + ' jour' + (rap.jours > 1 ? 's' : '') + (rap.ventes ? ', ' + rap.ventes + ' vente' + (rap.ventes > 1 ? 's' : '') + ' depuis.' : '.') : 'Aucune sauvegarde pour l’instant.') +
-    ' Tes données n’existent que sur cet iPhone.</div><button class="btn sm" data-act="exporter">Sauvegarder</button><button class="lien" data-act="plusTard">Plus tard</button></div>';
+    ' Tes données n’existent que sur cet iPad.</div><button class="btn sm" data-act="exporter">Sauvegarder</button><button class="lien" data-act="plusTard">Plus tard</button></div>';
   if (dus.length) h += '<div class="bandeau info" data-act="onglet" data-x="depot"><div class="grow"><b>Sommes dues aux déposants</b>' +
     esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</div><span>›</span></div>';
   const relancer = invendusAnciens(DB, S().seuilInvendusJours, aujourdhui()).filter(a => aRelancer(a, aujourdhui())).length;
@@ -1729,7 +1770,7 @@ function rendreAccueil() {
     '<div><b>' + esc(euros(vs.potentiel)) + '</b>montant potentiel</div>' +
     '<div class="large"><b>' + esc(euros(vs.benefice)) + '</b>bénéfice potentiel si tout se vend au prix affiché</div></div>' +
     (vs.sansPrix ? '<div class="petit doux" style="margin-top:8px">' + vs.sansPrix + ' article' + (vs.sansPrix > 1 ? 's' : '') + ' sans prix, non compté' + (vs.sansPrix > 1 ? 's' : '') + '.</div>' : '') + '</div>';
-  box.innerHTML = h;
+  box.innerHTML = h + '</div></div>';
   afficherResultats(false);
 }
 
@@ -1766,6 +1807,7 @@ function rendreInventaire() {
     '<select data-f="taille">' + optionsHtml(S().listes.tailles, INV.taille, 'Toutes tailles') + '</select>' +
     '<select data-f="origine">' + optionsHtml([{ v: 'don', l: 'Dons' }, { v: 'achat', l: 'Achats' }, { v: 'depot', l: 'Dépôts' }], INV.origine, 'Toutes origines') + '</select>' +
     '<select data-f="statut">' + optionsHtml([{ v: 'en_stock', l: 'En stock' }, { v: 'vendu', l: 'Vendus' }, { v: 'retire', l: 'Retirés' }, { v: 'tous', l: 'Tous' }], INV.statut) + '</select></div>';
+  h += '<div class="colonnes">';
   if (parC['']) h += '<div class="carte"><div class="contenant-hd"><div class="num inconnu">?</div><div class="grow"><b>À ranger</b><div class="petit doux">Articles sans contenant</div></div><b>' + parC[''].length + '</b></div>' +
     '<ul class="liste">' + tri(parC['']).map(a => ligneArticle(a, true)).join('') + '</ul></div>';
   const actifs = contenantsActifs();
@@ -1779,6 +1821,7 @@ function rendreInventaire() {
       (l.length ? '<ul class="liste">' + tri(l).map(a => ligneArticle(a, true)).join('') + '</ul>' : '<div class="petit doux">Aucun article.</div>');
     h += '</div>';
   });
+  h += '</div>';
   const arch = DB.contenants.filter(c => c.archive).sort(comparerNumeros);
   if (arch.length) h += '<details class="carte"><summary>Contenants archivés (' + arch.length + ')</summary><ul class="liste">' +
     arch.map(c => '<li data-act="contenantModifier" data-id="' + esc(c.id) + '"><div class="num inconnu">' + esc(c.numero) + '</div><div class="grow">' + esc(c.libelle) + '</div></li>').join('') + '</ul></details>';
@@ -1890,17 +1933,46 @@ function rendreDepot() {
 const PILE = [];
 const FEUILLES = {};
 function haut() { return PILE[PILE.length - 1] || null; }
+/* iPad en paysage (v4.0) : ces feuilles, ouvertes depuis une liste, se posent en panneau a
+   droite sans voile ; la liste reste utilisable et toucher une autre ligne remplace le
+   panneau. Ouvertes depuis une feuille, elles s'empilent en fenetre comme les autres. */
+const LATERALES = ['fiche', 'venteDetail', 'deposantDetail'];
+const MQ_PAYSAGE = window.matchMedia('(min-width: 1000px) and (orientation: landscape)');
+let CLIC_DANS_FEUILLE = false;
+function idPanneau() { const s = PILE[0]; return s && s.lateral && s.type === 'fiche' ? s.etat.id : ''; }
+/* Surligne, dans la vue, la ligne dont le panneau est ouvert (colis, deposant, article). */
+function marquerPanneau() {
+  const s = PILE[0];
+  $$('.vue li[data-act]').forEach(li => li.classList.toggle('sel', !!(s && s.lateral && li.dataset.act === s.type && li.dataset.id === s.etat.id)));
+}
+function majModal() {
+  document.body.classList.toggle('modal', PILE.some(s => !s.lateral));
+  document.body.classList.toggle('avec-panneau', PILE.some(s => s.lateral));
+}
 function ouvrir(type, etat) {
-  const s = { type: type, etat: etat || {} };
+  const lateral = LATERALES.indexOf(type) >= 0 && MQ_PAYSAGE.matches && !CLIC_DANS_FEUILLE &&
+    (!PILE.length || (PILE.length === 1 && PILE[0].lateral));
+  if (lateral && PILE.length) {
+    const v = PILE.pop();
+    if (FEUILLES[v.type].ferme) FEUILLES[v.type].ferme(v.etat);
+    v.el.remove();
+  }
+  const s = { type: type, etat: etat || {}, lateral: lateral };
   if (FEUILLES[type].init) FEUILLES[type].init(s.etat);
   s.el = document.createElement('div');
-  s.el.className = 'sheet';
+  s.el.className = 'sheet' + (lateral ? ' lateral' : '');
   PILE.push(s);
   $('#sheets').appendChild(s.el);
-  document.body.classList.add('modal');
+  majModal();
   dessiner(s);
+  if (lateral) rendreVues();
   return s;
 }
+MQ_PAYSAGE.addEventListener('change', () => {
+  if (MQ_PAYSAGE.matches) return;
+  PILE.forEach(s => { if (s.lateral) { s.lateral = false; s.el.className = 'sheet'; } });
+  majModal(); rendreVues();
+});
 function dessiner(s) {
   const def = FEUILLES[s.type];
   s.el.innerHTML = '<div class="sh-in"><div class="sh-hd"><button class="lien" data-act="fermer">' + (PILE.indexOf(s) > 0 ? '‹ Retour' : 'Fermer') + '</button>' +
@@ -1920,7 +1992,7 @@ function fermer(n) {
     if (FEUILLES[s.type].ferme) FEUILLES[s.type].ferme(s.etat);
     s.el.remove();
   }
-  if (!PILE.length) document.body.classList.remove('modal');
+  majModal();
   rendreVues();
   if (PILE.length) redessiner();
 }
@@ -2062,7 +2134,7 @@ function blocDictee(e) {
     '<button class="lien" data-act="dicteeAnnuler">Annuler</button></div>';
   if (e.enCours) return '';
   return '<div class="dictee"><button class="btn sec" data-act="dicteeDemarrer"' + (S().apiKey ? '' : ' disabled') + '>🎤 Dicter</button>' +
-    '<span class="petit doux">' + formatDuree(DUREE_MAX_DICTEE) + ' max. L’iPhone peut redemander l’accès au micro : c’est normal.</span></div>';
+    '<span class="petit doux">' + formatDuree(DUREE_MAX_DICTEE) + ' max. L’iPad peut redemander l’accès au micro : c’est normal.</span></div>';
 }
 async function dicteeDemarrer() {
   const s = haut(), e = s && s.etat;
@@ -2071,7 +2143,7 @@ async function dicteeDemarrer() {
   try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch (err) {
     e.erreur = err && err.name === 'NotAllowedError'
-      ? 'Chez Nini n’a pas accès au micro. Touche « Autoriser » quand l’iPhone le demande, ou utilise le micro du clavier.'
+      ? 'Chez Nini n’a pas accès au micro. Touche « Autoriser » quand l’iPad le demande, ou utilise le micro du clavier.'
       : 'Le micro n’est pas disponible. Utilise le micro du clavier.';
     if (haut() === s) redessiner();
     return;
@@ -2601,7 +2673,7 @@ FEUILLES.reglages = {
     const modelesVision = dedoublonner([e.modeleVision].concat(S().modelesDispo));
     let h = '<div class="carte"><h2>Assistant (Groq)</h2>' +
       champ('Clé Groq', entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"')) +
-      '<div class="petit doux">Ne communique jamais cette clé, à personne. Elle reste sur cet iPhone et n’est jamais dans les sauvegardes.</div>' +
+      '<div class="petit doux">Ne communique jamais cette clé, à personne. Elle reste sur cet iPad et n’est jamais dans les sauvegardes.</div>' +
       '<div class="boutons"><button class="btn" data-act="cleEnregistrer">Enregistrer</button><button class="btn sec" data-act="cleTester"' + (e.enCours ? ' disabled' : '') + '>Tester la clé</button></div>' +
       (e.message ? '<div class="note">' + esc(e.message) + '</div>' : '') +
       '<details><summary class="petit">Créer une clé en 4 étapes</summary><ol class="petit">' +
@@ -3271,7 +3343,9 @@ document.addEventListener('click', ev => {
   const f = ACTIONS[t.dataset.act];
   if (!f) return;
   ev.preventDefault();
+  CLIC_DANS_FEUILLE = !!t.closest('.sheet');
   try { f(t, ev); } catch (err) { toast('Quelque chose n’a pas marché. Réessaie, puis préviens Guy si cela continue.'); console.error(err); }
+  finally { CLIC_DANS_FEUILLE = false; }
 });
 
 function surSaisie(ev) {
@@ -3349,7 +3423,7 @@ const EST_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platf
 const INSTALLEE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 if (EST_IOS && !INSTALLEE) {
   const g = $('#gate');
-  g.innerHTML = '<h1>Installe l’appli</h1><p>Pour que tes données soient bien gardées, l’appli doit être ouverte depuis l’écran d’accueil de l’iPhone, pas depuis Safari.</p>' +
+  g.innerHTML = '<h1>Installe l’appli</h1><p>Pour que tes données soient bien gardées, l’appli doit être ouverte depuis l’écran d’accueil de l’iPad, pas depuis Safari.</p>' +
     '<ol><li>Touche le bouton <b>Partager</b> en bas de Safari (le carré avec une flèche vers le haut ⬆︎).</li>' +
     '<li>Fais défiler et touche <b>« Sur l’écran d’accueil »</b>.</li><li>Touche <b>« Ajouter »</b>.</li>' +
     '<li>Ferme Safari et ouvre l’appli <b>' + esc(NOM_BOUTIQUE) + '</b> depuis son icône.</li></ol>' +
