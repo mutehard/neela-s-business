@@ -1,4 +1,4 @@
-# Stock — hébergement
+# Chez Nini — hébergement
 
 Ce dépôt ne sert qu'à **héberger** l'appli d'inventaire de Neela, pour l'ouvrir depuis
 l'iPhone et l'ajouter à l'écran d'accueil. Ce n'est pas le dépôt de développement.
@@ -8,7 +8,7 @@ l'iPhone et l'ajouter à l'écran d'accueil. Ce n'est pas le dépôt de dévelop
 | `index.html` | L'appli entière : un seul fichier HTML autonome (CSS, JS et icône embarqués). |
 | `robots.txt` | Interdit l'indexation par les moteurs de recherche. |
 | `.nojekyll` | Demande à GitHub Pages de servir les fichiers tels quels. |
-| `.gitignore` | Empêche de publier par mégarde une sauvegarde (`*.json`, `stock-*`). |
+| `.gitignore` | Empêche de publier par mégarde une sauvegarde (`*.json`, `stock-*`, `chez-nini-*`). |
 
 ## Source
 
@@ -21,7 +21,7 @@ Depuis le dossier du projet :
 
 ```bash
 python3 preparer-deploiement.py
-cd Deploiement && git add -A && git commit -m "Stock vX.Y" && git push
+cd Deploiement && git add -A && git commit -m "Chez Nini vX.Y" && git push
 ```
 
 Le script scelle l'empreinte de sécurité (CSP), passe trois contrôles automatiques

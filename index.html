@@ -6,25 +6,28 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jcPUfrytZ+uQzxaY7vYtgTQCQ4UTr4oP1G2vo8uRChc='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsRg/OV8ZtPxxqSDoCNcdfGl5+VKqZVlTx9y9zAnip0='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stock v1.1</title>
+<title>Chez Nini v1.2</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Stock">
+<meta name="apple-mobile-web-app-title" content="Chez Nini">
 <meta name="theme-color" content="#f6f5f3">
 <meta name="format-detection" content="telephone=no">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACbUlEQVR42u3cMWoCQRSA4Th4rYCtYGMrpFTPkMbCJmewzgHSBGwDOZJonUIQMQkEozvvzX5/lW519subXZhkcNjvHqSfKpZAcAgOwSE4BIfgEByCQ3AIDgkOwSE4BIfgEByCQ3AIDsEhwSE4BIfgEByCQ3AIDsEhOCQ4BIfgEByCQ3AIDsEhOASH4JDgEByCQ/dsmPFDr5fjjB97tdnCcXcZi/ksqelcPgoZnbWYz3LNvEIGH+lxNCAjnY9CBh9eZfloEUdjY8MDKRktDI9CBh/5cPRkN4nso5DBRyYcPXwCjemjkMFHDhw9f2uN5qOQwUd0HGQE9FHI4CPZq6wi+KiPw9gIWyHD8IiIg4zgPgoZfPzW4LDfdc/CLb+ujg+ve1sRHIJDuZ85PHnEf9qoieNCxnQycvu/9/b+UddH/W2FjLArUwHH+dgg4+8+ut+IPZAKDsEhOASH4BAcgkNwCA7BIcEhOASH4FCVhs1/w4vzVLet7fMoQyz+f4lWidhW1L/JcRobL6+f97vK89Pj8VpNDg+TQ3AIDsEhOASH4BAcgkNwCA4JDsEhOASH4BAcgkPZa/aY4HQyOp4UPJ7ku/e1TA6ZHA0Njwd/twJHb++fbUVwCA7BITgEh+CQ4BAcgkNwCA7BITgEh+AQHFIVHKvN9vRzB/9kOHXn63O+bn2ZHHyEXZnBYb+rcuH1cuz2Xzdu258cVb4tGWm2FT6Cr1K1bcUWE/+XJwQOeZUVHIJDcAgOCQ7BITgEh+AQHIJDcAgOwSHBITgEh+AQHIJDcAgOwSE4JDgEh+AQHIJDcAgOwSE4BIfgkOAQHLpFXwByu+0c7Es4AAAAAElFTkSuQmCC">
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACbUlEQVR42u3cMWoCQRSA4Th4rYCtYGMrpFTPkMbCJmewzgHSBGwDOZJonUIQMQkEozvvzX5/lW519subXZhkcNjvHqSfKpZAcAgOwSE4BIfgEByCQ3AIDgkOwSE4BIfgEByCQ3AIDsEhwSE4BIfgEByCQ3AIDsEhOCQ4BIfgEByCQ3AIDsEhOASH4JDgEByCQ/dsmPFDr5fjjB97tdnCcXcZi/ksqelcPgoZnbWYz3LNvEIGH+lxNCAjnY9CBh9eZfloEUdjY8MDKRktDI9CBh/5cPRkN4nso5DBRyYcPXwCjemjkMFHDhw9f2uN5qOQwUd0HGQE9FHI4CPZq6wi+KiPw9gIWyHD8IiIg4zgPgoZfPzW4LDfdc/CLb+ujg+ve1sRHIJDuZ85PHnEf9qoieNCxnQycvu/9/b+UddH/W2FjLArUwHH+dgg4+8+ut+IPZAKDsEhOASH4BAcgkNwCA7BIcEhOASH4FCVhs1/w4vzVLet7fMoQyz+f4lWidhW1L/JcRobL6+f97vK89Pj8VpNDg+TQ3AIDsEhOASH4BAcgkNwCA4JDsEhOASH4BAcgkPZa/aY4HQyOp4UPJ7ku/e1TA6ZHA0Njwd/twJHb++fbUVwCA7BITgEh+CQ4BAcgkNwCA7BITgEh+AQHFIVHKvN9vRzB/9kOHXn63O+bn2ZHHyEXZnBYb+rcuH1cuz2Xzdu258cVb4tGWm2FT6Cr1K1bcUWE/+XJwQOeZUVHIJDcAgOCQ7BITgEh+AQHIJDcAgOwSHBITgEh+AQHIJDcAgOwSE4JDgEh+AQHIJDcAgOwSE4BIfgkOAQHLpFXwByu+0c7Es4AAAAAElFTkSuQmCC">
 
 <!--
-  Stock (nom provisoire) — inventaire Vinted de Neela.
+  Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v1.4.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v1.5.md. Contexte : CONTEXTE.md.
 
   Historique
+    v1.2 — L'appli s'appelle Chez Nini : titre, en-tete, nom sous l'icone, manifeste, ecran
+            d'installation, pied des reglages, fichier de sauvegarde « chez-nini-AAAA-MM-JJ.json ».
+            Cle de stockage et nom technique inchanges.
     v1.1 — Nouveau prompt de redaction « Chez Nini » (Prompts/PROMPT-ANNONCES-v1.2.md) avec
             listes des reglages injectees, controles de l'annonce apres reponse (emojis
             autorises, coeur identique titre et Coloris, ligne Taille, lignes fixes, titre
@@ -172,7 +175,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
 <body>
 <div id="gate" class="hidden"></div>
 <header class="top">
-  <h1 id="hTitre">Stock</h1>
+  <h1 id="hTitre">Chez Nini</h1>
   <button class="ico" data-act="reglages" aria-label="Réglages">⚙︎</button>
 </header>
 <main>
@@ -199,7 +202,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '1.1';
+const VERSION = '1.2';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -1810,7 +1813,7 @@ FEUILLES.reglages = {
     h += '<details class="carte"><summary>Données de démonstration</summary><div class="petit doux">Pour essayer l’appli sans vraies données. Possible seulement quand l’appli ne contient aucun article.</div>' +
       '<div class="boutons"><button class="btn sec" data-act="demoGenerer"' + (DB.articles.length ? ' disabled' : '') + '>Générer</button>' +
       '<button class="btn danger" data-act="demoVider"' + (demo ? '' : ' disabled') + '>Vider</button></div></details>';
-    h += '<div class="petit doux" style="text-align:center;margin:16px 0">Stock v' + VERSION + '</div>';
+    h += '<div class="petit doux" style="text-align:center;margin:16px 0">' + esc(NOM_BOUTIQUE) + ' v' + VERSION + '</div>';
     return h;
   }
 };
@@ -1911,7 +1914,7 @@ async function exporter() {
   const copie = JSON.parse(JSON.stringify(DB));
   CLES_TECHNIQUES.forEach(k => { delete copie.settings[k]; });
   copie.exporteLe = Date.now();
-  const ok = await livrerFichier('stock-' + aujourdhui() + '.json', JSON.stringify(copie), 'application/json');
+  const ok = await livrerFichier('chez-nini-' + aujourdhui() + '.json', JSON.stringify(copie), 'application/json');
   if (ok) {
     S().lastExport = Date.now(); S().remindAfter = 0; save();
     rendreVues();
@@ -2404,7 +2407,7 @@ DB = chargerBase();
 /* Manifeste genere a la volee (Android et Chrome ; iOS lit les balises apple-*). */
 try {
   const icone = document.querySelector('link[rel="apple-touch-icon"]').href;
-  const man = { name: 'Stock', short_name: 'Stock', start_url: '.', display: 'standalone', background_color: '#f6f5f3', theme_color: '#f6f5f3',
+  const man = { name: NOM_BOUTIQUE, short_name: NOM_BOUTIQUE, start_url: '.', display: 'standalone', background_color: '#f6f5f3', theme_color: '#f6f5f3',
                 orientation: 'portrait', icons: [{ src: icone, sizes: '180x180', type: 'image/png' }] };
   const l = document.createElement('link');
   l.rel = 'manifest';
@@ -2422,7 +2425,7 @@ if (EST_IOS && !INSTALLEE) {
   g.innerHTML = '<h1>Installe l’appli</h1><p>Pour que tes données soient bien gardées, l’appli doit être ouverte depuis l’écran d’accueil de l’iPhone, pas depuis Safari.</p>' +
     '<ol><li>Touche le bouton <b>Partager</b> en bas de Safari (le carré avec une flèche vers le haut ⬆︎).</li>' +
     '<li>Fais défiler et touche <b>« Sur l’écran d’accueil »</b>.</li><li>Touche <b>« Ajouter »</b>.</li>' +
-    '<li>Ferme Safari et ouvre l’appli <b>Stock</b> depuis son icône.</li></ol>' +
+    '<li>Ferme Safari et ouvre l’appli <b>' + esc(NOM_BOUTIQUE) + '</b> depuis son icône.</li></ol>' +
     '<p class="doux">Rien de ce qui serait saisi ici ne se retrouverait dans l’appli installée.</p>';
   g.classList.remove('hidden');
 } else {
