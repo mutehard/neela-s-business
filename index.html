@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9dd37E6cGzZ/2ojMx0BgBXlvBmerg2TllTkjePev3Z8='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3/gBc4IlPLK0EPIu+7RPQVRe1w5/U2ceJtgaEwOKuTw='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v3.1</title>
+<title>Chez Nini v3.2</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,13 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v3.1.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v3.2.md. Contexte : CONTEXTE.md.
 
   Historique
+    v3.2 — Depot-vente complet : chaque reglement fige ses lignes (ref, titre, prix, taux,
+        montant) et ses deductions, historique des reglements avec leur detail, partage du
+        recapitulatif d'un reglement et du point en cours (menu de partage d'iOS, copie en
+        repli), detail reconstitue pour les reglements anterieurs.
     v3.1 — Marque mieux reconnue : liste de reference d'environ 80 marques (indice Whisper, les
         marques de Neela en premier), regle du prompt (« polo Lacoste » -> Lacoste), reperage
         par l'appli insensible aux accents et aux espaces (« la coste »), indique au modele
@@ -249,7 +253,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '3.1';
+const VERSION = '3.2';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -324,6 +328,16 @@ async function copier(texte, quoi) {
     t.select(); try { document.execCommand('copy'); } catch (e2) {} t.remove();
   }
   toast((quoi || 'Texte') + ' copié');
+}
+
+/* Partage un texte par le menu de partage d'iOS (Messages, WhatsApp, Mail…), copie en
+   repli. Texte seul, sans titre : certains destinataires colleraient le titre en double. */
+async function partagerTexte(texte, quoi) {
+  if (navigator.share) {
+    try { await navigator.share({ text: texte }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  await copier(texte, quoi);
 }
 
 /* Enregistre ou partage un fichier : feuille de partage d'iOS (vers Fichiers ou iCloud
@@ -708,6 +722,63 @@ function elementsNonRegles(deposantId, base) {
 function soldeDeposant(deposantId, base) {
   const e = elementsNonRegles(deposantId, base);
   return e.articles.reduce((s, a) => s + a.montantDu, 0) + e.regularisations.reduce((s, r) => s + r.montant, 0);
+}
+
+/* ---- 4.7 Reglements, phase 2 (v3.2). Un reglement fige ses lignes a l'enregistrement :
+   une vente annulee ensuite efface le prix de l'article, l'historique ne doit pas le perdre. */
+function titreCourt(t) { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > 42 ? x.slice(0, 41).trim() + '…' : x; }
+function figerReglement(arts, regs, base) {
+  return {
+    lignes: arts.map(a => ({ articleId: a.id, ref: a.ref, titre: titreCourt(a.titre), prixVente: a.prixVente, taux: a.tauxReverse, montant: a.montantDu })),
+    deductions: regs.map(x => { const a = base.articles.find(y => y.id === x.articleId); return { regularisationId: x.id, ref: a ? a.ref : '', montant: x.montant }; })
+  };
+}
+/* Detail d'un reglement : ses lignes figees, sinon (reglement anterieur a la v3.2) ce que
+   les articles et regularisations en disent encore. complet : les lignes retrouvees
+   redonnent bien le montant. */
+function detailReglement(r, base) {
+  let f;
+  if (Array.isArray(r.lignes) && r.lignes.length + (r.deductions || []).length > 0) f = { lignes: r.lignes, deductions: r.deductions || [] };
+  else f = figerReglement(base.articles.filter(a => (r.articleIds || []).indexOf(a.id) >= 0 && a.reglementId === r.id),
+    base.regularisations.filter(x => (r.regularisationIds || []).indexOf(x.id) >= 0), base);
+  const somme = f.lignes.reduce((t, l) => t + l.montant, 0) + f.deductions.reduce((t, x) => t + x.montant, 0);
+  return { lignes: f.lignes, deductions: f.deductions, complet: somme === r.montant };
+}
+const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+function dateEnClair(iso) {
+  const p = String(iso || '').split('-');
+  if (p.length !== 3 || !(+p[1] >= 1 && +p[1] <= 12)) return '';
+  return (+p[2]) + ' ' + MOIS_LONGS[+p[1] - 1] + ' ' + p[0];
+}
+const MODE_EN_CLAIR = { 'Espèces': 'en espèces', 'Virement': 'par virement', 'Wero': 'par Wero', 'PayPal': 'par PayPal' };
+function ligneRecap(l) { return '• ' + l.ref + ' ' + l.titre + ' — vendu ' + euros(l.prixVente) + ' × ' + l.taux + ' % = ' + euros(l.montant); }
+function deductionRecap(x) { return '• Vente annulée' + (x.ref ? ' (réf. ' + x.ref + ')' : '') + ', déjà versée : ' + euros(x.montant); }
+/* Texte envoye au deposant apres un reglement. */
+function recapReglement(nom, r, base) {
+  const dt = detailReglement(r, base);
+  const t = [NOM_BOUTIQUE + ' · Règlement dépôt-vente', 'Pour : ' + nom,
+    'Le ' + dateEnClair(r.date) + (MODE_EN_CLAIR[r.mode] ? ', ' + MODE_EN_CLAIR[r.mode] : ''), ''];
+  if (dt.lignes.length) t.push('Articles vendus (' + dt.lignes.length + ') :', ...dt.lignes.map(ligneRecap));
+  if (dt.deductions.length) t.push('À déduire :', ...dt.deductions.map(deductionRecap));
+  if (!dt.complet) t.push('(Détail incomplet : certaines ventes ont été modifiées depuis.)');
+  t.push('', 'Total versé : ' + euros(r.montant));
+  return t.join('\n');
+}
+/* Point en cours avec un deposant : ce qui reste a regler, ce qui est encore en vente,
+   ce qui a deja ete verse. */
+function recapSolde(d, base, dateIso) {
+  const nr = elementsNonRegles(d.id, base), solde = soldeDeposant(d.id, base);
+  const f = figerReglement(nr.articles, nr.regularisations, base);
+  const stock = base.articles.filter(a => a.deposantId === d.id && a.statut === 'en_stock').sort((a, b) => String(a.ref).localeCompare(String(b.ref)));
+  const regs = base.reglements.filter(x => x.deposantId === d.id);
+  const t = [NOM_BOUTIQUE + ' · Point dépôt-vente', 'Pour : ' + d.nom, 'Au ' + dateEnClair(dateIso), ''];
+  if (f.lignes.length) t.push('Vendus, pas encore réglés (' + f.lignes.length + ') :', ...f.lignes.map(ligneRecap));
+  if (f.deductions.length) t.push('À déduire :', ...f.deductions.map(deductionRecap));
+  t.push(solde > 0 ? 'Total à te verser : ' + euros(solde) : solde < 0 ? 'Solde à déduire de tes prochaines ventes : ' + euros(-solde) : 'Rien à régler pour l’instant.', '');
+  if (stock.length) t.push('Encore en vente (' + stock.length + ') :', ...stock.map(a => '• ' + a.ref + ' ' + titreCourt(a.titre) + ' — ' + euros(a.prixAffiche)));
+  else t.push('Plus aucun article en vente.');
+  if (regs.length) t.push('', 'Déjà versé : ' + euros(regs.reduce((x, y) => x + y.montant, 0)) + ' en ' + regs.length + ' règlement' + (regs.length > 1 ? 's' : ''));
+  return t.join('\n');
 }
 
 /* ---- Contenants (spec 4.5) */
@@ -1460,7 +1531,11 @@ function assainirBase(b, garderTech) {
     id: ident(r.id), deposantId: versTexte(r.deposantId, 40), date: versDate(r.date),
     mode: parmi(r.mode, MODES_PAIEMENT, ''), montant: cent(r.montant),
     articleIds: versListe(r.articleIds, x => versTexte(x, 40)),
-    regularisationIds: versListe(r.regularisationIds, x => versTexte(x, 40)), demo: versBool(r.demo)
+    regularisationIds: versListe(r.regularisationIds, x => versTexte(x, 40)), demo: versBool(r.demo),
+    lignes: versListe(r.lignes, l => l && typeof l === 'object' ? { articleId: versTexte(l.articleId, 40), ref: versTexte(l.ref, 12),
+      titre: versTexte(l.titre, 60), prixVente: cent(l.prixVente), taux: borner(versEntier(l.taux, 0), 0, 100), montant: cent(l.montant) } : null),
+    deductions: versListe(r.deductions, x => x && typeof x === 'object' ? { regularisationId: versTexte(x.regularisationId, 40),
+      ref: versTexte(x.ref, 12), montant: Math.min(0, versEntier(x.montant, 0)) } : null)
   }));
   /* Une reference manquante est attribuee depuis le compteur, jamais reutilisee. */
   N.prochainNumeroRef = compteurApresImport(N.prochainNumeroRef, 1, base.articles.map(a => a.ref));
@@ -2198,12 +2273,33 @@ FEUILLES.deposantDetail = {
         nr.regularisations.map(r => { const a = articleDe(r.articleId); return '<li><div class="grow">Vente annulée' + (a ? ' · réf. ' + esc(a.ref) : '') + '<div class="petit doux">' + esc(dateLisible(r.date)) + ' · déjà versée, à déduire</div></div><b>' + esc(euros(r.montant)) + '</b></li>'; }).join('') +
         '</ul></div><button class="btn grand" data-act="reglement" data-id="' + esc(d.id) + '">Enregistrer un règlement</button>';
     } else h += '<div class="note">Rien à régler pour l’instant.</div>';
-    const regs = DB.reglements.filter(r => r.deposantId === d.id).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    if (regs.length) h += '<details class="carte"><summary>Règlements (' + regs.length + ')</summary>' +
-      regs.map(r => '<div class="petit">' + esc(dateLisible(r.date) + ' · ' + euros(r.montant) + (r.mode ? ' · ' + r.mode : '') + ' · ' + r.articleIds.length + ' article' + (r.articleIds.length > 1 ? 's' : '')) + '</div>').join('') + '</details>';
+    h += '<button class="btn sec large" data-act="partagerPoint" data-id="' + esc(d.id) + '">Partager le point avec ' + esc(d.nom) + '</button>';
+    const regs = DB.reglements.filter(r => r.deposantId === d.id).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.creeLe || 0) - (a.creeLe || 0));
+    if (regs.length) h += '<div class="carte"><h2>Historique des règlements</h2><div class="petit doux">Déjà versé : ' + esc(euros(regs.reduce((t, r) => t + r.montant, 0))) + '</div><ul class="liste">' +
+      regs.map(r => { const n = detailReglement(r, DB).lignes.length;
+        return '<li data-act="reglementDetail" data-id="' + esc(r.id) + '"><div class="grow">' + esc(dateLisible(r.date)) + '<div class="petit doux">' + esc((r.mode || 'Mode non précisé') + ' · ' + n + ' article' + (n > 1 ? 's' : '')) + '</div></div><b>' + esc(euros(r.montant)) + '</b></li>'; }).join('') + '</ul></div>';
     const stock = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'en_stock');
     if (stock.length) h += '<details class="carte"><summary>En stock (' + stock.length + ')</summary><ul class="liste">' + stock.map(a => ligneArticle(a, true)).join('') + '</ul></details>';
     h += '<button class="btn sec large" data-act="deposantModifier" data-id="' + esc(d.id) + '">Modifier le déposant</button>';
+    return h;
+  }
+};
+
+/* ---- Detail d'un reglement (spec 4.7, phase 2) */
+FEUILLES.reglementDetail = {
+  titre: e => e.nouveau ? 'Règlement enregistré' : 'Règlement',
+  corps: e => {
+    const r = DB.reglements.find(x => x.id === e.id), d = r && deposantDe(r.deposantId);
+    if (!r) return '<div class="note">Règlement introuvable.</div>';
+    const dt = detailReglement(r, DB);
+    let h = '<div class="prendre"><small>' + esc((d ? 'Versé à ' + d.nom : 'Versé') + ' le ' + dateLisible(r.date)) + '</small><b>' + esc(euros(r.montant)) + '</b><small>' + esc(r.mode || 'Mode non précisé') + '</small></div>';
+    h += '<div class="carte"><ul class="liste">' +
+      dt.lignes.map(l => '<li' + (articleDe(l.articleId) ? ' data-act="fiche" data-id="' + esc(l.articleId) + '"' : '') + '><span class="ref">' + esc(l.ref) + '</span><div class="grow"><div class="trunc">' + esc(l.titre) + '</div>' +
+        '<div class="petit doux">' + esc('vendu ' + euros(l.prixVente) + ' × ' + l.taux + ' %') + '</div></div><b>' + esc(euros(l.montant)) + '</b></li>').join('') +
+      dt.deductions.map(x => '<li><div class="grow">Vente annulée' + (x.ref ? ' · réf. ' + esc(x.ref) : '') + '<div class="petit doux">déjà versée, déduite</div></div><b>' + esc(euros(x.montant)) + '</b></li>').join('') +
+      '</ul>' + (dt.complet ? '' : '<div class="petit doux">Détail incomplet : ce règlement date d’avant la v3.2 et certaines ventes ont été modifiées depuis.</div>') + '</div>';
+    h += '<button class="btn ' + (e.nouveau ? 'grand' : 'sec large') + '" data-act="partagerReglement" data-id="' + esc(r.id) + '">Partager le récapitulatif' + (d ? ' avec ' + esc(d.nom) : '') + '</button>';
+    if (e.nouveau) h += '<button class="btn sec large" data-act="fermer">Terminé</button>';
     return h;
   }
 };
@@ -2486,7 +2582,7 @@ function genererDemo() {
   deps.forEach(d => {
     const vieux = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'vendu' && joursDepuis(a.venduLe) > 30);
     if (!vieux.length) return;
-    const r = { id: uid(), deposantId: d.id, date: dateLocale(maintenant - 30 * J), mode: 'Virement', montant: vieux.reduce((s, a) => s + a.montantDu, 0), articleIds: vieux.map(a => a.id), regularisationIds: [], demo: true };
+    const r = Object.assign({ id: uid(), deposantId: d.id, date: dateLocale(maintenant - 30 * J), mode: 'Virement', montant: vieux.reduce((s, a) => s + a.montantDu, 0), articleIds: vieux.map(a => a.id), regularisationIds: [], demo: true }, figerReglement(vieux, [], DB));
     vieux.forEach(a => { a.reglementId = r.id; });
     DB.reglements.push(r);
   });
@@ -2734,17 +2830,24 @@ const ACTIONS = {
     DB.deposants = DB.deposants.filter(x => x.id !== d.id); save(); fermer(2);
   },
   reglement: el => ouvrir('reglement', { id: el.dataset.id }),
+  reglementDetail: el => ouvrir('reglementDetail', { id: el.dataset.id }),
+  partagerReglement: el => {
+    const r = DB.reglements.find(x => x.id === el.dataset.id), d = r && deposantDe(r.deposantId);
+    if (r) partagerTexte(recapReglement(d ? d.nom : 'déposant', r, DB), 'Récapitulatif');
+  },
+  partagerPoint: el => { const d = deposantDe(el.dataset.id); if (d) partagerTexte(recapSolde(d, DB, aujourdhui()), 'Point'); },
   reglementValider: () => {
     const e = haut().etat, nr = elementsNonRegles(e.id, DB), total = totalReglement(e);
     const arts = nr.articles.filter(a => e.coches[a.id]), regs = nr.regularisations.filter(r => e.coches[r.id]);
     if (!arts.length && !regs.length) { e.erreur = 'Coche au moins une ligne.'; return redessiner(); }
     if (total <= 0) { e.erreur = 'Le total est en ta faveur : rien à verser. Il sera déduit du prochain règlement.'; return redessiner(); }
     if (!versDate(e.date)) { e.erreur = 'Indique la date du règlement.'; return redessiner(); }
-    const r = { id: uid(), deposantId: e.id, date: e.date, mode: parmi(e.mode, MODES_PAIEMENT, ''), montant: total,
-      articleIds: arts.map(a => a.id), regularisationIds: regs.map(x => x.id), demo: false };
+    const r = Object.assign({ id: uid(), deposantId: e.id, date: e.date, mode: parmi(e.mode, MODES_PAIEMENT, ''), montant: total,
+      articleIds: arts.map(a => a.id), regularisationIds: regs.map(x => x.id), demo: false }, figerReglement(arts, regs, DB));
     arts.forEach(a => { a.reglementId = r.id; });
     regs.forEach(x => { x.reglementId = r.id; });
     DB.reglements.push(r); save(); fermer(1); toast('Règlement de ' + euros(total) + ' enregistré');
+    ouvrir('reglementDetail', { id: r.id, nouveau: true });
   },
 
   /* Saisie rapide */
