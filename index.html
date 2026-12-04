@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dU515k/1i3Zub8+BbOP/j4QCtxidRO1BPVnaSzimxqI='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ut1vSu8YHJlMJNeJG2wjHt3fjjVKLUMzg3Ntq9RZ3qI='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v3.4</title>
+<title>Chez Nini v3.5</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,12 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v3.4.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v3.5.md. Contexte : CONTEXTE.md.
 
   Historique
+    v3.5 — Style des annonces retire (decision de Guy) : plus de carte de consignes libres dans les
+        reglages ni de section de consignes dans le prompt, le modele du prompt fixe seul le ton ;
+        le champ ton reste dans les donnees pour relire les anciennes sauvegardes.
     v3.4 — Import sur : si la sauvegarde ne tient pas dans le stockage de l'appareil, les donnees
         actuelles sont gardees, en memoire comme dans le stockage, et la feuille d'import dit
         pourquoi, avec la taille du fichier ; avant, l'appli annoncait « Donnees importees ».
@@ -269,7 +272,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '3.4';
+const VERSION = '3.5';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -547,12 +550,12 @@ async function chargerModeles() {
 }
 
 /* Charge utile de la redaction d'une annonce (la lecture des photos est a part). Elle
-   contient le texte de Neela, la nature de l'article, les listes fermees et son style.
+   contient le texte de Neela, la nature de l'article et les listes fermees.
    Jamais de deposant, de prix d'achat, de contenant ni de donnee d'inventaire. Le texte
    du prompt est dans le bloc metier (promptAnnonce). */
 function construireDemande(entree) {
   const p = promptAnnonce({ nature: entree.nature, nbPieces: entree.nbPieces, texte: entree.texte,
-    listes: S().listes, consignes: S().ton.instructions, faits: entree.faits, texteActuel: entree.texteActuel,
+    listes: S().listes, faits: entree.faits, texteActuel: entree.texteActuel,
     marqueReperee: entree.marqueReperee });
   return { model: modeleDe('texte'), max_tokens: 2000, temperature: 0.7,
            messages: [{ role: 'system', content: p.systeme }, { role: 'user', content: p.utilisateur }] };
@@ -1102,9 +1105,6 @@ Exemple : « Body manches longues Petit Bateau 6 mois ».
 - genre : {{GENRES}}
 - etat : {{ETATS}}
 
-## Consignes personnelles de Neela (prioritaires sur le style, jamais sur les règles de contenu)
-{{CONSIGNES}}
-
 
 ## Format de réponse
 Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
@@ -1121,7 +1121,7 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
   "prix": { "min": nombre, "max": nombre, "suggere": nombre, "justification": "texte" }
 }`;
 /* Prompt systeme et message utilisateur. p : { nature, nbPieces, texte, listes,
-   consignes }. Les remplacements passent par une fonction pour qu'un « $ »
+   faits, texteActuel, marqueReperee }. Les remplacements passent par une fonction pour qu'un « $ »
    saisi par Neela ne soit jamais interprete. */
 function promptAnnonce(p) {
   const lot = p.nature === 'lot', nb = lot ? Math.max(2, parseInt(p.nbPieces, 10) || 2) : 1;
@@ -1130,8 +1130,7 @@ function promptAnnonce(p) {
     EMOJIS_DETAILS: EMOJIS_DETAILS.map(g => g[0] + ' : ' + g[1].join(' ')).join(' · '),
     EMOJIS_ARTICLE: EMOJIS_ARTICLE.map(g => g[0] + ' : ' + g[1].join(' ')).join(' · '),
     CATEGORIES: p.listes.categories.join(' | '), TAILLES: p.listes.tailles.join(' | '),
-    GENRES: p.listes.genres.join(' | '), ETATS: ETATS.join(' | '),
-    CONSIGNES: String(p.consignes || '').trim().slice(0, 2000) || 'Aucune'
+    GENRES: p.listes.genres.join(' | '), ETATS: ETATS.join(' | ')
   };
   return {
     systeme: PROMPT_ANNONCE.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => k in vars ? vars[k] : m),
@@ -1553,7 +1552,7 @@ function analyserRefus(statut, message, code, retryAfter) {
     return { type: 'quota', secondes: s, parJour: parJour, message: messagePause(s, parJour) };
   }
   if (/request too large|tokens per minute/i.test(m))
-    return { type: 'taille', secondes: 0, message: 'La demande est trop longue pour ton compte Groq. Raccourcis le texte, ou les consignes de style dans les réglages.' };
+    return { type: 'taille', secondes: 0, message: 'La demande est trop longue pour ton compte Groq. Raccourcis le texte.' };
   if (statut === 404 || /model/i.test(m))
     return { type: 'modele', secondes: 0, message: 'Le modèle choisi n\'est plus disponible chez Groq. Choisis-en un autre dans les réglages.' };
   return { type: 'autre', secondes: 0, message: 'L\'assistant ne répond pas correctement (erreur ' + statut + '). Tu peux remplir l\'annonce toi-même.' };
@@ -2578,7 +2577,7 @@ FEUILLES.importer = {
 FEUILLES.reglages = {
   titre: () => 'Réglages',
   init: e => {
-    Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), modeleVision: modeleDe('vision'), instructions: S().ton.instructions,
+    Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), modeleVision: modeleDe('vision'),
       tailles: S().listes.tailles.join('\n'), categories: S().listes.categories.join('\n'), genres: S().listes.genres.join('\n'),
       seuil: String(S().seuilInvendusJours), message: '', enCours: false });
   },
@@ -2600,9 +2599,6 @@ FEUILLES.reglages = {
         const d = new Date(x.t);
         return '<div class="petit" style="margin:6px 0">' + esc(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + (x.s === 200 ? 'OK' : (x.s || 'réseau')) + ' · ' + x.e + ' · ' + x.m) + (x.d ? '<br>' + esc(x.d) : '') + '</div>';
       }).join('') + '</details>' : '') + '</div>';
-    h += '<div class="carte"><h2>Style des annonces</h2>' +
-      champ('Consignes (ton, émojis, formules)', '<textarea data-k="instructions" rows="4">' + esc(e.instructions) + '</textarea>') +
-      '<button class="btn" data-act="styleEnregistrer">Enregistrer</button></div>';
     h += '<div class="carte"><h2>Listes</h2><div class="petit doux">Une valeur par ligne. Les articles déjà saisis gardent leur valeur.</div>' +
       champ('Tailles', '<textarea data-k="tailles" rows="6">' + esc(e.tailles) + '</textarea>') +
       champ('Catégories', '<textarea data-k="categories" rows="6">' + esc(e.categories) + '</textarea>') +
@@ -3069,11 +3065,6 @@ const ACTIONS = {
     S().modeles.texte = v === MODELES_DEFAUT.texte ? '' : v;
     S().modeles.vision = w === MODELES_DEFAUT.vision ? '' : w; save();
     e.message = 'Rédaction : ' + modeleDe('texte') + ' · photos : ' + modeleDe('vision'); redessiner();
-  },
-  styleEnregistrer: () => {
-    const e = haut().etat;
-    S().ton = { instructions: String(e.instructions || '').trim().slice(0, 3000), exemples: [] };
-    save(); toast('Style enregistré'); redessiner();
   },
   listesEnregistrer: () => {
     const e = haut().etat, lire = t => dedoublonner(String(t || '').split('\n').map(x => x.trim()).filter(Boolean));
