@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-O+gRL0PO6HCX0ckyfD2gRAsWYTFb8oFjcxTCuaS+nLk='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jcPUfrytZ+uQzxaY7vYtgTQCQ4UTr4oP1G2vo8uRChc='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Stock v1.0</title>
+<title>Stock v1.1</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,14 @@
 <!--
   Stock (nom provisoire) — inventaire Vinted de Neela.
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v1.3.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v1.4.md. Contexte : CONTEXTE.md.
 
   Historique
+    v1.1 — Nouveau prompt de redaction « Chez Nini » (Prompts/PROMPT-ANNONCES-v1.2.md) avec
+            listes des reglages injectees, controles de l'annonce apres reponse (emojis
+            autorises, coeur identique titre et Coloris, ligne Taille, lignes fixes, titre
+            de 50 caracteres, references retirees partout, prix au 0,50 €), ligne finale
+            « 🔖 Réf. 0427 ».
     v1.0 — Phase 1 : contenants avec tailles, deposants, articles et lots, references,
             saisie assistee par l'IA (texte), saisie rapide, vente simple et groupee au
             prorata, retraits, annulations, reglement simple avec regularisations,
@@ -194,7 +199,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '1.0';
+const VERSION = '1.1';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -462,31 +467,13 @@ async function chargerModeles() {
 
 /* La seule charge utile envoyee a Groq en phase 1 : la redaction d'une annonce. Elle
    contient le texte de Neela, la nature de l'article, les listes fermees et son style.
-   Jamais de deposant, de prix d'achat, de contenant ni de donnee d'inventaire. */
+   Jamais de deposant, de prix d'achat, de contenant ni de donnee d'inventaire. Le texte
+   du prompt est dans le bloc metier (promptAnnonce). */
 function construireDemande(entree) {
-  const L = S().listes;
-  const sys = [
-    'Tu rédiges des annonces Vinted pour une vendeuse d\'articles d\'occasion, surtout des vêtements pour bébés et enfants.',
-    'Réponds UNIQUEMENT par un objet JSON avec exactement ces clés : titre, description, categorie, taille, genre, marque, couleur, matiere, etat, prix. prix est un objet { "min": nombre, "max": nombre, "suggere": nombre, "justification": texte }.',
-    'Règles :',
-    '- categorie : une valeur EXACTE de cette liste, sinon "" : ' + L.categories.join(' | '),
-    '- taille : une valeur EXACTE de cette liste, sinon "" : ' + L.tailles.join(' | '),
-    '- genre : une valeur EXACTE de cette liste, sinon "" : ' + L.genres.join(' | '),
-    '- etat : une valeur EXACTE de cette liste, sinon "" : ' + ETATS.join(' | '),
-    '- N\'invente jamais une marque, une taille, une couleur ou une matière qui n\'a pas été dite. En cas de doute, laisse le champ vide ("").',
-    '- titre : court et adapté à Vinted (type d\'article, marque si connue, taille).',
-    '- description : uniquement le texte de l\'annonce. Pas de titre, pas de prix, pas de référence.',
-    '- prix en euros (nombres) : réaliste pour Vinted, où beaucoup d\'articles bébé se vendent quelques euros. Tiens compte de la marque, de l\'état et du type d\'article. Pour un lot, raisonne sur le lot entier : son intérêt est d\'amortir les frais de port.',
-    '- justification : une seule phrase courte.'
-  ];
-  if (S().ton.instructions) sys.push('Consignes de style de la vendeuse :\n' + S().ton.instructions.slice(0, 2000));
-  const ex = S().ton.exemples.slice(0, 10).map(x => x.slice(0, 1200));
-  if (ex.length) sys.push('Exemples d\'annonces de la vendeuse, dont tu imites le style :\n' +
-    ex.map((x, i) => '--- Exemple ' + (i + 1) + ' ---\n' + x).join('\n'));
-  const user = (entree.nature === 'lot' ? 'Lot de ' + entree.nbPieces + ' pièces.' : 'Article seul.') +
-    '\nDescription donnée par la vendeuse :\n' + entree.texte.slice(0, 3000);
+  const p = promptAnnonce({ nature: entree.nature, nbPieces: entree.nbPieces, texte: entree.texte,
+    listes: S().listes, consignes: S().ton.instructions, exemples: S().ton.exemples });
   return { model: modeleDe('texte'), max_tokens: 2000, temperature: 0.5,
-           messages: [{ role: 'system', content: sys.join('\n') }, { role: 'user', content: user }] };
+           messages: [{ role: 'system', content: p.systeme }, { role: 'user', content: p.utilisateur }] };
 }
 
 /* =========================================================================
@@ -588,7 +575,8 @@ function compteurApresImport(local, fichier, refs) {
   (refs || []).forEach(r => { const k = parseInt(cleReference(r) || '', 10); if (isFinite(k) && k + 1 > m) m = k + 1; });
   return m;
 }
-function texteAnnonce(a) { return (a.description || '').trim() + '\n\nRéf. ' + a.ref; }
+/* La ligne de reference est ajoutee par l'appli, jamais par l'IA (spec 4.4). */
+function texteAnnonce(a) { return (a.description || '').trim() + '\n\n' + EMOJI_REF + ' Réf. ' + a.ref; }
 
 /* ---- Argent du depot-vente (spec 4.2). UNE seule fonction pour le montant du. */
 function montantDu(prixVente, taux) { return Math.round(prixVente * taux / 100); }
@@ -710,12 +698,17 @@ function validerPropositionIA(o, listes) {
   if (min && max && min > max) { const x = min; min = max; max = x; }
   if (sug && max && sug > max) sug = max;
   if (sug && min && sug < min) sug = min;
+  if (sug) sug = Math.max(50, Math.round(sug / 50) * 50);  /* arrondi a 0,50 € (prompt) */
+  const couleur = t(o.couleur, 40), annonce = controlerAnnonce(t(o.description, 5000), couleur);
+  const titreBrut = t(o.titre, 200), titre = nettoyerTitre(titreBrut);
+  if (titre !== titreBrut) annonce.corrections.unshift('titre raccourci ou nettoyé');
   return {
-    titre: t(o.titre, 120),
-    description: t(o.description, 5000).replace(/\s*r[ée]f(érence)?\.?\s*:?\s*\d+\s*$/i, '').trim(),
+    corrections: annonce.corrections,
+    titre: titre,
+    description: annonce.texte,
     categorie: choisir(o.categorie, listes.categories), taille: choisir(o.taille, listes.tailles),
     genre: choisir(o.genre, listes.genres), etat: choisir(o.etat, ETATS),
-    marque: t(o.marque, 60), couleur: t(o.couleur, 40), matiere: t(o.matiere, 80),
+    marque: t(o.marque, 60), couleur: couleur, matiere: t(o.matiere, 80),
     prix: { min: min, max: max, suggere: sug, justification: t(p.justification, 240) }
   };
 }
@@ -726,6 +719,226 @@ function rapprocherMarque(m, connues) {
   const k = cle(m);
   if (!k) return '';
   return connues.find(c => cle(c) === k) || String(m).trim();
+}
+/* ---- Redaction de l'annonce (spec 7.4, Prompts/PROMPT-ANNONCES-v1.2.md). Le texte du
+   prompt vit ici, dans le bloc pur, pour que verifier-metier.py controle qu'aucune
+   variable {{…}} ne reste et que les listes des reglages y sont bien injectees. */
+const NOM_BOUTIQUE = 'Chez Nini';
+const PROMPT_ANNONCE = `Tu es l'assistante de rédaction de « {{BOUTIQUE}} », la petite boutique Vinted de Neela, qui revend des vêtements de bébé et d'enfant de seconde main, avec soin.
+
+À partir de la description dictée ou écrite par Neela, tu rédiges une annonce Vinted qui suit EXACTEMENT le modèle ci-dessous, puis tu proposes un prix.
+
+## Ton
+- Attendrissant et doux : on parle de petits vêtements qui vont habiller un tout-petit.
+- Détendu et chaleureux, comme une boutique de quartier où l'on est bien accueilli.
+- Professionnel : informations exactes, claires, sans faute d'orthographe.
+- Incitatif avec tact : tu mets en valeur ce qui rend l'article agréable (douceur, confort, motif, praticité, bon état), sans jamais forcer la vente. Pas de « vite », « affaire du siècle », « dernière chance », pas de majuscules criardes ni de points d'exclamation en série.
+- Vouvoiement de l'acheteur.
+
+## Modèle de l'annonce (champ "description")
+Respecte cet ordre, ces sauts de ligne et ces libellés. Au plus un emoji en début de ligne.
+
+[EMOJI_COULEUR] [Nom de l'article] – [Marque]
+
+📏 Taille : [Taille]
+[EMOJI_COULEUR] Coloris : [Couleur(s)]
+[EMOJI_DETAILS] Détails : [Motifs, imprimés, particularités, matière si connue]
+
+[EMOJI_ETAT] [Phrase courte et douce sur l'état et la qualité de l'article]
+📦 Envoi rapide et soigné
+🧺 N'hésitez pas à découvrir mes autres articles !
+
+## Règles des emojis
+Principe : un emoji doit toujours illustrer ce que dit sa ligne. S'il n'existe pas d'emoji pertinent pour une ligne, n'en mets pas : la ligne commence alors directement par le texte.
+
+1. EMOJI_COULEUR : le cœur de la couleur DOMINANTE du vêtement. Il apparaît deux fois (titre et ligne Coloris), toujours le même.
+   blanc, écru : 🤍 · gris : 🩶 · noir : 🖤 · bleu marine, bleu foncé, bleu : 💙 · bleu ciel, turquoise : 🩵 · vert, kaki, sauge : 💚 · jaune, moutarde : 💛 · orange, corail : 🧡 · rouge, bordeaux : ❤️ · rose, fuchsia, rose poudré : 🩷 · violet, lilas, lavande : 💜 · beige, camel, marron : 🤎 · plusieurs couleurs sans dominante, ou lot multicolore : 🌈
+2. Taille : toujours 📏.
+3. EMOJI_DETAILS : un emoji qui représente le motif ou la particularité principale, et rien d'autre.
+   animaux : 🦊 🐰 🐻 🦁 🐘 🐳 🦕 🐝 🦋 🐞 · nature : 🌸 🌼 🍓 🍒 🌈 ☁️ 🌙 ⭐ · véhicules : 🚗 🚀 ⛵ · étoiles : ⭐ · cœurs : 💕 · nœud, volants, dentelle : 🎀 · capuche ou oreilles : 🐻 · doublure chaude, polaire, laine : ☁️ · pressions ou zip pratiques : ✨
+   Rayures, carreaux, pois, uni ou détail sans équivalent clair : PAS d'emoji, la ligne commence par « Détails : ».
+4. EMOJI_ETAT, toujours valorisant : neuf avec étiquette : 🏷️ · neuf sans étiquette : ✨ · très bon état ou bon état : 🌿 · satisfaisant : pas d'emoji, la phrase reste honnête et sobre.
+5. Les lignes 📦 et 🧺 sont fixes. Ne les modifie jamais.
+6. Aucun autre emoji que ceux listés ici. Jamais d'emoji de visage, de main, de feu, d'argent, d'alerte, ni de feuilles qui tombent ou fanées.
+
+## Règles de contenu
+- N'invente JAMAIS une information absente de la description : marque, taille, matière, défaut. Si la marque est inconnue, écris « Marque non précisée » dans l'annonce et laisse le champ "marque" vide. Si la taille est inconnue, écris « Taille : à préciser » et laisse le champ "taille" vide : Neela complétera.
+- Le nom de l'article est court et précis : type de vêtement + caractéristique principale (ex. « Body manches longues rayé », « Pyjama velours étoilé »).
+- Ligne d'état : une seule phrase de 6 à 14 mots, douce et honnête. Si Neela signale un défaut (bouloche, petite tache, couleur passée), mentionne-le clairement et gentiment, sans le minimiser.
+- Ne mentionne jamais de référence, de numéro de contenant ni de prix dans la description.
+
+## Lots
+NATURE vaut "{{NATURE}}" et NB_PIECES vaut {{NB_PIECES}}. Quand NATURE vaut "lot" :
+- Le nom de l'article commence par « Lot de [NB_PIECES] » (ex. « Lot de 3 leggings »).
+- La marque de l'annonce est la marque commune, ou « Marques variées » (champ "marque" vide dans ce cas).
+- La ligne Coloris liste les couleurs des pièces ; EMOJI_COULEUR vaut 🌈 si elles sont différentes, et le champ "couleur" vaut alors « multicolore ».
+- La ligne Détails décrit brièvement chaque pièce, séparées par « · ».
+- La ligne d'état peut souligner l'intérêt du lot, avec tact.
+- Le champ "categorie" est celui des pièces du lot (ex. leggings : « Pantalons et leggings »).
+
+## Titre Vinted (champ "titre")
+Sans emoji, 50 caractères maximum, pensé pour la recherche Vinted : type de vêtement, marque, taille.
+Exemple : « Body manches longues Petit Bateau 6 mois ».
+
+## Prix (champ "prix")
+- Prix réaliste pour Vinted, en euros, selon le type de vêtement, la marque (premium comme Petit Bateau, Jacadi, Bonpoint, Cyrillus, Tartine et Chocolat : plus haut ; grand public comme Kiabi, Tape à l'œil, H&M, Primark : plus bas), l'état (neuf avec étiquette > très bon > bon > satisfaisant) et, pour un lot, le nombre de pièces : le lot coûte moins cher que la somme des pièces vendues seules, c'est ce qui le rend attractif à cause des frais de port.
+- Repère : la plupart des vêtements de bébé d'enseigne grand public se vendent de 1 à 4 € pièce sur Vinted.
+- "min" et "max" encadrent une fourchette raisonnable. "suggere" est compris entre les deux et arrondi à 0,50 € près.
+- "justification" : une phrase de 15 mots maximum.
+
+## Listes fermées (recopie la valeur EXACTE, sinon "")
+- categorie : {{CATEGORIES}}
+- taille : {{TAILLES}}
+- genre : {{GENRES}}
+- etat : {{ETATS}}
+
+## Consignes personnelles de Neela (prioritaires sur le style, jamais sur les règles de contenu)
+{{CONSIGNES}}
+
+## Exemples d'annonces de Neela (inspire-toi de leur vocabulaire et de leur style, en gardant le modèle)
+{{EXEMPLES}}
+
+## Format de réponse
+Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
+{
+  "titre": "sans emoji, 50 caractères max",
+  "description": "l'annonce complète selon le modèle, lignes séparées par \\n",
+  "categorie": "valeur de la liste categorie, ou vide",
+  "taille": "valeur de la liste taille, ou vide si inconnue",
+  "genre": "valeur de la liste genre, ou vide",
+  "marque": "ou vide si inconnue",
+  "couleur": "couleur dominante, ou multicolore",
+  "matiere": "ou vide si non dite",
+  "etat": "valeur de la liste etat, ou vide",
+  "prix": { "min": nombre, "max": nombre, "suggere": nombre, "justification": "texte" }
+}`;
+/* Prompt systeme et message utilisateur. p : { nature, nbPieces, texte, listes,
+   consignes, exemples }. Les remplacements passent par une fonction pour qu'un « $ »
+   saisi par Neela ne soit jamais interprete. */
+function promptAnnonce(p) {
+  const lot = p.nature === 'lot', nb = lot ? Math.max(2, parseInt(p.nbPieces, 10) || 2) : 1;
+  const ex = (p.exemples || []).slice(0, 10).map(x => String(x).slice(0, 1200)).filter(Boolean);
+  const vars = {
+    BOUTIQUE: NOM_BOUTIQUE, NATURE: lot ? 'lot' : 'article', NB_PIECES: String(nb),
+    CATEGORIES: p.listes.categories.join(' | '), TAILLES: p.listes.tailles.join(' | '),
+    GENRES: p.listes.genres.join(' | '), ETATS: ETATS.join(' | '),
+    CONSIGNES: String(p.consignes || '').trim().slice(0, 2000) || 'Aucune',
+    EXEMPLES: ex.length ? ex.join('\n---\n') : 'Aucun'
+  };
+  return {
+    systeme: PROMPT_ANNONCE.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => k in vars ? vars[k] : m),
+    utilisateur: 'NATURE : ' + vars.NATURE + '\nNB_PIECES : ' + vars.NB_PIECES +
+      '\nDESCRIPTION DE NEELA : ' + String(p.texte || '').slice(0, 3000)
+  };
+}
+/* ---- Controles de l'annonce apres la reponse de l'IA (prompt, section 6). L'appli
+   corrige ce qu'elle peut sans relancer l'IA (quota) ; Neela modifie le reste. */
+const LIGNE_ENVOI = '📦 Envoi rapide et soigné';
+const LIGNE_AUTRES = '🧺 N\'hésitez pas à découvrir mes autres articles !';
+const EMOJI_TAILLE = '📏';
+const EMOJI_REF = '🔖';
+/* Coeur par couleur dominante, dans l'ordre du prompt (le premier mot-cle trouve gagne :
+   « bleu ciel » avant « bleu », « rose » apres « rouge » ne pose pas de conflit). */
+const COEURS = [
+  [['multicolore', 'plusieurs', 'arc-en-ciel'], '🌈'],
+  [['bleu ciel', 'turquoise', 'ciel'], '🩵'], [['marine', 'bleu'], '💙'],
+  [['blanc', 'ecru'], '🤍'], [['gris'], '🩶'], [['noir'], '🖤'],
+  [['vert', 'kaki', 'sauge'], '💚'], [['jaune', 'moutarde'], '💛'], [['orange', 'corail'], '🧡'],
+  [['rouge', 'bordeaux'], '❤'], [['rose', 'fuchsia'], '🩷'], [['violet', 'lilas', 'lavande', 'mauve'], '💜'],
+  [['beige', 'camel', 'marron', 'chocolat', 'caramel'], '🤎']
+];
+const COEURS_TOUS = COEURS.map(c => c[1]);
+/* Emojis permis dans la description renvoyee par l'IA (sans la variante FE0F, retiree
+   avant comparaison). 🔖 n'y est pas : seule l'appli l'ajoute. */
+const EMOJIS_PERMIS = COEURS_TOUS.concat([EMOJI_TAILLE, '📦', '🧺', '🏷', '✨', '🌿',
+  '🦊', '🐰', '🐻', '🦁', '🐘', '🐳', '🦕', '🐝', '🦋', '🐞', '🌸', '🌼', '🍓', '🍒', '☁', '🌙', '⭐',
+  '🚗', '🚀', '⛵', '💕', '🎀']);
+/* Un emoji = un pictogramme, eventuellement suivi de FE0F, d'un modificateur de teinte ou
+   d'une sequence ZWJ. © ® ™ ne sont pas traites comme des emojis. */
+const RE_EMOJI = /(?![©®™])\p{Extended_Pictographic}[️\u{1F3FB}-\u{1F3FF}]*(?:‍\p{Extended_Pictographic}[️\u{1F3FB}-\u{1F3FF}]*)*/gu;
+function sansVariante(e) { return String(e).replace(/[️\u{1F3FB}-\u{1F3FF}]/gu, ''); }
+function coeurDeCouleur(couleur) {
+  const c = normaliserTexte(couleur);
+  if (!c) return '';
+  const t = COEURS.find(x => x[0].some(m => c.indexOf(m) >= 0));
+  return t ? t[1] : '';
+}
+/* Emoji en tete de ligne (sans variante), ou ''. */
+function emojiDeTete(ligne) {
+  const m = String(ligne).trimStart().match(/^(?![©®™])\p{Extended_Pictographic}[️\u{1F3FB}-\u{1F3FF}]*/u);
+  return m ? sansVariante(m[0]) : '';
+}
+function sansEmojiDeTete(ligne) {
+  return String(ligne).trimStart().replace(/^(?:(?![©®™])\p{Extended_Pictographic}[️\u{1F3FB}-\u{1F3FF}]*\s*)+/u, '');
+}
+/* Le coeur a poser sur la ligne 1 et sur la ligne Coloris, qui doivent porter le meme.
+   coeurTitre, coeurColoris : coeurs trouves en tete de ces lignes ('' si aucun ou si ce
+   n'est pas un coeur de la liste). couleur : le champ "couleur" renvoye par l'IA.
+   Renvoie un coeur de COEURS_TOUS, ou '' pour laisser les deux lignes sans coeur. */
+function choisirCoeur(coeurTitre, coeurColoris, couleur) {
+  if (coeurTitre && coeurTitre === coeurColoris) return coeurTitre;  /* coherent : on croit l'IA */
+  const c = coeurDeCouleur(couleur);
+  if (c) return c;                                                   /* desaccord : la couleur tranche */
+  return coeurTitre || coeurColoris;                                 /* couleur inconnue : le coeur present */
+}
+/* Titre : sans emoji, espaces resserres, 50 caracteres au plus coupes au dernier mot. */
+const TITRE_MAX = 50;
+function nettoyerTitre(t) {
+  let s = String(t || '').replace(RE_EMOJI, '').replace(/\s+/g, ' ').trim();
+  if (s.length <= TITRE_MAX) return s;
+  s = s.slice(0, TITRE_MAX + 1);
+  const i = s.lastIndexOf(' ');
+  return (i > 0 ? s.slice(0, i) : s.slice(0, TITRE_MAX)).replace(/[\s,;:–-]+$/, '');
+}
+/* Description : renvoie { texte, corrections } ; corrections nomme chaque reparation. */
+function controlerAnnonce(description, couleur) {
+  const corr = [];
+  let lignes = String(description || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/\s+$/, ''));
+  if (!lignes.join('').trim()) return { texte: '', corrections: [] };
+  /* 1. References : toute ligne qui en porte une disparait, ou la mention est retiree. */
+  const reRef = /(?:🔖\s*)?\br[ée]f(?:[ée]rence)?\.?\s*:?\s*(?:[a-z]{1,3}-)?\d+/giu;
+  lignes = lignes.reduce((acc, l) => {
+    if (!reRef.test(l)) { acc.push(l); return acc; }
+    reRef.lastIndex = 0;
+    corr.push('référence retirée');
+    const reste = l.replace(reRef, '').replace(/\s{2,}/g, ' ').trim();
+    if (reste && sansEmojiDeTete(reste)) acc.push(reste);
+    return acc;
+  }, []);
+  /* 2. Emojis hors liste retires. */
+  lignes = lignes.map(l => l.replace(RE_EMOJI, e => {
+    if (EMOJIS_PERMIS.indexOf(sansVariante(e)) >= 0) return e;
+    corr.push('emoji ' + e + ' retiré');
+    return '';
+  }).replace(/ {2,}/g, ' ').trim());
+  /* 3. Lignes fixes : retirees ou elles sont, puis remises a la fin, telles quelles. */
+  const estFixe = l => /^(📦|🧺)/u.test(l.trim()) || /envoi rapide/i.test(l) || /autres articles/i.test(l);
+  const avant = lignes.filter(estFixe);
+  lignes = lignes.filter(l => !estFixe(l));
+  while (lignes.length && !lignes[lignes.length - 1].trim()) lignes.pop();
+  if (avant.length !== 2 || avant[0] !== LIGNE_ENVOI || avant[1] !== LIGNE_AUTRES) corr.push('lignes d’envoi rétablies');
+  lignes.push(LIGNE_ENVOI, LIGNE_AUTRES);
+  /* 4. Ligne Taille : toujours 📏. */
+  lignes = lignes.map(l => {
+    if (!/^taille\s*:/i.test(sansEmojiDeTete(l))) return l;
+    if (emojiDeTete(l) === EMOJI_TAILLE) return l;
+    corr.push('📏 remis sur la taille');
+    return EMOJI_TAILLE + ' ' + sansEmojiDeTete(l);
+  });
+  /* 5. Meme coeur sur la ligne 1 et la ligne Coloris. */
+  const iT = lignes.findIndex(l => l.trim()), iC = lignes.findIndex(l => /^coloris\s*:/i.test(sansEmojiDeTete(l)));
+  if (iT >= 0 && iC >= 0) {
+    const coeurDe = l => { const e = emojiDeTete(l); return COEURS_TOUS.indexOf(e) >= 0 ? e : ''; };
+    const cT = coeurDe(lignes[iT]), cC = coeurDe(lignes[iC]);
+    let c = sansVariante(choisirCoeur(cT, cC, couleur) || '');
+    if (COEURS_TOUS.indexOf(c) < 0) c = '';
+    if (c !== cT || c !== cC) {
+      corr.push('cœur harmonisé');
+      const poser = l => (c ? (c === '❤' ? '❤️' : c) + ' ' : '') + sansEmojiDeTete(l);
+      lignes[iT] = poser(lignes[iT]); lignes[iC] = poser(lignes[iC]);
+    }
+  }
+  return { texte: lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim(), corrections: corr.filter((x, i) => corr.indexOf(x) === i) };
 }
 function messagePause(secondes, parJour) {
   return parJour
@@ -1058,8 +1271,9 @@ function selectDeposant(cle, valeur) {
   return '<select data-k="' + cle + '">' + optionsHtml(l, valeur || '', 'Choisir…') + '</select>';
 }
 function compteur(id, n) { return '<div class="compteur" id="' + id + '">' + n + ' caractère' + (n > 1 ? 's' : '') + '</div>'; }
-/* La ligne « Réf. 0000 » et son saut de ligne comptent dans la description Vinted. */
-const LONGUEUR_LIGNE_REF = 11;
+/* La ligne « 🔖 Réf. 0000 » et ses sauts de ligne comptent dans la description Vinted
+   (compte JavaScript : l'emoji vaut 2). */
+const LONGUEUR_LIGNE_REF = texteAnnonce({ description: '', ref: '0000' }).length;
 
 /* Champs de l'annonce, communs a l'assistant et a la modification. */
 function champsAnnonce(e) {
@@ -1201,6 +1415,8 @@ FEUILLES.nouvel = {
       if (e.ia && e.ia.prix.suggere) h += '<div class="ia-prix">Prix conseillé : <b>' + esc(euros(e.ia.prix.suggere)) + '</b>' +
         (e.ia.prix.min && e.ia.prix.max ? ' (de ' + esc(euros(e.ia.prix.min)) + ' à ' + esc(euros(e.ia.prix.max)) + ')' : '') +
         (e.ia.prix.justification ? '<div class="petit">' + esc(e.ia.prix.justification) + '</div>' : '') + '</div>';
+      if (e.ia && e.ia.corrections && e.ia.corrections.length)
+        h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
       h += champsAnnonce(e);
     }
     if (e.etape === 5) {
