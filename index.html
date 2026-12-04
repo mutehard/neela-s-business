@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5NJyufXGyLEaZ2zdFb9sWKvYs1MeIXmGwmv5C72dM9Q='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1JHsjk120YUp7jLTPEQ9wFxGfStLbbn+cbjlzJafoi8='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v1.8</title>
+<title>Chez Nini v1.9</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,13 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v1.11.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v1.12.md. Contexte : CONTEXTE.md.
 
   Historique
+    v1.9 — Attente automatique avant l'envoi a l'assistant : quand le quota de la minute est
+            plein (estimation locale ou refus 429 de Groq de moins de 90 s), l'appli affiche un
+            decompte, puis envoie toute seule la demande construite avec les champs a jour ;
+            bouton Annuler. La limite du jour garde son message.
     v1.8 — Ton plus chaleureux, adresse aux parents et surtout aux mamans ; la ligne Details ajoute
             une petite phrase qui met l'article en valeur en jouant sur le motif ; « doux » et
             « douceur » reserves aux matieres que Neela dit douces ; temperature 0,7 pour varier
@@ -226,7 +230,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '1.8';
+const VERSION = '1.9';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -1091,6 +1095,15 @@ function controlerAnnonce(description, couleur, categorie) {
   }
   return { texte: lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim(), corrections: corr.filter((x, i) => corr.indexOf(x) === i) };
 }
+/* Attente automatique (v1.9) : au-dela de ATTENTE_AUTO_MAX secondes, ou pour la limite du
+   jour, on garde le message de pause ; en deca, l'appli patiente avec un decompte. */
+const ATTENTE_AUTO_MAX = 90;
+function attenteAutomatique(secondes, parJour) { return !parJour && secondes > 0 && secondes <= ATTENTE_AUTO_MAX; }
+function texteDecompte(secondes) {
+  const n = Math.max(0, Math.ceil(secondes));
+  const d = n >= 60 ? Math.floor(n / 60) + ' min ' + ('0' + (n % 60)).slice(-2) + ' s' : n + ' s';
+  return 'L’assistant reprend son souffle : envoi automatique dans ' + d + '…';
+}
 function messagePause(secondes, parJour) {
   return parJour
     ? 'L\'assistant a atteint sa limite du jour. Il revient demain ; en attendant, remplis l\'annonce toi-même.'
@@ -1557,7 +1570,7 @@ FEUILLES.nouvel = {
         '<textarea data-k="texte" rows="6" placeholder="Type, marque, taille, couleur, état, défauts… Tu peux dicter avec le micro du clavier.">' + esc(e.texte) + '</textarea>';
       if (!S().apiKey) h += '<div class="note">Pas de clé Groq : remplis l’annonce toi-même, ou ajoute la clé dans les réglages.</div>';
       h += erreurHtml(e.erreur);
-      h += e.enCours ? '<div class="note">L’assistant rédige l’annonce…</div>'
+      h += e.enCours ? noteAssistant(e, 'L’assistant rédige l’annonce…')
         : '<button class="btn grand" data-act="nouvelIA"' + (S().apiKey ? '' : ' disabled') + '>✨ Rédiger avec l’assistant</button>' +
           '<button class="btn sec large" data-act="nouvelManuel">Remplir moi-même</button>';
     }
@@ -1571,7 +1584,7 @@ FEUILLES.nouvel = {
       if (e.ia && e.ia.corrections && e.ia.corrections.length)
         h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
       h += champsAnnonce(e);
-      if (S().apiKey) h += (e.enCours ? '<div class="note">L’assistant réécrit l’annonce…</div>'
+      if (S().apiKey) h += (e.enCours ? noteAssistant(e, 'L’assistant réécrit l’annonce…')
         : '<button class="btn sec large" data-act="nouvelRegenerer">✨ Régénérer avec mes modifications</button>' +
           '<div class="petit doux">L’assistant garde tes champs tels quels et les précisions de ton texte, puis réécrit le titre et l’annonce.</div>');
     }
@@ -2222,6 +2235,7 @@ const ACTIONS = {
   nouvelManuel: () => { const e = haut().etat; e.erreur = ''; if (!e.description && e.texte) e.description = e.texte; e.etape = 4; redessiner(); },
   nouvelIA: () => rediger(false),
   nouvelRegenerer: () => rediger(true),
+  iaAnnuler: () => { haut().etat.annuler = true; },
   nouvelEncore: () => { fermer(1); ouvrir('nouvel'); },
 
   copierAnnonce: el => { const a = articleDe(el.dataset.id); copier(texteAnnonce(a), 'Annonce'); },
@@ -2467,14 +2481,64 @@ const ACTIONS = {
 
 /* Redaction par l'assistant (etape 3), ou regeneration a l'etape 4 avec les champs que
    Neela a remplis ou corriges : ils sont envoyes comme faits, puis imposes a la reponse. */
+/* Secondes a attendre avant qu'un envoi passe : verrou pose par un refus de Groq, sinon
+   budget local de la minute (memes regles que groqAppel, qui revérifie a l'envoi). */
+function delaiAvantEnvoi(body) {
+  const reste = verrouRestant(body.model);
+  if (reste) return { secondes: reste, parJour: !!S().verrous[body.model].parJour };
+  return { secondes: attenteMinute(body.model, estimerJetons(body)), parJour: false };
+}
+/* Decompte visible dans la feuille s. Renvoie false si Neela annule ou ferme la feuille.
+   Le texte est mis a jour sur place (#decompte-ia) : pas de redessin complet chaque
+   seconde, pour ne pas lui faire perdre ce qu'elle est en train de taper. */
+async function decompter(s, secondes) {
+  const e = s.etat, fin = Date.now() + secondes * 1000;
+  e.attente = secondes; e.annuler = false; redessiner();
+  while (Date.now() < fin) {
+    if (haut() !== s || e.annuler) { e.attente = 0; return false; }
+    e.attente = Math.ceil((fin - Date.now()) / 1000);
+    const el = document.getElementById('decompte-ia');
+    if (el) el.textContent = texteDecompte(e.attente);
+    await new Promise(r => setTimeout(r, 250));
+  }
+  e.attente = 0;
+  return haut() === s && !e.annuler;
+}
+/* Etat d'attente de l'assistant, a l'etape 3 ou 4. */
+function noteAssistant(e, texte) {
+  if (e.attente > 0) return '<div class="note" id="decompte-ia">' + esc(texteDecompte(e.attente)) + '</div>' +
+    '<button class="btn sec large" data-act="iaAnnuler">Annuler</button>';
+  return '<div class="note">' + texte + '</div>';
+}
+
 async function rediger(regen) {
   const s = haut(), e = s.etat;
   if (!String(e.texte || '').trim() && !(regen && String(e.description || '').trim())) { e.erreur = 'Décris d’abord l’article en quelques mots.'; return redessiner(); }
-  const faits = regen ? faitsVerifies(e) : {};
   e.enCours = true; e.erreur = ''; redessiner();
+  /* La demande est construite au moment de l'envoi : ce que Neela corrige pendant le
+     decompte est pris en compte. Deux attentes au plus, jamais de boucle. */
+  const demande = () => {
+    const faits = regen ? faitsVerifies(e) : {};
+    return { faits: faits, body: construireDemande({ nature: e.nature, nbPieces: parseInt(e.nbPieces, 10) || 2, texte: e.texte,
+      faits: faits, texteActuel: regen ? e.description : '' }) };
+  };
   try {
-    const brut = await groqJson(construireDemande({ nature: e.nature, nbPieces: parseInt(e.nbPieces, 10) || 2, texte: e.texte,
-      faits: faits, texteActuel: regen ? e.description : '' }), 'annonce');
+    let brut = null, d = null;
+    for (let tour = 0; brut === null; tour++) {
+      d = demande();
+      const w = delaiAvantEnvoi(d.body);
+      if (w.secondes && attenteAutomatique(w.secondes, w.parJour) && tour < 2) {
+        if (!(await decompter(s, w.secondes))) { e.enCours = false; if (haut() === s) { toast('Envoi annulé'); redessiner(); } return; }
+        continue;
+      }
+      try { brut = await groqJson(d.body, 'annonce'); }
+      catch (err) {
+        const v = S().verrous[d.body.model];
+        if (err.type === 'quota' && tour < 2 && attenteAutomatique(err.secondes, v && v.parJour)) continue;
+        throw err;
+      }
+    }
+    const faits = d.faits;
     let p = imposerFaits(validerPropositionIA(brut, S().listes), faits);
     p.marque = rapprocherMarque(p.marque, marquesConnues());
     if (e.origine === 'achat') p.prix = appliquerPlancher(p.prix, lireEuros(e.prixAchat) || 0);
