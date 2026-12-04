@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j6+MFRz3zNsOJbHXejbwRdrdM9Icv4lfPIM9opSPku0='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nev53WufFrejUncMiM6uqoLOf8nIepSi4D9Vsopkjck='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.2</title>
+<title>Chez Nini v4.4</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,16 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.2.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.4.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.4 — Auvent fixe en haut de l'ecran : il ne descend plus avec le rebond de la page quand on tire
+        vers le bas sur iPad (il etait en sticky, la barre laterale en fixed) ; rebond de la page coupe.
+    v4.3 — Stock refait selon la DA (section 8.2) : liste des contenants et detail du contenant choisi
+        cote a cote des 820 px de place (5/12 et 7/12), sinon la liste puis le detail en plein ecran
+        avec un bouton retour ; filtres en segments Tous, En stock, Vendus ; detail = grand numero sur
+        la couleur du contenant puis tableau des articles (Ref., Article, Taille, Prix, En ligne),
+        triable, case « En ligne » en peche au-dela du seuil des invendus.
     v4.2 — Accueil refait selon la DA (section 8.1) : deux colonnes 7/12 et 5/12 des 820 px de place,
         recherche dont les resultats remplacent le reste de la colonne, lignes de 64 px avec pastille
         du contenant, derniers ajouts et dernieres ventes, grand livre « ventes du mois / encaisses »,
@@ -442,6 +449,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 * { box-sizing: border-box; }
 body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 20px)); }
+/* Auvent fixe (v4.4) : en sticky, il suivait le rebond de la page sur iPad. Sa hauteur est
+   reservee par le padding du body ; les festons debordent dessous, comme avant. */
+html, body { overscroll-behavior-y: none; }
+.cn-auvent { position: fixed; left: 0; right: 0; top: 0; }
+body { padding-top: calc(var(--cn-auvent) + env(safe-area-inset-top, 0px)); }
 body.modal { overflow: hidden; }
 .hidden { display: none !important; }
 input, select, textarea { width: 100%; color: var(--cn-encre); }
@@ -479,8 +491,6 @@ main { padding: 0 var(--cn-marge); max-width: calc(1040px + 2 * var(--cn-marge))
     top: calc(var(--cn-auvent) + env(safe-area-inset-top, 0px)); padding-top: calc(32px + var(--cn-festons)); }
   .cn-laterale .lat-bas { margin-top: auto; }
   body { padding-left: var(--cn-barre-laterale); padding-bottom: 32px; }
-  .cn-auvent { margin-left: calc(-1 * var(--cn-barre-laterale)); }
-  body.avec-panneau .cn-auvent { margin-right: calc(-1 * var(--panneau)); }
   #bandeau { margin-top: calc(24px + var(--cn-festons)); }
 }
 
@@ -548,6 +558,46 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 .bandeau b { font-weight: 700; margin-right: 6px; }
 .bandeau[data-act] { cursor: pointer; }
 .bandeau + :not(.bandeau) { margin-top: 18px; }
+
+/* Stock (DA 8.2) */
+.st-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.st-tete .cn-titre-page { margin: 6px 0 0; }
+.st-tete .cn-btn-secondaire { padding: 0 16px; }
+.st-filtres { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 6px; }
+.st-liste { list-style: none; margin: 12px 0 0; padding: 0; border-top: var(--cn-filet); }
+.st-liste li { box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 0 8px 0 0; border-bottom: var(--cn-filet); cursor: pointer; }
+.st-lib { font-size: 16px; font-weight: 600; line-height: 1.3; }
+.st-liste .grow { min-width: 0; }
+.st-n { font-family: var(--cn-titre); font-weight: 900; font-size: 15px; }
+.st-actions { margin: 8px 0 0; display: flex; gap: 16px; flex-wrap: wrap; }
+.st-archives { margin-top: 18px; }
+.st-archives summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.st-detail .cn-contenant-hero { margin: 0 0 6px; }
+.st-table { width: 100%; border-collapse: collapse; margin-top: 12px; table-layout: fixed; }
+.st-table th { text-align: left; border-bottom: var(--cn-filet); padding: 0; }
+.st-table th button { min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--cn-encre); cursor: pointer; text-align: inherit; }
+.st-table td { height: 52px; padding: 4px 8px 4px 0; border-bottom: var(--cn-filet); font-size: 15px; vertical-align: middle; }
+.st-table tbody tr { cursor: pointer; }
+.st-table tr.sel td { background: var(--cn-lavande); }
+.st-table .st-ref { width: 64px; font-weight: 700; letter-spacing: 0.12em; font-size: 14px; white-space: nowrap; }
+.st-table .st-taille { width: 92px; }
+.st-table .st-prix { width: 84px; text-align: right; white-space: nowrap; }
+.st-table .st-enligne, .st-table .st-el { width: 84px; text-align: right; padding-right: 8px; white-space: nowrap; }
+.st-table th.st-prix button, .st-table th.st-enligne button { width: 100%; text-align: right; }
+.st-table th.st-prix { padding-right: 8px; }
+.st-table td.st-el.vieux { background: var(--cn-peche); padding-left: 8px; }
+.st-taille-mini { display: none; }
+/* Une seule colonne : la liste, ou le detail choisi avec son bouton retour. */
+.stock:not(.avec-sel) > .st-detail { display: none; }
+.stock.avec-sel > .st-maitre { display: none; }
+.st-retour { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 8px; padding: 0; }
+@container (max-width: 559px) {
+  .st-table .st-taille { display: none; }
+  .st-taille-mini { display: block; }
+  .st-table .st-ref { width: 54px; }
+  .st-table .st-prix { width: 74px; }
+  .st-table .st-enligne, .st-table .st-el { width: 82px; }
+}
 
 /* Accueil (DA 8.1) */
 .acc-action { margin-top: 24px; }
@@ -684,6 +734,10 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 @container (min-width: 820px) {
   .accueil { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 24px; align-items: start; }
   .acc-b > :first-child { margin-top: 0; }
+  .stock { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 24px; align-items: start; }
+  .stock > .st-maitre, .stock.avec-sel > .st-maitre, .stock > .st-detail, .stock:not(.avec-sel) > .st-detail { display: block; }
+  .st-retour { display: none; }
+  .st-liste li.on { background: var(--cn-lavande); padding-left: 8px; }
   .colonnes { columns: 2; column-gap: 24px; }
   .colonnes > * { break-inside: avoid; -webkit-column-break-inside: avoid; display: inline-block; width: 100%; margin: 0 0 18px; }
   .vue > .chiffres { grid-template-columns: repeat(3, 1fr); }
@@ -735,7 +789,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.2';
+const VERSION = '4.4';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -2157,7 +2211,8 @@ function numeroAffiche(numero) { const n = String(numero == null ? '' : numero).
    saisie (section 6), si bien qu'un redessin ne perd jamais ce qui a ete tape. */
 let ONGLET = 'accueil';
 const RECH = { q: '', mode: 'num' };
-const INV = { taille: '', origine: '', statut: 'en_stock', ouverts: {} };
+const INV = { taille: '', origine: '', statut: 'en_stock', sel: '', tri: 'enligne', sens: -1 };  // sel : id du contenant, RANGER, ou '' (le premier)
+const RANGER = '__ranger';
 const VTS = { vue: 'stats', periode: 'mois', axe: 'categorie' };
 const NOMS_ORIGINE = { don: 'Don', achat: 'Achat', depot: 'Dépôt-vente' };
 
@@ -2255,7 +2310,7 @@ function rendreAccueil() {
   const relancer = invendusAnciens(DB, S().seuilInvendusJours, auj).filter(a => aRelancer(a, auj)).length;
   if (relancer) faire.push('<a href="#" data-act="invendus">' + relancer + ' invendu' + (relancer > 1 ? 's' : '') + ' à relancer · plus de ' + S().seuilInvendusJours + ' jours</a>');
   if (dus.length) faire.push('<a href="#" data-act="onglet" data-x="depot">' + esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à reverser à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</a>');
-  if (aRanger) faire.push('<a href="#" data-act="onglet" data-x="inventaire">' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</a>');
+  if (aRanger) faire.push('<a href="#" data-act="onglet" data-x="inventaire" data-sel="' + RANGER + '">' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</a>');
   if (!DB.contenants.length) faire.push('<a href="#" data-act="onglet" data-x="inventaire">Crée tes contenants, avec le numéro de leur étiquette</a>');
   if (faire.length) h += '<section class="acc-faire"><div class="cn-surtitre acc-st">À faire</div><nav class="cn-afaire">' + faire.join('') + '</nav></section>';
   h += enLigne;
@@ -2292,36 +2347,88 @@ function afficherResultats(valider) {
   box.innerHTML = '<ul class="acc-liste">' + r.resultats.map(a => ligneAccueil(a, false)).join('') + '</ul>';
 }
 
-/* ---- Inventaire */
+/* ---- Stock (DA 8.2) : maitre (contenants) et detail (articles du contenant choisi).
+   Les deux sont toujours dessines ; la place disponible (container query sur main)
+   decide : cote a cote, ou l'un puis l'autre. Sans choix, le detail montre le premier
+   contenant, mais n'est visible que cote a cote. */
+const COLONNES_STOCK = [['ref', 'Réf.'], ['titre', 'Article'], ['taille', 'Taille'], ['prix', 'Prix'], ['enligne', 'En ligne']];
+function prixLigne(a) { return a.statut === 'vendu' ? a.prixVente : a.prixAffiche; }
+function trierStock(l) {
+  const tailles = S().listes.tailles, rang = x => { const i = tailles.indexOf(x); return i < 0 ? 999 : i; };
+  const cle = {
+    ref: (a, b) => String(a.ref).localeCompare(String(b.ref), 'fr', { numeric: true }),
+    titre: (a, b) => (a.titre || '').localeCompare(b.titre || '', 'fr'),
+    taille: (a, b) => rang(a.taille) - rang(b.taille),
+    prix: (a, b) => (prixLigne(a) || 0) - (prixLigne(b) || 0),
+    /* « En ligne » : nombre de jours ; un article vendu ou retire passe apres ceux en stock. */
+    enligne: (a, b) => (a.statut === 'en_stock' ? joursDepuis(a.enLigneDepuis) : -1) - (b.statut === 'en_stock' ? joursDepuis(b.enLigneDepuis) : -1)
+  }[INV.tri];
+  return l.slice().sort((a, b) => INV.sens * cle(a, b) || a.creeLe - b.creeLe);
+}
+function caseEnLigne(a) {
+  if (a.statut === 'vendu') return '<td class="st-el">Vendu</td>';
+  if (a.statut === 'retire') return '<td class="st-el">Retiré</td>';
+  const j = joursDepuis(a.enLigneDepuis);
+  return '<td class="st-el' + (j > S().seuilInvendusJours ? ' vieux' : '') + '">' + j + ' j</td>';
+}
+function detailStock(id, l) {
+  const c = id === RANGER ? null : contenantDe(id);
+  let h = '<button class="cn-btn-lien st-retour" data-act="stockRetour">' + ico('retour', 'chevron') + 'Tous les contenants</button>';
+  h += '<div class="cn-contenant-hero" style="background:var(--cn-' + (c ? couleurC(c) : 'creme') + ')"><div class="cn-surtitre">' + (c ? 'Contenant' : 'À ranger') +
+    '</div><div class="hero-bas"><span class="cn-numero-geant">' + esc(c ? numeroAffiche(c.numero) : '?') + '</span><span class="hero-det">' +
+    (c ? '<b>' + esc(c.type) + '</b><br>' + esc(c.libelle || c.tailles.join(', ')) + '<br>' : '<b>Sans contenant</b><br>') +
+    l.length + ' article' + (l.length > 1 ? 's' : '') + '</span></div></div>';
+  if (c) h += '<div class="st-actions"><button class="cn-btn-lien" data-act="contenantModifier" data-id="' + esc(c.id) + '">Modifier le contenant</button></div>';
+  if (!l.length) return h + '<div class="acc-vide"><div class="cn-titre-bloc">Rien ici</div><div class="cn-petit">' +
+    (c ? 'Aucun article de ce contenant ne correspond aux filtres.' : 'Aucun article à ranger.') + '</div></div>';
+  h += '<table class="st-table"><thead><tr>' + COLONNES_STOCK.map(x => {
+    const actif = INV.tri === x[0];
+    return '<th class="st-' + x[0] + '"' + (actif ? ' aria-sort="' + (INV.sens > 0 ? 'ascending' : 'descending') + '"' : '') + '><button class="cn-etiquette" data-act="stockTri" data-x="' + x[0] + '">' +
+      x[1] + (actif ? (INV.sens > 0 ? ' ↑' : ' ↓') : '') + '</button></th>';
+  }).join('') + '</tr></thead><tbody>';
+  h += trierStock(l).map(a => '<tr data-act="fiche" data-id="' + esc(a.id) + '"' + (a.id === idPanneau() ? ' class="sel"' : '') + '>' +
+    '<td class="st-ref">' + esc(a.ref) + '</td>' +
+    '<td class="st-titre"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' + (a.nature === 'lot' ? '<div class="cn-mini">lot de ' + a.nbPieces + '</div>' : '') +
+    '<div class="cn-mini st-taille-mini">' + esc(a.taille || '') + '</div></td>' +
+    '<td class="st-taille">' + esc(a.taille || '') + '</td>' +
+    '<td class="st-prix">' + (prixLigne(a) ? esc(euros(prixLigne(a))) : '') + '</td>' + caseEnLigne(a) + '</tr>').join('');
+  return h + '</tbody></table>';
+}
 function rendreInventaire() {
   const box = $('#v-inventaire');
   const garde = a => (INV.statut === 'tous' || a.statut === INV.statut) && (!INV.taille || a.taille === INV.taille) && (!INV.origine || a.origine === INV.origine);
   const parC = {};
-  DB.articles.filter(garde).forEach(a => { const k = contenantDe(a.contenantId) ? a.contenantId : ''; (parC[k] = parC[k] || []).push(a); });
-  const tri = l => l.slice().sort((a, b) => (a.enLigneDepuis || '').localeCompare(b.enLigneDepuis || '') || a.creeLe - b.creeLe);
-  let h = '<h1 class="cn-titre-page">Stock</h1><div class="boutons"><button class="btn" data-act="contenantNouveau">+ Contenant</button><button class="btn sec" data-act="saisieRapide">Saisie rapide</button></div>';
-  h += '<div class="boutons" style="grid-template-columns:1fr 1fr 1fr">' +
-    '<select data-f="taille">' + optionsHtml(S().listes.tailles, INV.taille, 'Toutes tailles') + '</select>' +
-    '<select data-f="origine">' + optionsHtml([{ v: 'don', l: 'Dons' }, { v: 'achat', l: 'Achats' }, { v: 'depot', l: 'Dépôts' }], INV.origine, 'Toutes origines') + '</select>' +
-    '<select data-f="statut">' + optionsHtml([{ v: 'en_stock', l: 'En stock' }, { v: 'vendu', l: 'Vendus' }, { v: 'retire', l: 'Retirés' }, { v: 'tous', l: 'Tous' }], INV.statut) + '</select></div>';
-  h += '<div class="colonnes">';
-  if (parC['']) h += '<div class="carte"><div class="contenant-hd"><div class="num inconnu">?</div><div class="grow"><b>À ranger</b><div class="petit doux">Articles sans contenant</div></div><b>' + parC[''].length + '</b></div>' +
-    '<ul class="liste">' + tri(parC['']).map(a => ligneArticle(a, true)).join('') + '</ul></div>';
+  DB.articles.filter(garde).forEach(a => { const k = contenantDe(a.contenantId) ? a.contenantId : RANGER; (parC[k] = parC[k] || []).push(a); });
   const actifs = contenantsActifs();
-  if (!actifs.length) h += '<div class="note">Aucun contenant. Crée-les avec le numéro écrit sur leur étiquette, et les tailles qu’ils accueillent.</div>';
+  /* Choix courant : il doit exister (sinon on revient au premier). */
+  const ids = (parC[RANGER] ? [RANGER] : []).concat(actifs.map(c => c.id));
+  const choisi = INV.sel && ids.indexOf(INV.sel) >= 0 ? INV.sel : '';
+  const montre = choisi || ids[0] || '';
+
+  let h = '<div class="st-tete"><h1 class="cn-titre-page">Stock</h1><button class="cn-btn-secondaire" data-act="contenantNouveau">+ Contenant</button></div>';
+  h += '<div class="stock' + (choisi ? ' avec-sel' : '') + '"><div class="st-maitre">';
+  h += '<div class="cn-segments" role="group" aria-label="Statut">' + [['tous', 'Tous'], ['en_stock', 'En stock'], ['vendu', 'Vendus']].map(x =>
+    '<button data-act="stockStatut" data-x="' + x[0] + '" aria-pressed="' + (INV.statut === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
+  h += '<div class="st-filtres">' +
+    '<select data-f="taille" aria-label="Taille">' + optionsHtml(S().listes.tailles, INV.taille, 'Toutes tailles') + '</select>' +
+    '<select data-f="origine" aria-label="Origine">' + optionsHtml([{ v: 'don', l: 'Dons' }, { v: 'achat', l: 'Achats' }, { v: 'depot', l: 'Dépôts' }], INV.origine, 'Toutes origines') + '</select></div>';
+  h += '<ul class="st-liste">';
+  const ligne = (id, pastille, titre, sous, n) => '<li data-act="stockChoisir" data-id="' + esc(id) + '"' + (id === montre ? ' class="on"' : '') + '>' + pastille +
+    '<div class="grow"><div class="st-lib trunc">' + esc(titre) + '</div><div class="cn-mini trunc">' + esc(sous) + '</div></div>' +
+    '<span class="st-n">' + n + '</span>' + ico('droite', 'chevron') + '</li>';
+  if (parC[RANGER]) h += ligne(RANGER, '<div class="num" style="background:var(--cn-creme)">?</div>', 'À ranger', 'Articles sans contenant', parC[RANGER].length);
   actifs.forEach(c => {
-    const l = parC[c.id] || [], ouvert = !!INV.ouverts[c.id];
-    h += '<div class="carte"><div class="contenant-hd" data-act="deplier" data-id="' + esc(c.id) + '">' + pastilleC(c) +
-      '<div class="grow"><b>' + esc(c.libelle || 'Contenant ' + numeroAffiche(c.numero)) + '</b><div class="petit doux trunc">' + esc([c.type, c.tailles.join(', ')].filter(Boolean).join(' · ')) + '</div></div>' +
-      '<b>' + l.length + '</b>' + ico(ouvert ? 'bas' : 'droite', 'chevron') + '</div>';
-    if (ouvert) h += '<div style="text-align:right"><button class="lien" data-act="contenantModifier" data-id="' + esc(c.id) + '">Modifier le contenant</button></div>' +
-      (l.length ? '<ul class="liste">' + tri(l).map(a => ligneArticle(a, true)).join('') + '</ul>' : '<div class="petit doux">Aucun article.</div>');
-    h += '</div>';
+    const n = (parC[c.id] || []).length;
+    h += ligne(c.id, pastilleC(c), c.libelle || c.tailles.join(', ') || 'Contenant ' + numeroAffiche(c.numero), [c.type, n + ' article' + (n > 1 ? 's' : '')].filter(Boolean).join(' · '), n);
   });
-  h += '</div>';
+  h += '</ul>';
+  if (!actifs.length) h += '<div class="acc-vide"><div class="cn-titre-bloc">Aucun contenant</div><div class="cn-petit">Crée-les avec le numéro écrit sur leur étiquette, et les tailles qu’ils accueillent.</div></div>';
+  h += '<div class="st-actions"><button class="cn-btn-lien" data-act="saisieRapide">Saisie rapide</button></div>';
   const arch = DB.contenants.filter(c => c.archive).sort(comparerNumeros);
-  if (arch.length) h += '<details class="carte"><summary>Contenants archivés (' + arch.length + ')</summary><ul class="liste">' +
-    arch.map(c => '<li data-act="contenantModifier" data-id="' + esc(c.id) + '">' + pastilleC(c) + '<div class="grow">' + esc(c.libelle) + '</div></li>').join('') + '</ul></details>';
+  if (arch.length) h += '<details class="st-archives"><summary class="cn-surtitre">Contenants archivés (' + arch.length + ')</summary><ul class="st-liste">' +
+    arch.map(c => '<li data-act="contenantModifier" data-id="' + esc(c.id) + '">' + pastilleC(c) + '<div class="grow"><div class="st-lib trunc">' + esc(c.libelle || 'Contenant ' + numeroAffiche(c.numero)) + '</div></div>' + ico('droite', 'chevron') + '</li>').join('') + '</ul></details>';
+  h += '</div><div class="st-detail">' + (montre ? detailStock(montre, parC[montre] || []) : '') + '</div></div>';
+  if (!DB.articles.length && actifs.length) h += '<div class="acc-vide"><div class="cn-titre-bloc">Aucun article pour l’instant</div><div class="cn-petit">Ajoute ton premier article, il apparaîtra ici.</div></div>';
   box.innerHTML = h;
 }
 
@@ -2440,7 +2547,7 @@ function idPanneau() { const s = PILE[0]; return s && s.lateral && s.type === 'f
 /* Surligne, dans la vue, la ligne dont le panneau est ouvert (colis, deposant, article). */
 function marquerPanneau() {
   const s = PILE[0];
-  $$('.vue li[data-act]').forEach(li => li.classList.toggle('sel', !!(s && s.lateral && li.dataset.act === s.type && li.dataset.id === s.etat.id)));
+  $$('.vue li[data-act], .vue tr[data-act]').forEach(li => li.classList.toggle('sel', !!(s && s.lateral && li.dataset.act === s.type && li.dataset.id === s.etat.id)));
 }
 function majModal() {
   document.body.classList.toggle('modal', PILE.some(s => !s.lateral));
@@ -3379,7 +3486,7 @@ function viderDemo() {
 /* ---- Actions (data-act) ---- */
 const ACTIONS = {
   fermer: () => fermer(1),
-  onglet: el => { ONGLET = el.dataset.x; fermerTout(); window.scrollTo(0, 0); },
+  onglet: el => { ONGLET = el.dataset.x; if (ONGLET === 'inventaire') INV.sel = el.dataset.sel || ''; fermerTout(); window.scrollTo(0, 0); },
   reglages: () => ouvrir('reglages'),
   poser: el => { poserChemin(haut().etat, el.dataset.k, el.dataset.v); haut().etat.erreur = ''; redessiner(); },
 
@@ -3397,7 +3504,10 @@ const ACTIONS = {
   fiche: el => ouvrir('fiche', { id: el.dataset.id }),
 
   /* Inventaire */
-  deplier: el => { INV.ouverts[el.dataset.id] = !INV.ouverts[el.dataset.id]; rendreInventaire(); },
+  stockChoisir: el => { INV.sel = el.dataset.id; rendreInventaire(); marquerPanneau(); const m = $('.st-maitre'); if (m && getComputedStyle(m).display === 'none') window.scrollTo(0, 0); },
+  stockRetour: () => { INV.sel = ''; rendreInventaire(); marquerPanneau(); window.scrollTo(0, 0); },
+  stockStatut: el => { INV.statut = el.dataset.x; rendreInventaire(); marquerPanneau(); },
+  stockTri: el => { const x = el.dataset.x; if (INV.tri === x) INV.sens = -INV.sens; else { INV.tri = x; INV.sens = x === 'enligne' || x === 'prix' ? -1 : 1; } rendreInventaire(); marquerPanneau(); },
   contenantNouveau: () => ouvrir('contenant', { id: '' }),
   contenantModifier: el => ouvrir('contenant', { id: el.dataset.id }),
   saisieRapide: () => {
