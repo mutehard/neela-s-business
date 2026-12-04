@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ig7bacPcMLr7qdmInSqluTJyxzAl3SDudMnLmwHHIDM='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EaTMDkaB5Kf8VBJlm9aMm6VLZintkuL8XkBtko9FrwU='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.12</title>
+<title>Chez Nini v4.14</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,15 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.12.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.14.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.14 — Plus rien ne defile sous la barre d'etat de l'iPad (Ventes surtout) : la page elle-meme
+        ne defile plus, c'est le corps sous l'auvent qui defile, coupe net au bord de l'ecran ;
+        les retours en haut de page (onglets, stock, depot) suivent ce corps.
+    v4.13 — Premier lancement refait selon la DA (8.8) : plein ecran sous l'auvent, sans barre ni
+        onglets ; accueil avec le logo dans le tiers haut, les trois etapes numerotees 01 a 03 et
+        « Commencer » ; puis une etape par ecran (cle, contenants, deposants) avec son grand numero.
     v4.12 — Reglages refaits selon la DA (8.7) : page sous l'auvent, une colonne de 680 px, logo centre
         en haut, sections a surtitre et filet (assistant IA, contenants et deposants, listes,
         invendus, sauvegarde, donnees de demonstration, a propos) ; raccourcis + contenant,
@@ -485,6 +491,29 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 * { box-sizing: border-box; }
 body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 20px)); }
+/* Premier lancement (DA 8.8, v4.13) : plein ecran, sans navigation */
+body.sans-nav .cn-onglets, body.sans-nav .cn-laterale { display: none !important; }
+.sheet.page.plein { left: 0; }
+.sheet.page.plein .sh-bd { padding: 0; }
+.bv { max-width: 560px; margin: 0 auto; min-height: 100%; padding: calc(20px + var(--cn-festons)) var(--cn-marge) calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.bv-accueil { gap: 0; }
+.bv-logo { min-height: 30vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.bv-logo .cn-logo { font-size: 56px; }
+.bv-etapes { list-style: none; margin: 0; padding: 0; border-top: var(--cn-filet); }
+.bv-etapes li { display: flex; align-items: flex-start; gap: 16px; padding: 16px 0; border-bottom: var(--cn-filet); }
+.bv-etapes .nv-n { min-width: 64px; }
+.bv-et { font-size: 17px; font-weight: 600; margin: 4px 0 2px; }
+.bv-bas { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.bv-bas .cn-btn-lien { align-self: center; }
+.bv-nav { flex-direction: row; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bv-tete { display: flex; align-items: baseline; gap: 12px; border-bottom: var(--cn-filet); padding-bottom: 12px; }
+.bv-titre { flex: 1; margin: 0; }
+.bv-n { white-space: nowrap; }
+.bv-aide { color: var(--cn-encre-2); }
+.bv-nb { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: end; }
+.bv-cont { border-top: var(--cn-filet); padding-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+.bv-deux { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; }
+.bv-dep { grid-template-columns: minmax(0, 1fr) 90px; }
 /* Reglages (DA 8.7, v4.12) */
 .rg { max-width: 680px; margin: 0 auto; padding: 0 var(--cn-marge) 24px; }
 .rg-haut { position: relative; text-align: center; padding-top: 40px; }
@@ -662,6 +691,11 @@ details.dep-bloc summary { cursor: pointer; min-height: 44px; display: flex; ali
 /* Auvent fixe (v4.4) : en sticky, il suivait le rebond de la page sur iPad. Sa hauteur est
    reservee par le padding du body ; les festons debordent dessous, comme avant. */
 html, body { overscroll-behavior-y: none; }
+/* Corps qui defile (v4.14) : quand le document lui-meme defilait, iPadOS montrait le contenu
+   sous la barre d'etat (au-dessus de l'auvent fixe). Le document ne bouge plus ; le corps,
+   de la hauteur de l'ecran, defile seul et son contenu est coupe au bord haut de l'ecran. */
+html { height: 100%; overflow: hidden; }
+body { height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .cn-auvent { position: fixed; left: 0; right: 0; top: -200px; padding-top: calc(200px + env(safe-area-inset-top, 0px)); }
 body { padding-top: calc(var(--cn-auvent) + env(safe-area-inset-top, 0px)); }
 body.modal { overflow: hidden; }
@@ -1054,7 +1088,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.12';
+const VERSION = '4.14';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -2512,9 +2546,10 @@ function rendreVues() {
    redessin et remise apres ; la hauteur disponible part du haut de la grille. */
 function lireDefil(box) { const m = {}; box.querySelectorAll('[data-defil]').forEach(e => { m[e.dataset.defil] = e.scrollTop; }); return m; }
 function remettreDefil(box, m) { box.querySelectorAll('[data-defil]').forEach(e => { if (m[e.dataset.defil]) e.scrollTop = m[e.dataset.defil]; }); }
+function enHaut() { document.body.scrollTop = 0; }
 function majHauteurColonnes() {
   const el = $('.vue:not(.hidden) .accueil, .vue:not(.hidden) .stock');
-  if (el) document.documentElement.style.setProperty('--haut-colonnes', Math.round(el.getBoundingClientRect().top + window.scrollY) + 'px');
+  if (el) document.documentElement.style.setProperty('--haut-colonnes', Math.round(el.getBoundingClientRect().top + document.body.scrollTop) + 'px');
 }
 window.addEventListener('resize', majHauteurColonnes);
 
@@ -2910,7 +2945,9 @@ function haut() { return PILE[PILE.length - 1] || null; }
 const LATERALES = ['venteDetail'];
 /* Pages (v4.6) : ouvertes depuis une vue (pas depuis une feuille), elles couvrent la zone de
    contenu sous l'auvent, sans voile ; la barre laterale et les onglets restent utilisables. */
-const PAGES = ['fiche', 'nouvel', 'reglages'];
+const PAGES = ['fiche', 'nouvel', 'reglages', 'bienvenue'];
+/* Pages plein ecran (v4.13) : ni barre laterale ni onglets tant qu'elles sont ouvertes. */
+const PLEIN_ECRAN = ['bienvenue'];
 const MQ_PAYSAGE = window.matchMedia('(min-width: 1024px)');
 let CLIC_DANS_FEUILLE = false;
 function idPanneau() { const s = PILE[0]; return s && s.lateral && s.type === 'fiche' ? s.etat.id : ''; }
@@ -2922,6 +2959,7 @@ function marquerPanneau() {
 function majModal() {
   document.body.classList.toggle('modal', PILE.some(s => !s.lateral));
   document.body.classList.toggle('avec-panneau', PILE.some(s => s.lateral));
+  document.body.classList.toggle('sans-nav', PILE.some(s => s.plein));
 }
 function ouvrir(type, etat) {
   const lateral = LATERALES.indexOf(type) >= 0 && MQ_PAYSAGE.matches && !CLIC_DANS_FEUILLE &&
@@ -2936,7 +2974,8 @@ function ouvrir(type, etat) {
   const s = { type: type, etat: etat || {}, lateral: lateral, page: page };
   if (FEUILLES[type].init) FEUILLES[type].init(s.etat);
   s.el = document.createElement('div');
-  s.el.className = 'sheet' + (lateral ? ' lateral' : '') + (page ? ' page' : '');
+  s.plein = page && PLEIN_ECRAN.indexOf(type) >= 0;
+  s.el.className = 'sheet' + (lateral ? ' lateral' : '') + (page ? ' page' : '') + (s.plein ? ' plein' : '');
   PILE.push(s);
   $('#sheets').appendChild(s.el);
   majModal();
@@ -3796,27 +3835,39 @@ FEUILLES.reglages = {
   }
 };
 
-/* ---- Premier lancement (spec 9.4, etapes 2 a 5 ; l'etape 1 est l'ecran #gate) */
+/* ---- Premier lancement (spec 9.4 ; DA 8.8, v4.13). L'installation est l'ecran #gate.
+   Etape 0 : accueil (logo dans le tiers haut, les trois etapes, « Commencer ») ; etapes 1 a 3 :
+   cle, contenants, deposants, un ecran chacune. Plein ecran, sans navigation. */
+const ETAPES_BIENVENUE = [
+  ['La clé de l’assistant', 'Pour que l’assistant rédige les annonces. Facultatif : tout reste possible à la main.'],
+  ['Tes contenants', 'Les boîtes et sacs où tu ranges les articles, avec le numéro écrit dessus.'],
+  ['Tes déposants', 'Les personnes qui te confient des articles, et la part que tu leur reverses.']];
 FEUILLES.bienvenue = {
   titre: () => 'Bienvenue',
-  init: e => Object.assign(e, { etape: 1, apiKey: '', nb: '6', lignes: [], deps: [{ nom: '', taux: '' }], erreur: '' }),
+  init: e => Object.assign(e, { etape: 0, apiKey: '', nb: '6', lignes: [], deps: [{ nom: '', taux: '' }], erreur: '' }),
   corps: e => {
-    let h = '<div class="etapes">' + [1, 2, 3].map(i => '<span class="' + (i <= e.etape ? 'on' : '') + '"></span>').join('') + '</div>';
-    if (e.etape === 1) h += '<h2>La clé de l’assistant</h2><div class="petit doux">L’assistant rédige les annonces. Sans clé, tout reste possible à la main ; tu pourras l’ajouter plus tard dans les réglages.</div>' +
-      champ('Clé Groq', entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"')) +
-      '<div class="petit doux">Ne la communique jamais à personne.</div>';
-    if (e.etape === 2) {
-      h += '<h2>Tes contenants</h2>' + champ('Combien de contenants ?', '<div class="ligne">' + entree('nb', e.nb, 'inputmode="numeric"') + '<button class="btn sec" data-act="bvLignes">OK</button></div>');
-      h += e.lignes.map((l, i) => '<div class="carte"><div class="boutons" style="grid-template-columns:90px 1fr"><div>' + champ('Numéro', entree('lignes.' + i + '.numero', l.numero, 'inputmode="numeric"')) + '</div>' +
-        '<div>' + champ('Libellé', entree('lignes.' + i + '.libelle', l.libelle, 'placeholder="0 à 3 mois"')) + '</div></div>' +
-        '<div class="puces">' + S().listes.tailles.map(t => '<button class="puce' + (l.tailles.indexOf(t) >= 0 ? ' on' : '') + '" data-act="bvTaille" data-i="' + i + '" data-v="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div></div>').join('');
+    if (e.etape === 0) {
+      return '<div class="bv bv-accueil"><div class="bv-logo"><div class="cn-logo">' + esc(NOM_BOUTIQUE) + '</div><div class="cn-surtitre">Mise en route</div></div>' +
+        '<ol class="bv-etapes">' + ETAPES_BIENVENUE.map((x, k) => '<li><span class="nv-n">0' + (k + 1) + '</span><div><div class="bv-et">' + x[0] + '</div><div class="cn-petit">' + x[1] + '</div></div></li>').join('') + '</ol>' +
+        '<div class="bv-bas"><button class="cn-btn-principal" data-act="bvSuivant">Commencer</button><button class="cn-btn-lien" data-act="fermer">Plus tard</button></div></div>';
     }
-    if (e.etape === 3) h += '<h2>Tes déposants</h2><div class="petit doux">Les personnes qui te confient des articles, avec la part que tu leur reverses. Laisse vide s’il n’y en a pas.</div>' +
-      e.deps.map((d, i) => '<div class="boutons" style="grid-template-columns:1fr 90px"><div>' + champ('Nom', entree('deps.' + i + '.nom', d.nom, 'autocapitalize="words"')) + '</div>' +
-        '<div>' + champ('Part %', entree('deps.' + i + '.taux', d.taux, 'inputmode="numeric"')) + '</div></div>').join('') +
-      '<button class="btn sec large" data-act="bvDeposant">+ Un autre déposant</button>';
-    h += erreurHtml(e.erreur) + '<div class="boutons"><button class="btn sec" data-act="bvPasser">' + (e.etape === 3 ? 'Terminer sans' : 'Passer') + '</button>' +
-      '<button class="btn" data-act="bvSuivant">' + (e.etape === 3 ? 'Terminer' : 'Suivant') + '</button></div>';
+    const x = ETAPES_BIENVENUE[e.etape - 1];
+    let h = '<div class="bv"><div class="bv-tete"><span class="nv-n">0' + e.etape + '</span><h1 class="cn-titre-bloc bv-titre">' + x[0] + '</h1><span class="cn-surtitre bv-n">Étape ' + e.etape + ' / 3</span></div>';
+    if (e.etape === 1) h += '<div class="cn-petit bv-aide">L’assistant rédige les annonces. Sans clé, tout reste possible à la main ; tu pourras l’ajouter plus tard dans les réglages.</div>' +
+      '<label class="cn-champ"><span>Clé Groq</span>' + entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"') + '</label>' +
+      '<div class="cn-mini bv-aide">Ne la communique jamais à personne.</div>';
+    if (e.etape === 2) {
+      h += '<div class="bv-nb"><label class="cn-champ"><span>Combien de contenants ?</span>' + entree('nb', e.nb, 'inputmode="numeric"') + '</label><button class="cn-btn-secondaire" data-act="bvLignes">OK</button></div>';
+      h += e.lignes.map((l, k) => '<div class="bv-cont"><div class="bv-deux"><label class="cn-champ"><span>Numéro</span>' + entree('lignes.' + k + '.numero', l.numero, 'inputmode="numeric"') + '</label>' +
+        '<label class="cn-champ"><span>Libellé</span>' + entree('lignes.' + k + '.libelle', l.libelle, 'placeholder="0 à 3 mois"') + '</label></div>' +
+        '<div class="puces">' + S().listes.tailles.map(tl => '<button class="puce' + (l.tailles.indexOf(tl) >= 0 ? ' on' : '') + '" data-act="bvTaille" data-i="' + k + '" data-v="' + esc(tl) + '">' + esc(tl) + '</button>').join('') + '</div></div>').join('');
+    }
+    if (e.etape === 3) h += '<div class="cn-petit bv-aide">Laisse vide s’il n’y en a pas.</div>' +
+      e.deps.map((d, k) => '<div class="bv-deux bv-dep"><label class="cn-champ"><span>Nom</span>' + entree('deps.' + k + '.nom', d.nom, 'autocapitalize="words"') + '</label>' +
+        '<label class="cn-champ"><span>Part %</span>' + entree('deps.' + k + '.taux', d.taux, 'inputmode="numeric"') + '</label></div>').join('') +
+      '<button class="cn-btn-lien" data-act="bvDeposant">+ Un autre déposant</button>';
+    h += erreurHtml(e.erreur) + '<div class="bv-bas bv-nav"><button class="cn-btn-secondaire" data-act="bvPasser">' + (e.etape === 3 ? 'Terminer sans' : 'Passer') + '</button>' +
+      '<button class="cn-btn-principal" data-act="bvSuivant">' + (e.etape === 3 ? 'Terminer' : 'Suivant') + '</button></div></div>';
     return h;
   },
   ferme: () => { S().accueilFait = true; save(); }
@@ -3965,7 +4016,7 @@ function viderDemo() {
 /* ---- Actions (data-act) ---- */
 const ACTIONS = {
   fermer: () => fermer(1),
-  onglet: el => { ONGLET = el.dataset.x; if (ONGLET === 'inventaire') INV.sel = el.dataset.sel || ''; fermerTout(); window.scrollTo(0, 0); },
+  onglet: el => { ONGLET = el.dataset.x; if (ONGLET === 'inventaire') INV.sel = el.dataset.sel || ''; fermerTout(); enHaut(); },
   reglages: () => ouvrir('reglages'),
   poser: el => { poserChemin(haut().etat, el.dataset.k, el.dataset.v); haut().etat.erreur = ''; redessiner(); },
 
@@ -3983,8 +4034,8 @@ const ACTIONS = {
   fiche: el => ouvrir('fiche', { id: el.dataset.id }),
 
   /* Inventaire */
-  stockChoisir: el => { INV.sel = el.dataset.id; rendreInventaire(); marquerPanneau(); const dd = $('.st-detail'); if (dd) dd.scrollTop = 0; const m = $('.st-maitre'); if (m && getComputedStyle(m).display === 'none') window.scrollTo(0, 0); },
-  stockRetour: () => { INV.sel = ''; rendreInventaire(); marquerPanneau(); window.scrollTo(0, 0); },
+  stockChoisir: el => { INV.sel = el.dataset.id; rendreInventaire(); marquerPanneau(); const dd = $('.st-detail'); if (dd) dd.scrollTop = 0; const m = $('.st-maitre'); if (m && getComputedStyle(m).display === 'none') enHaut(); },
+  stockRetour: () => { INV.sel = ''; rendreInventaire(); marquerPanneau(); enHaut(); },
   stockStatut: el => { INV.statut = el.dataset.x; rendreInventaire(); marquerPanneau(); },
   stockTri: el => { const x = el.dataset.x; if (INV.tri === x) INV.sens = -INV.sens; else { INV.tri = x; INV.sens = x === 'enligne' || x === 'prix' ? -1 : 1; } rendreInventaire(); marquerPanneau(); },
   contenantNouveau: () => ouvrir('contenant', { id: '' }),
@@ -4180,8 +4231,8 @@ const ACTIONS = {
   /* Depot */
   deposantNouveau: () => ouvrir('deposant', { id: '' }),
   deposantDetail: el => ouvrir('deposantDetail', { id: el.dataset.id }),
-  depChoisir: el => { DEP.sel = el.dataset.id; rendreDepot(); const dd = $('#v-depot .st-detail'); if (dd) dd.scrollTop = 0; const m = $('#v-depot .st-maitre'); if (m && getComputedStyle(m).display === 'none') window.scrollTo(0, 0); },
-  depRetour: () => { DEP.sel = ''; rendreDepot(); window.scrollTo(0, 0); },
+  depChoisir: el => { DEP.sel = el.dataset.id; rendreDepot(); const dd = $('#v-depot .st-detail'); if (dd) dd.scrollTop = 0; const m = $('#v-depot .st-maitre'); if (m && getComputedStyle(m).display === 'none') enHaut(); },
+  depRetour: () => { DEP.sel = ''; rendreDepot(); enHaut(); },
   depCocher: el => { DEP.coches[el.dataset.id] = !DEP.coches[el.dataset.id]; rendreDepot(); },
   deposantModifier: el => ouvrir('deposant', { id: el.dataset.id }),
   deposantEnregistrer: () => {
@@ -4326,6 +4377,7 @@ const ACTIONS = {
     }
     e.etape++;
     if (e.etape === 2 && !e.lignes.length) ACTIONS.bvLignes(); else redessiner();
+    const bd = haut() && haut().el.querySelector('.sh-bd'); if (bd) bd.scrollTop = 0;
   }
 };
 
