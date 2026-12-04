@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6dWOwfYx+yChxWuglzOQ7bqt7Rrt7lElliwnOz2ij9o='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L/MrtmtIqhYgVnDvgp2q1u+4MO69pbcpNPIM/IrQToA='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.10</title>
+<title>Chez Nini v4.11</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,14 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.10.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.11.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.11 — Depot-vente refait selon la DA (8.6) : liste et detail cote a cote en paysage (colonnes a
+        defilement independant, comme le stock), une colonne avec retour en dessous ; pastille ciel a
+        l'initiale, du a droite ; detail : grand livre taux, en stock, du, ventes a regler avec cases
+        a cocher reprises par le reglement, partager le recapitulatif, historique. Plus de panneau
+        lateral pour les deposants.
     v4.10 — Ventes refaites selon la DA (8.5) : periode en segments, grand livre de 4 cases (ventes,
         encaisse, pour Neela, delai moyen), ventes par semaine (12 semaines, SVG a la main, semaine en
         cours en lavande), tableaux « ce qui se vend » et « ce qui dort » cote a cote, invendus de plus
@@ -476,6 +481,33 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 * { box-sizing: border-box; }
 body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 20px)); }
+/* Depot-vente (DA 8.6, v4.11) */
+.num.dep-pastille { background: var(--cn-ciel); }
+.dep-du { font-family: var(--cn-titre); font-weight: 900; font-size: 20px; letter-spacing: -0.02em; white-space: nowrap; }
+.dep-du.nul { color: var(--cn-encre-3); }
+.dep-vide { padding: 12px 0; color: var(--cn-encre-2); }
+.dep-titre { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; }
+.dep-titre .cn-titre-page { margin: 0; }
+.dep-livre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dep-gros { font-family: var(--cn-titre); font-weight: 900; font-size: 30px; line-height: 1; letter-spacing: -0.02em; margin-top: 8px; }
+.dep-livre .cn-montant { font-size: 30px; margin-top: 8px; }
+.dep-bloc { margin-top: 26px; }
+.dep-lignes, .dep-hist { list-style: none; margin: 0; padding: 0; border-top: var(--cn-filet); }
+.dep-lignes li { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; border-bottom: var(--cn-filet); }
+.dep-lignes .grow { flex: 1; min-width: 0; cursor: pointer; }
+.dep-coche { width: 22px; height: 22px; flex: none; padding: 0; border: 1px solid var(--cn-encre); border-radius: 0; background: transparent; cursor: pointer; position: relative; }
+.dep-coche::after { content: ""; position: absolute; inset: -11px; }  /* zone de toucher de 44 px */
+.dep-coche[aria-checked="true"] { background: var(--cn-encre) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFDF8' stroke-width='2'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.dep-part { font-family: var(--cn-titre); font-weight: 900; font-size: 18px; white-space: nowrap; }
+.dep-total { display: flex; align-items: baseline; justify-content: space-between; padding: 14px 0 12px; }
+.dep-large { width: 100%; margin-top: 10px; }
+.dep-large:disabled { opacity: 0.4; }
+.dep-hist li { display: flex; align-items: center; gap: 14px; min-height: 52px; border-bottom: var(--cn-filet); cursor: pointer; }
+.dep-date { flex: 1; min-width: 0; font-size: 15px; }
+.dep-n { width: 120px; text-align: right; }
+details.dep-bloc summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.st-tete .cn-btn-secondaire { white-space: nowrap; }
+@container (max-width: 559px) { #v-depot .st-tete { flex-wrap: wrap; row-gap: 8px; } #v-depot .st-tete .cn-titre-page { font-size: 32px; white-space: nowrap; } #v-depot .st-tete .cn-btn-secondaire { padding: 0 10px; } .dep-n { width: auto; } .dep-livre .cn-montant, .dep-gros { font-size: 24px; } }
 /* Ventes (DA 8.5, v4.10) */
 .vt-tete { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .vt-tete .cn-titre-page { margin: 0; }
@@ -991,7 +1023,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.10';
+const VERSION = '4.11';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -2763,21 +2795,76 @@ function libelleSolde(s) {
   if (s < 0) return '<b>' + esc(euros(-s)) + '</b><div class="petit doux">en ta faveur</div>';
   return '<span class="pastille ok">à jour</span>';
 }
+/* Depot-vente (DA 8.6, v4.11) : maitre-detail comme le stock (classes .stock, .st-maitre,
+   .st-detail : meme grille, memes colonnes a defilement independant, meme retour en une colonne).
+   DEP.sel : deposant choisi ('' = le premier en paysage, la liste en une colonne) ;
+   DEP.coches : ventes et regularisations cochees pour le reglement, propres a DEP.pour. */
+const DEP = { sel: '', pour: '', coches: {} };
+function initiale(nom) { const m = String(nom || '').trim().match(/[\p{L}\p{N}]/u); return m ? m[0].toUpperCase() : '?'; }
+function cochesDepot(d) {
+  const nr = elementsNonRegles(d.id, DB), ids = nr.articles.map(a => a.id).concat(nr.regularisations.map(x => x.id));
+  if (DEP.pour !== d.id) { DEP.pour = d.id; DEP.coches = {}; ids.forEach(k => { DEP.coches[k] = true; }); }
+  ids.forEach(k => { if (!(k in DEP.coches)) DEP.coches[k] = true; });  /* une vente arrivee entre-temps est cochee */
+  return nr;
+}
 function rendreDepot() {
   const box = $('#v-depot');
-  let h = '<h1 class="cn-titre-page">Dépôt-vente</h1><button class="btn large" data-act="deposantNouveau">+ Déposant</button>';
-  const l = deposantsActifs();
-  if (!l.length) h += '<div class="note">Aucun déposant. Ajoute ici les personnes qui te confient des articles, avec la part du prix de vente que tu leur reverses.</div>';
-  else h += '<div class="carte"><ul class="liste">' + l.map(d => {
-    const stock = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'en_stock').length;
-    const vendus = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'vendu').length;
-    return '<li data-act="deposantDetail" data-id="' + esc(d.id) + '"><div class="grow"><b>' + esc(d.nom) + '</b><div class="petit doux">' +
-      esc(d.taux + ' % · ' + stock + ' en stock · ' + vendus + ' vendu' + (vendus > 1 ? 's' : '')) + '</div></div><div style="text-align:right">' + libelleSolde(soldeDeposant(d.id, DB)) + '</div></li>';
-  }).join('') + '</ul></div>';
-  const arch = DB.deposants.filter(d => d.archive);
-  if (arch.length) h += '<details class="carte"><summary>Déposants archivés (' + arch.length + ')</summary><ul class="liste">' +
-    arch.map(d => '<li data-act="deposantDetail" data-id="' + esc(d.id) + '"><div class="grow">' + esc(d.nom) + '</div>' + libelleSolde(soldeDeposant(d.id, DB)) + '</li>').join('') + '</ul></details>';
+  const l = deposantsActifs(), arch = DB.deposants.filter(d => d.archive).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const ids = l.concat(arch).map(d => d.id);
+  const choisi = DEP.sel && ids.indexOf(DEP.sel) >= 0 ? DEP.sel : '';
+  const montre = choisi || (l[0] && l[0].id) || '';
+  let h = '<div class="st-tete"><h1 class="cn-titre-page">Dépôt-vente</h1><button class="cn-btn-secondaire" data-act="deposantNouveau">+ Déposant</button></div>';
+  if (!l.length && !arch.length) {
+    box.innerHTML = h + '<div class="acc-vide"><div class="cn-titre-bloc">Aucun déposant</div><div class="cn-petit">Ajoute ici les personnes qui te confient des articles, avec la part du prix de vente que tu leur reverses.</div></div>';
+    return;
+  }
+  const ligne = d => {
+    const s = soldeDeposant(d.id, DB), stock = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'en_stock').length;
+    return '<li data-act="depChoisir" data-id="' + esc(d.id) + '"' + (d.id === montre ? ' class="on"' : '') + '><div class="num dep-pastille">' + esc(initiale(d.nom)) + '</div>' +
+      '<div class="grow"><div class="st-lib trunc">' + esc(d.nom) + '</div><div class="cn-mini trunc">' + esc(d.taux + ' % · ' + stock + ' en stock') + '</div></div>' +
+      '<span class="dep-du' + (s ? '' : ' nul') + '">' + (s < 0 ? '−' : '') + esc(euros(Math.abs(s))) + '</span>' + ico('droite', 'chevron') + '</li>';
+  };
+  h += '<div class="stock dep' + (choisi ? ' avec-sel' : '') + '"><div class="st-maitre" data-defil="m">';
+  h += l.length ? '<ul class="st-liste">' + l.map(ligne).join('') + '</ul>' : '<div class="cn-petit dep-vide">Tous les déposants sont archivés.</div>';
+  if (arch.length) h += '<details class="st-archives"' + (arch.some(d => d.id === montre) ? ' open' : '') + '><summary class="cn-surtitre">Déposants archivés (' + arch.length + ')</summary><ul class="st-liste">' + arch.map(ligne).join('') + '</ul></details>';
+  h += '</div><div class="st-detail" data-defil="d">' + (montre ? detailDepot(deposantDe(montre)) : '') + '</div></div>';
+  const defil = lireDefil(box);
   box.innerHTML = h;
+  remettreDefil(box, defil);
+}
+function detailDepot(d) {
+  if (!d) return '';
+  const id = esc(d.id), nr = cochesDepot(d), s = soldeDeposant(d.id, DB);
+  const stock = DB.articles.filter(a => a.deposantId === d.id && a.statut === 'en_stock');
+  let h = '<button class="cn-btn-lien st-retour" data-act="depRetour">' + ico('retour', 'chevron') + 'Tous les déposants</button>';
+  h += '<div class="dep-titre"><h2 class="cn-titre-page">' + esc(d.nom) + '</h2>' + (d.archive ? '<span class="cn-puce cn-puce--peche">Archivé</span>' : '') + '</div>';
+  h += '<div class="cn-livre dep-livre"><div><div class="cn-etiquette">Taux</div><div class="dep-gros">' + d.taux + ' %</div></div>' +
+    '<div><div class="cn-etiquette">En stock</div><div class="dep-gros">' + stock.length + '</div></div>' +
+    '<div><div class="cn-etiquette">' + (s < 0 ? 'En ta faveur' : 'Dû') + '</div><div class="cn-montant">' + esc(euros(Math.abs(s))) + '</div></div></div>';
+  h += '<section class="dep-bloc"><div class="cn-surtitre vt-st">Ventes à régler</div>';
+  if (nr.articles.length || nr.regularisations.length) {
+    const coche = k => '<button class="dep-coche" data-act="depCocher" data-id="' + esc(k) + '" role="checkbox" aria-checked="' + !!DEP.coches[k] + '" aria-label="Inclure dans le règlement"></button>';
+    h += '<ul class="dep-lignes">' +
+      nr.articles.map(a => '<li>' + coche(a.id) + '<div class="grow" data-act="fiche" data-id="' + esc(a.id) + '"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' +
+        '<div class="cn-mini">' + esc(a.ref + ' · ' + dateLongue(a.venduLe) + ' · vendu ' + euros(a.prixVente) + ' · ' + a.tauxReverse + ' %') + '</div></div><b class="dep-part">' + esc(euros(a.montantDu)) + '</b></li>').join('') +
+      nr.regularisations.map(x => { const a = articleDe(x.articleId); return '<li>' + coche(x.id) + '<div class="grow"><div class="trunc">Vente annulée' + (a ? ' · ' + esc(a.ref) : '') + '</div>' +
+        '<div class="cn-mini">' + esc(dateLongue(x.date)) + ' · déjà versée, à déduire</div></div><b class="dep-part">' + esc(euros(x.montant)) + '</b></li>'; }).join('') + '</ul>';
+    const tot = nr.articles.filter(a => DEP.coches[a.id]).reduce((t2, a) => t2 + a.montantDu, 0) + nr.regularisations.filter(x => DEP.coches[x.id]).reduce((t2, x) => t2 + x.montant, 0);
+    const n = nr.articles.filter(a => DEP.coches[a.id]).length + nr.regularisations.filter(x => DEP.coches[x.id]).length;
+    h += '<div class="dep-total"><span class="cn-etiquette">Coché</span><span class="dep-gros">' + esc(euros(tot)) + '</span></div>';
+    h += '<button class="cn-btn-principal dep-large" data-act="reglement" data-id="' + id + '"' + (n ? '' : ' disabled') + '>Enregistrer un règlement</button>';
+  } else h += '<div class="cn-petit vt-vide">Rien à régler pour l’instant.</div>';
+  h += '<button class="cn-btn-secondaire dep-large" data-act="partagerPoint" data-id="' + id + '">Partager le récapitulatif</button></section>';
+  const regs = DB.reglements.filter(x => x.deposantId === d.id).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.creeLe || 0) - (a.creeLe || 0));
+  h += '<section class="dep-bloc"><div class="cn-surtitre vt-st">Historique' + (regs.length ? ' <span class="vt-st-d">· déjà versé ' + esc(euros(regs.reduce((t2, x) => t2 + x.montant, 0))) + '</span>' : '') + '</div>';
+  h += regs.length ? '<ul class="dep-hist">' + regs.map(x => { const n = detailReglement(x, DB).lignes.length;
+      return '<li data-act="reglementDetail" data-id="' + esc(x.id) + '"><span class="dep-date">' + esc(dateLongue(x.date) + ' ' + String(x.date || '').slice(0, 4)) + '</span>' +
+        '<b class="dep-part">' + esc(euros(x.montant)) + '</b><span class="cn-mini dep-n">' + n + ' article' + (n > 1 ? 's' : '') + (x.mode ? ' · ' + esc(x.mode) : '') + '</span>' + ico('droite', 'chevron') + '</li>'; }).join('') + '</ul>'
+    : '<div class="cn-petit vt-vide">Aucun règlement pour l’instant.</div>';
+  h += '</section>';
+  if (stock.length) h += '<details class="dep-bloc"><summary class="cn-surtitre vt-st">En stock (' + stock.length + ')</summary><ul class="liste">' + stock.map(a => ligneArticle(a, true)).join('') + '</ul></details>';
+  h += '<div class="st-actions"><button class="cn-btn-lien" data-act="deposantModifier" data-id="' + id + '">Modifier le déposant</button></div>';
+  return h;
 }
 
 /* =========================================================================
@@ -2789,7 +2876,7 @@ function haut() { return PILE[PILE.length - 1] || null; }
 /* Barre laterale affichee (1024 px et plus, v4.1 ; paysage en v4.0) : ces feuilles, ouvertes depuis une liste, se posent en panneau a
    droite sans voile ; la liste reste utilisable et toucher une autre ligne remplace le
    panneau. Ouvertes depuis une feuille, elles s'empilent en fenetre comme les autres. */
-const LATERALES = ['venteDetail', 'deposantDetail'];
+const LATERALES = ['venteDetail'];
 /* Pages (v4.6) : ouvertes depuis une vue (pas depuis une feuille), elles couvrent la zone de
    contenu sous l'auvent, sans voile ; la barre laterale et les onglets restent utilisables. */
 const PAGES = ['fiche', 'nouvel'];
@@ -3542,10 +3629,10 @@ FEUILLES.reglementDetail = {
 FEUILLES.reglement = {
   titre: () => 'Règlement',
   init: e => {
-    const nr = elementsNonRegles(e.id, DB);
+    const nr = elementsNonRegles(e.id, DB), avant = e.coches;
     e.coches = {};
-    nr.articles.forEach(a => { e.coches[a.id] = true; });
-    nr.regularisations.forEach(r => { e.coches[r.id] = true; });
+    nr.articles.forEach(a => { e.coches[a.id] = avant ? !!avant[a.id] : true; });
+    nr.regularisations.forEach(r => { e.coches[r.id] = avant ? !!avant[r.id] : true; });
     e.date = aujourdhui(); e.mode = ''; e.erreur = '';
   },
   corps: e => {
@@ -4045,6 +4132,9 @@ const ACTIONS = {
   /* Depot */
   deposantNouveau: () => ouvrir('deposant', { id: '' }),
   deposantDetail: el => ouvrir('deposantDetail', { id: el.dataset.id }),
+  depChoisir: el => { DEP.sel = el.dataset.id; rendreDepot(); const dd = $('#v-depot .st-detail'); if (dd) dd.scrollTop = 0; const m = $('#v-depot .st-maitre'); if (m && getComputedStyle(m).display === 'none') window.scrollTo(0, 0); },
+  depRetour: () => { DEP.sel = ''; rendreDepot(); window.scrollTo(0, 0); },
+  depCocher: el => { DEP.coches[el.dataset.id] = !DEP.coches[el.dataset.id]; rendreDepot(); },
   deposantModifier: el => ouvrir('deposant', { id: el.dataset.id }),
   deposantEnregistrer: () => {
     const e = haut().etat, nom = String(e.nom || '').trim(), t = String(e.taux || '').trim();
@@ -4066,7 +4156,7 @@ const ACTIONS = {
     if (!confirm('Supprimer ' + d.nom + ' ?')) return;
     DB.deposants = DB.deposants.filter(x => x.id !== d.id); save(); fermer(2);
   },
-  reglement: el => ouvrir('reglement', { id: el.dataset.id }),
+  reglement: el => ouvrir('reglement', { id: el.dataset.id, coches: DEP.pour === el.dataset.id ? Object.assign({}, DEP.coches) : null }),
   ventesVue: el => { VTS.vue = el.dataset.v; rendreVentes(); },
   ventesAxe: el => { VTS.axe = el.dataset.v; rendreVentes(); },
   ventesPeriode: el => { VTS.periode = el.dataset.v; rendreVentes(); },
@@ -4088,7 +4178,7 @@ const ACTIONS = {
       articleIds: arts.map(a => a.id), regularisationIds: regs.map(x => x.id), demo: false }, figerReglement(arts, regs, DB));
     arts.forEach(a => { a.reglementId = r.id; });
     regs.forEach(x => { x.reglementId = r.id; });
-    DB.reglements.push(r); save(); fermer(1); toast('Règlement de ' + euros(total) + ' enregistré');
+    DB.reglements.push(r); save(); DEP.pour = ''; fermer(1); toast('Règlement de ' + euros(total) + ' enregistré');
     ouvrir('reglementDetail', { id: r.id, nouveau: true });
   },
 
