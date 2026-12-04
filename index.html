@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mgDk/e2k5wZWURuAXOxqY5DGQEqGXSAhAkOmiNgplL4='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H71F6657JxO160nkqor05Uatznb+Y1BrwqjD2UVkpC0='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.8</title>
+<title>Chez Nini v4.9</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,14 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.8.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.9.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.9 — Nouvel article refait selon la DA (8.4) : page sous l'auvent ; en paysage, formulaire en
+        sections 01 Nature, 02 Origine, 03 Description, 04 Rangement a gauche et apercu de l'annonce
+        colle a droite (prix conseille, contenant, Enregistrer et copier, Modifier) ; en portrait et
+        sur telephone, 4 etapes « Etape n / 4 » ; contenants en pastilles, le propose encadre ;
+        enregistrer copie l'annonce ; ensuite trois boutons de copie et le contenant ou ranger.
     v4.8 — Accueil reorganise selon les priorites de Guy : a gauche chercher, Nouvel article, A faire,
         derniers ajouts ; a droite les chiffres cles (un seul tableau « mois / en ligne » de trois
         lignes au lieu de deux blocs) et les dernieres ventes ; en une colonne, l'ordre de Guy.
@@ -467,6 +472,77 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 * { box-sizing: border-box; }
 body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 20px)); }
+/* Nouvel article (DA 8.4, v4.9) */
+.nv-tete { display: flex; align-items: center; gap: 14px; padding: 18px var(--cn-marge) 6px; }
+.nv-tete .cn-titre-page { margin: 0; font-size: 32px; flex: 1; min-width: 0; }
+.nv-etape { white-space: nowrap; }
+.nouvel { display: flex; flex-direction: column; padding: 0 var(--cn-marge); }
+.nv-col { display: contents; }
+.nv-s { order: 1; border-top: var(--cn-filet); padding: 14px 0 22px; display: flex; flex-direction: column; gap: 12px; }
+.nv-sh { display: flex; align-items: baseline; gap: 12px; }
+.nv-n { font-family: var(--cn-titre); font-weight: 900; font-size: 40px; line-height: 0.9; letter-spacing: -0.03em; }
+.nv-champ input { font-size: 17px; }
+.nv-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.nv-deposants { display: flex; flex-direction: column; border-top: var(--cn-filet); }
+.nv-dep { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 12px; border: 0; border-bottom: var(--cn-filet); background: transparent; color: var(--cn-encre); text-align: left; }
+.nv-dep.on { box-shadow: inset 4px 0 0 var(--cn-encre); background: var(--cn-creme); }
+.nv-outils { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.nv-outils .cn-btn-secondaire { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; }
+.nv-outils svg { width: 18px; height: 18px; }
+.nv-outils .cn-btn-secondaire:disabled { opacity: 0.4; }
+.nv-dicte-on { background: var(--cn-encre); color: var(--cn-papier); }
+.nv-dictee { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nv-duree { font-family: var(--cn-titre); font-weight: 900; font-size: 22px; letter-spacing: -0.02em; }
+.nv-texte { padding: 12px 14px; }
+.nv-texte textarea { flex: 1; min-height: 120px; border: 0; padding: 0; background: transparent; font-size: 16px; line-height: 1.5; resize: vertical; outline: none; }
+.nv-aide { color: var(--cn-encre-2); }
+.nv-rediger { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.nv-rediger .cn-btn-principal:disabled { opacity: 0.4; }
+.nv-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
+.nv-pc { padding: 0; border: 2px solid transparent; background: transparent; outline: 0; }
+.nv-pc .num { width: 56px; height: 56px; }
+.nv-pc.on { border-color: var(--cn-encre); }
+.nv-pc:not(.on) { padding: 0; }
+.nv-aucun { height: 60px; padding: 0 12px !important; border: var(--cn-filet); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--cn-encre); }
+.nv-aucun.on { border: 2px solid var(--cn-encre); }
+.nv-apercu { order: 3; border-top: var(--cn-filet); padding: 14px 0 6px; display: flex; flex-direction: column; gap: 14px; }
+.nv-ap-st { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.nv-ap-st .cn-chargement { align-self: stretch; }
+.nv-ap-vide { padding: 22px 16px; border: 1px dashed var(--cn-encre-3); color: var(--cn-encre-2); }
+.nv-titre { margin: 0; }
+.nv-annonce { white-space: pre-line; border: var(--cn-filet); padding: 16px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.nv-livre { grid-template-columns: 1fr 1fr; }
+.nv-gros { font-family: var(--cn-titre); font-weight: 900; font-size: 36px; line-height: 1; letter-spacing: -0.03em; margin: 6px 0 4px; }
+.nv-cont { display: inline-block; padding: 4px 10px; }
+.nv-large { width: 100%; }
+.nv-fin { order: 5; display: flex; flex-direction: column; gap: 10px; padding: 10px 0 18px; }
+.nv-fin .cn-btn-principal:disabled, .nv-fin .cn-btn-secondaire:disabled { opacity: 0.4; }
+.nv-nav { order: 9; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 0 18px; }
+.nv-nav .erreur { grid-column: 1 / -1; }
+.nv-copies { display: flex; flex-direction: column; gap: 10px; }
+.nv-copies .cn-btn-secondaire { width: 100%; }
+.nv-fini .cn-contenant-hero { margin: 8px 0 18px; }
+.nv-fini .nv-a > * , .nv-fini .nv-b > * { margin-bottom: 14px; }
+@media (max-width: 699px) { .nv-tete .cn-titre-page { font-size: 26px; } }
+/* Portrait et compact : une etape a l'ecran. L'etape 4 montre l'apercu, le rangement, puis Enregistrer. */
+@media (max-width: 1023px) {
+  .nouvel:not(.nv-fini) .nv-s { display: none; }
+  .nouvel[data-etape="1"] .nv-s1, .nouvel[data-etape="2"] .nv-s2, .nouvel[data-etape="3"] .nv-s3 { display: flex; }
+  .nouvel[data-etape="4"] .nv-s4 { display: flex; order: 4; }
+  .nouvel:not([data-etape="4"]) .nv-apercu, .nouvel:not([data-etape="4"]) .nv-fin { display: none; }
+  .nouvel[data-etape="4"] .nv-nav > :last-child { display: none; }
+  .nv-fini .nv-a, .nv-fini .nv-b { display: block; }
+}
+/* Paysage : deux colonnes 6/12, l'apercu colle en haut. */
+@media (min-width: 1024px) {
+  .nv-tete { padding: 0 0 18px; }
+  .nv-tete .cn-titre-page { font-size: 40px; }
+  .nouvel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; align-items: start; padding: 0; }
+  .nv-col { display: flex; flex-direction: column; }
+  .nv-b { position: sticky; top: 0; }
+  .nv-nav { display: none; }
+  .nv-fini .nv-b { position: static; }
+}
 /* Auvent fixe (v4.4) : en sticky, il suivait le rebond de la page sur iPad. Sa hauteur est
    reservee par le padding du body ; les festons debordent dessous, comme avant. */
 html, body { overscroll-behavior-y: none; }
@@ -862,7 +938,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.8';
+const VERSION = '4.9';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -2630,7 +2706,7 @@ function haut() { return PILE[PILE.length - 1] || null; }
 const LATERALES = ['venteDetail', 'deposantDetail'];
 /* Pages (v4.6) : ouvertes depuis une vue (pas depuis une feuille), elles couvrent la zone de
    contenu sous l'auvent, sans voile ; la barre laterale et les onglets restent utilisables. */
-const PAGES = ['fiche'];
+const PAGES = ['fiche', 'nouvel'];
 const MQ_PAYSAGE = window.matchMedia('(min-width: 1024px)');
 let CLIC_DANS_FEUILLE = false;
 function idPanneau() { const s = PILE[0]; return s && s.lateral && s.type === 'fiche' ? s.etat.id : ''; }
@@ -2938,91 +3014,175 @@ function versJpeg(img, cote, qualite) {
   return c.toDataURL('image/jpeg', qualite);
 }
 
-/* ---- Nouvel article : assistant en etapes (spec 6.2) */
-const ETAPES_NOUVEL = 6;
+/* ---- Nouvel article (DA 8.4, v4.9) : une page.
+   Paysage (1024 px et plus) : a gauche les sections 01 a 04, toutes visibles ; a droite
+   l'apercu de l'annonce, colle en haut. Portrait et compact : les memes blocs, un ecran par
+   etape (e.etape de 1 a 4), l'apercu passant a l'etape 4 avant le rangement.
+   e.annonce : une annonce existe (assistant ou « remplir moi-meme ») ; e.fait : id enregistre. */
+const ETAPES_NOUVEL = 4;
+function nvContenantId(e) { return e.contenantChoisi ? (e.contenantId || '') : contenantPropose(e.taille, DB); }
+function nvEtapeAffichee(e) {
+  if (MQ_PAYSAGE.matches) return e.annonce ? 4 : erreurOrigine(e) ? 2 : 3;
+  return e.etape;
+}
+function nvSection(n, titre, html) {
+  return '<section class="nv-s nv-s' + n + '"><div class="nv-sh"><span class="nv-n">0' + n + '</span><span class="cn-surtitre">' + titre + '</span></div>' + html + '</section>';
+}
+function nvSegments(k, valeur, liste) {
+  return '<div class="cn-segments nv-seg">' + liste.map(x => '<button data-act="poser" data-k="' + k + '" data-v="' + x[0] + '" aria-pressed="' + (valeur === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
+}
+function nvOrigine(e) {
+  let h = nvSegments('origine', e.origine, [['don', 'Don'], ['achat', 'Achat'], ['depot', 'Dépôt']]);
+  if (e.origine === 'achat') h += '<label class="cn-champ nv-champ"><span>Prix payé</span>' + entree('prixAchat', e.prixAchat, 'inputmode="decimal" placeholder="0,00"') + '</label>' +
+    '<details><summary class="petit">Acheté avec d’autres pièces ?</summary><div class="boutons">' +
+    '<div>' + champ('Coût total', entree('aideTotal', e.aideTotal, 'inputmode="decimal"')) + '</div>' +
+    '<div>' + champ('Nombre de pièces', entree('aideNb', e.aideNb, 'inputmode="numeric"')) + '</div></div>' +
+    '<div class="petit doux">Le prix payé est calculé : coût total ÷ nombre de pièces.</div></details>';
+  if (e.origine === 'depot') {
+    const l = deposantsActifs();
+    h += l.length ? '<div class="nv-deposants">' + l.map(d => '<button class="nv-dep' + (d.id === e.deposantId ? ' on' : '') + '" data-act="poser" data-k="deposantId" data-v="' + esc(d.id) + '" aria-pressed="' + (d.id === e.deposantId) + '">' +
+        '<span class="cn-puce cn-puce--ciel">' + esc(d.nom) + '</span><span class="cn-mini">' + d.taux + ' % du prix de vente</span></button>').join('') + '</div>'
+      : '<div class="note">Aucun déposant. <button class="lien" data-act="deposantNouveau">Créer un déposant</button></div>';
+  }
+  return h;
+}
+function nvDescription(e) {
+  let h = '<div class="nv-outils">';
+  if (dicteePossible()) h += e.dictee
+    ? '<button class="cn-btn-secondaire nv-dicte-on" data-act="dicteeStop">' + ico('stop') + 'Arrêter</button>'
+    : '<button class="cn-btn-secondaire" data-act="dicteeDemarrer"' + (S().apiKey && !e.enCours ? '' : ' disabled') + '>' + ico('micro') + 'Dicter</button>';
+  h += '<button class="cn-btn-secondaire" data-act="nvEcrire"' + (e.dictee ? ' disabled' : '') + '>Écrire</button>';
+  h += '<button class="cn-btn-secondaire" data-act="photoAjouter"' + (e.enCours || e.dictee || (e.photos || []).length >= MAX_PHOTOS ? ' disabled' : '') + '>' + ico('photo') + 'Photo</button></div>';
+  if (e.dictee) h += '<div class="nv-dictee"><span id="duree-dictee" class="nv-duree">' + formatDuree(0) + ' / ' + formatDuree(DUREE_MAX_DICTEE) + '</span>' +
+    '<button class="cn-btn-lien" data-act="dicteeAnnuler">Annuler</button></div>';
+  h += '<div class="cn-citation-bloc nv-texte"><textarea data-k="texte" rows="5" placeholder="Type, marque, taille, couleur, état, défauts…">' + esc(e.texte) + '</textarea></div>';
+  const ph = e.photos || [];
+  if (ph.length) h += '<div class="photos">' + ph.map((p, i) => '<div class="vignette"><img src="' + esc(p.vignette) + '" alt="Photo ' + (i + 1) + '">' +
+    (e.enCours ? '' : '<button class="lien" data-act="photoRetirer" data-i="' + i + '" aria-label="Retirer la photo ' + (i + 1) + '">' + ico('fermer') + '</button>') + '</div>').join('') + '</div>';
+  else h += '<div class="cn-mini nv-aide">Jusqu’à ' + MAX_PHOTOS + ' photos : le vêtement à plat, puis l’étiquette.</div>';
+  if (!S().apiKey) h += '<div class="note">Pas de clé Groq : remplis l’annonce toi-même, ou ajoute la clé dans les réglages.</div>';
+  h += erreurHtml(e.erreurD);
+  if (e.enCours && !e.annonce) h += noteAssistant(e, e.phase === 'dictee' ? 'L’assistant écoute ta dictée…' : e.phase === 'photos' ? 'L’assistant regarde les photos…' : 'L’assistant rédige l’annonce…');
+  else if (!e.enCours) h += '<div class="nv-rediger"><button class="cn-btn-principal" data-act="nouvelIA"' + (S().apiKey && !e.dictee ? '' : ' disabled') + '>' + (e.annonce ? 'Rédiger à nouveau' : 'Rédiger avec l’assistant') + '</button>' +
+    (e.annonce ? '' : '<button class="cn-btn-lien" data-act="nouvelManuel">Remplir moi-même</button>') + '</div>';
+  return h;
+}
+function nvRangement(e) {
+  const cid = nvContenantId(e), l = contenantsActifs();
+  let h = '<div class="nv-pastilles">' + l.map(c => '<button class="nv-pc' + (c.id === cid ? ' on' : '') + '" data-act="nvContenant" data-id="' + esc(c.id) + '" aria-pressed="' + (c.id === cid) + '" aria-label="Contenant ' + esc(numeroAffiche(c.numero)) + '">' + pastilleC(c) + '</button>').join('') +
+    '<button class="nv-pc nv-aucun' + (!cid ? ' on' : '') + '" data-act="nvContenant" data-id="" aria-pressed="' + !cid + '">Aucun</button></div>';
+  const c = contenantDe(cid);
+  h += '<div class="cn-mini nv-aide">' + (c ? (e.contenantChoisi ? 'Choisi : ' : 'Proposé : ') + esc(numeroAffiche(c.numero) + ' · ' + (c.libelle || c.type || c.tailles.join(', '))) : 'À ranger plus tard') + '</div>';
+  const pa = lireEuros(e.prixAffiche), pach = e.origine === 'achat' ? lireEuros(e.prixAchat) : null;
+  h += '<div class="nv-deux"><label class="cn-champ nv-champ"><span>Prix affiché</span>' + entree('prixAffiche', e.prixAffiche, 'inputmode="decimal" placeholder="0,00"') + '</label>' +
+    '<label class="cn-champ nv-champ"><span>Mis en ligne le</span>' + entree('enLigneDepuis', e.enLigneDepuis, 'type="date"') + '</label></div>';
+  h += '<div id="avert-achat">' + (pach > 0 && pa > 0 && pa < pach ? '<div class="note">Attention : ce prix est inférieur au prix payé (' + esc(euros(pach)) + ').</div>' : '') + '</div>';
+  return h;
+}
+function nvApercu(e) {
+  const p = e.ia && e.ia.prix;
+  let h = '<div class="nv-ap-st">' + (e.enCours && e.annonce ? '<div class="cn-chargement"></div>' : '') +
+    '<span class="cn-surtitre' + (e.ia ? ' cn-puce cn-puce--rose' : '') + '">' + (e.ia ? 'Proposition de l’assistant' : 'L’annonce') + '</span></div>';
+  if (e.enCours && !e.annonce) return h + '<div class="cn-chargement"></div><div class="nv-ap-vide cn-petit">L’assistant prépare l’annonce…</div>';
+  if (!e.annonce) return h + '<div class="nv-ap-vide cn-petit">L’annonce s’affichera ici. Décris ' + (e.nature === 'lot' ? 'le lot' : 'l’article') + ' en <b>03</b>, puis touche « Rédiger avec l’assistant ».</div>';
+  if (e.edition) {
+    h += champsAnnonce(e) + erreurHtml(e.erreurD);
+    if (S().apiKey) h += e.enCours ? noteAssistant(e, 'L’assistant réécrit l’annonce…')
+      : '<button class="cn-btn-secondaire nv-large" data-act="nouvelRegenerer">Régénérer avec mes modifications</button>' +
+        '<div class="cn-mini nv-aide">L’assistant garde tes champs tels quels et les précisions de ton texte, puis réécrit le titre et l’annonce.</div>';
+    return h + '<button class="cn-btn-lien" data-act="nvModifier">Voir l’aperçu</button>';
+  }
+  h += '<h2 class="cn-titre-annonce nv-titre">' + esc(e.titre || '(sans titre)') + '</h2>';
+  h += '<div class="nv-annonce">' + esc(texteAnnonce({ description: String(e.description || '').trim(), ref: formaterReference(S().prochainNumeroRef) })) + '</div>';
+  const c = contenantDe(nvContenantId(e));
+  h += '<div class="cn-livre nv-livre"><div><div class="cn-etiquette">Prix conseillé</div><div class="nv-gros">' + (p && p.suggere ? esc(euros(p.suggere)) : '—') + '</div>' +
+    (p && p.min && p.max ? '<div class="cn-mini">' + (p.releve ? 'marché estimé : ' : '') + esc(euros(p.min)) + ' à ' + esc(euros(p.max)) + '</div>' : '') + '</div>' +
+    '<div><div class="cn-etiquette">Contenant</div>' + (c ? '<span class="nv-gros nv-cont" style="background:var(--cn-' + couleurC(c) + ')">' + esc(numeroAffiche(c.numero)) + '</span>' : '<div class="nv-gros">—</div>') + '</div></div>';
+  if (p && p.justification) h += '<div class="cn-mini nv-aide">' + esc(p.justification) + '</div>';
+  if (p && p.releve) h += '<div class="cn-mini nv-aide"><b>Relevé au minimum rentable</b> : prix payé ' + esc(euros(lireEuros(e.prixAchat) || 0)) + ' + 1 €.</div>';
+  if (p && p.horsMarche) h += '<div class="note">Attention : c’est au-dessus de ce qui se vend sur Vinted pour cet article. La vente risque d’être lente.</div>';
+  if (e.ia && e.ia.corrections && e.ia.corrections.length) h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
+  return h;
+}
+function nvFin(e) {
+  if (!e.annonce || e.edition && e.enCours) return '';
+  return '<div class="nv-fin">' + erreurHtml(e.erreurF) +
+    '<button class="cn-btn-principal" data-act="nvEnregistrer"' + (e.enCours ? ' disabled' : '') + '>Enregistrer et copier</button>' +
+    (e.edition ? '' : '<button class="cn-btn-secondaire" data-act="nvModifier"' + (e.enCours ? ' disabled' : '') + '>Modifier</button>') + '</div>';
+}
+function nvFait(e) {
+  const a = articleDe(e.fait), c = a && contenantDe(a.contenantId), id = a ? esc(a.id) : '';
+  const retour = '<button class="cn-btn-icone" data-act="fermer" aria-label="Fermer">' + ico('retour') + '</button>';
+  if (!a) return '<div class="nv-tete">' + retour + '<h1 class="cn-titre-page">Article introuvable</h1></div>';
+  let h = '<div class="nv-tete">' + retour + '<h1 class="cn-titre-page">Article enregistré</h1></div><div class="nouvel nv-fini">';
+  h += '<div class="nv-col nv-a"><div class="cn-contenant-hero" style="background:var(--cn-' + (c ? couleurC(c) : 'peche') + ')">' +
+    '<div class="fi-haut"><span class="cn-ref">' + esc(a.ref) + '</span></div>' +
+    '<div class="cn-surtitre fi-st">' + (c ? 'À ranger dans le contenant' : 'Pas encore de contenant') + '</div>' +
+    '<div class="hero-bas"><span class="cn-numero-geant">' + esc(c ? numeroAffiche(c.numero) : '?') + '</span><span class="hero-det">' +
+    (c ? '<b>' + esc(c.type) + '</b><br>' + esc(c.libelle || c.tailles.join(', ')) : '') + '</span></div></div>' +
+    '<label class="cn-champ nv-champ"><span>Lien de l’annonce Vinted (facultatif)</span>' + entree('lien', e.lien, 'type="url" inputmode="url" placeholder="https://www.vinted.fr/items/…"') + '</label>' +
+    '<div class="nv-fin"><button class="cn-btn-principal" data-act="nouvelEncore">Autre article</button><button class="cn-btn-secondaire" data-act="fermer">Terminé</button></div></div>';
+  h += '<div class="nv-col nv-b"><div class="nv-copies">' +
+    '<button class="cn-btn-secondaire" data-act="copierTitre" data-id="' + id + '">Copier le titre</button>' +
+    '<button class="cn-btn-secondaire" data-act="copierAnnonce" data-id="' + id + '">Copier l’annonce</button>' +
+    '<button class="cn-btn-secondaire" data-act="copierRef" data-id="' + id + '">Copier la référence</button></div>' +
+    '<h2 class="cn-titre-annonce nv-titre">' + esc(a.titre) + '</h2><div class="nv-annonce">' + esc(texteAnnonce(a)) + '</div></div></div>';
+  return h;
+}
 FEUILLES.nouvel = {
   ferme: () => dicteeArreter(true),
-  titre: e => e.etape === 6 ? 'Article enregistré' : 'Nouvel article',
+  titre: e => e.fait ? 'Article enregistré' : 'Nouvel article',
   init: e => {
     Object.assign(e, { etape: 1, nature: 'article', nbPieces: '2', origine: S().derniereOrigine,
       deposantId: deposantDe(S().dernierDeposantId) && !deposantDe(S().dernierDeposantId).archive ? S().dernierDeposantId : '',
-      prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', enCours: false, ia: null, photos: [], photosLues: false, phase: '', dictee: false,
+      prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', erreurD: '', erreurF: '', enCours: false, ia: null, photos: [], photosLues: false, phase: '', dictee: false,
       titre: '', description: '', categorie: '', taille: '', genre: '', etat: '', marque: '', couleur: '', matiere: '',
-      prixAffiche: '', contenantId: undefined, enLigneDepuis: aujourdhui(), articleId: '', lien: '' });
+      prixAffiche: '', contenantId: '', contenantChoisi: false, enLigneDepuis: aujourdhui(), annonce: false, edition: false, fait: '', lien: '' });
   },
   corps: e => {
-    let h = e.etape < 6 ? '<div class="etapes">' + [1, 2, 3, 4, 5].map(i => '<span class="' + (i <= e.etape ? 'on' : '') + '"></span>').join('') + '</div>' : '';
-    if (e.etape === 1) {
-      h += '<h2>Un article seul ou un lot ?</h2><div class="choix">' +
-        '<button class="btn sec' + (e.nature === 'article' ? ' on' : '') + '" data-act="poser" data-k="nature" data-v="article">Article seul</button>' +
-        '<button class="btn sec' + (e.nature === 'lot' ? ' on' : '') + '" data-act="poser" data-k="nature" data-v="lot">Lot</button></div>';
-      if (e.nature === 'lot') h += champ('Nombre de pièces dans le lot', entree('nbPieces', e.nbPieces, 'inputmode="numeric"'));
-    }
-    if (e.etape === 2) h += '<h2>D’où vient ' + (e.nature === 'lot' ? 'ce lot' : 'cet article') + ' ?</h2>' + champsOrigine(e);
-    if (e.etape === 3) {
-      h += '<h2>Décris ' + (e.nature === 'lot' ? 'le lot' : 'l’article') + '</h2>' +
-        '<textarea data-k="texte" rows="6" placeholder="Type, marque, taille, couleur, état, défauts… Tu peux dicter avec le micro du clavier, ou ajouter des photos.">' + esc(e.texte) + '</textarea>' +
-        blocDictee(e) + blocPhotos(e);
-      if (!S().apiKey) h += '<div class="note">Pas de clé Groq : remplis l’annonce toi-même, ou ajoute la clé dans les réglages.</div>';
-      h += erreurHtml(e.erreur);
-      h += e.enCours ? noteAssistant(e, e.phase === 'dictee' ? 'L’assistant écoute ta dictée…' : e.phase === 'photos' ? 'L’assistant regarde les photos…' : 'L’assistant rédige l’annonce…')
-        : '<button class="btn grand" data-act="nouvelIA"' + (S().apiKey && !e.dictee ? '' : ' disabled') + '>Rédiger avec l’assistant</button>' +
-          '<button class="btn sec large" data-act="nouvelManuel">Remplir moi-même</button>';
-    }
-    if (e.etape === 4) {
-      h += '<h2>L’annonce</h2>';
-      if (e.ia && e.ia.prix.suggere) h += '<div class="ia-prix">Prix conseillé : <b>' + esc(euros(e.ia.prix.suggere)) + '</b>' +
-        (e.ia.prix.min && e.ia.prix.max ? (e.ia.prix.releve ? ' (marché estimé : de ' : ' (de ') + esc(euros(e.ia.prix.min)) + ' à ' + esc(euros(e.ia.prix.max)) + ')' : '') +
-        (e.ia.prix.justification ? '<div class="petit">' + esc(e.ia.prix.justification) + '</div>' : '') +
-        (e.ia.prix.releve ? '<div class="petit"><b>Relevé au minimum rentable</b> : prix payé ' + esc(euros(lireEuros(e.prixAchat) || 0)) + ' + 1 €.</div>' : '') +
-        (e.ia.prix.horsMarche ? '<div class="petit">Attention : c’est au-dessus de ce qui se vend sur Vinted pour cet article. La vente risque d’être lente.</div>' : '') + '</div>';
-      if (e.ia && e.ia.corrections && e.ia.corrections.length)
-        h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
-      h += champsAnnonce(e);
-      if (S().apiKey) h += (e.enCours ? noteAssistant(e, 'L’assistant réécrit l’annonce…')
-        : '<button class="btn sec large" data-act="nouvelRegenerer">Régénérer avec mes modifications</button>' +
-          '<div class="petit doux">L’assistant garde tes champs tels quels et les précisions de ton texte, puis réécrit le titre et l’annonce.</div>');
-    }
-    if (e.etape === 5) {
-      const pa = lireEuros(e.prixAffiche), pach = e.origine === 'achat' ? lireEuros(e.prixAchat) : null;
-      h += '<h2>Prix et rangement</h2>' + champ('Prix affiché sur Vinted', entree('prixAffiche', e.prixAffiche, 'inputmode="decimal" placeholder="0,00"'));
-      h += '<div id="avert-achat">' + (pach > 0 && pa > 0 && pa < pach ? '<div class="note">Attention : ce prix est inférieur au prix payé (' + esc(euros(pach)) + ').</div>' : '') + '</div>';
-      h += champ('Contenant', selectContenant('contenantId', e.contenantId));
-      h += champ('Mis en ligne le', entree('enLigneDepuis', e.enLigneDepuis, 'type="date"'));
-    }
-    if (e.etape === 6) {
-      const a = articleDe(e.articleId), c = a && contenantDe(a.contenantId);
-      if (!a) return '<div class="note">Article introuvable.</div>';
-      h += '<div class="prendre"><small>Référence</small><b>' + esc(a.ref) + '</b><small>À ranger dans : ' + esc(c ? 'contenant ' + numeroAffiche(c.numero) : 'aucun contenant') + '</small></div>';
-      h += '<button class="btn grand" data-act="copierAnnonce" data-id="' + esc(a.id) + '">Copier l’annonce</button>' +
-        '<div class="boutons"><button class="btn sec" data-act="copierTitre" data-id="' + esc(a.id) + '">Copier le titre</button>' +
-        '<button class="btn sec" data-act="copierRef" data-id="' + esc(a.id) + '">Copier la référence</button></div>';
-      h += '<div class="annonce">' + esc(texteAnnonce(a)) + '</div>';
-      h += champ('Lien de l’annonce Vinted (facultatif)', entree('lien', e.lien, 'type="url" inputmode="url" placeholder="https://www.vinted.fr/items/…"'));
-      h += '<div class="boutons"><button class="btn sec" data-act="nouvelEncore">Autre article</button><button class="btn" data-act="fermer">Terminé</button></div>';
-      return h;
-    }
-    h += erreurHtml(e.etape !== 3 ? e.erreur : '');
-    h += '<div class="boutons">' + (e.etape > 1 ? '<button class="btn sec" data-act="nouvelRetour">Retour</button>' : '<span></span>') +
-      (e.etape === 3 ? '' : '<button class="btn" data-act="nouvelSuivant">' + (e.etape === 5 ? 'Enregistrer' : 'Suivant') + '</button>') + '</div>';
+    if (e.fait) return nvFait(e);
+    /* Les erreurs de la redaction (rediger) arrivent dans e.erreur : on les montre sous la description. */
+    if (e.erreur) e.erreurD = e.erreur;
+    e.erreur = '';
+    const n = nvEtapeAffichee(e);
+    let h = '<div class="nv-tete"><button class="cn-btn-icone" data-act="fermer" aria-label="Fermer">' + ico('retour') + '</button>' +
+      '<h1 class="cn-titre-page">Nouvel article</h1><span class="cn-surtitre nv-etape">Étape ' + n + ' / ' + ETAPES_NOUVEL + '</span></div>';
+    h += '<div class="nouvel" data-etape="' + e.etape + '"><div class="nv-col nv-a" data-defil="a">';
+    h += nvSection(1, 'Nature', nvSegments('nature', e.nature, [['article', 'Article'], ['lot', 'Lot']]) +
+      (e.nature === 'lot' ? '<label class="cn-champ nv-champ"><span>Nombre de pièces</span>' + entree('nbPieces', e.nbPieces, 'inputmode="numeric"') + '</label>' : ''));
+    h += nvSection(2, 'Origine', nvOrigine(e));
+    h += nvSection(3, 'Description', nvDescription(e));
+    h += nvSection(4, 'Rangement', nvRangement(e));
+    h += '</div><div class="nv-col nv-b"><div class="nv-apercu">' + nvApercu(e) + '</div>' + nvFin(e) + '</div>';
+    /* Portrait et compact : navigation entre etapes (cachee en paysage). */
+    h += '<div class="nv-nav">' + erreurHtml(e.erreurN) + (e.etape > 1 ? '<button class="cn-btn-secondaire" data-act="nouvelRetour">Retour</button>' : '<span></span>') +
+      (e.etape < 3 ? '<button class="cn-btn-principal" data-act="nouvelSuivant">Suivant</button>' : '<span></span>') + '</div></div>';
     return h;
   },
   saisie: (s, k, el, ev) => {
     const e = s.etat;
     saisieAideAchat(s, k);
     majCompteurs(s, k);
-    if (k === 'contenantId') e.contenantChoisi = true;
     if (k === 'prixAffiche' && e.origine === 'achat') {
       const pa = lireEuros(e.prixAffiche), pach = lireEuros(e.prixAchat), box = s.el.querySelector('#avert-achat');
-      if (box) box.innerHTML = pach > 0 && pa > 0 && pa < pach ? '<div class="note">Attention : ce prix est inférieur au prix payé (' + esc(euros(pach)) + ').</div>' : '';
+      if (box) box.innerHTML = pa > 0 && pach > 0 && pa < pach ? '<div class="note">Attention : ce prix est inférieur au prix payé (' + esc(euros(pach)) + ').</div>' : '';
     }
-    if (k === 'deposantId' && ev === 'change') redessiner();
+    if (k === 'taille' && ev === 'change' && !e.contenantChoisi) redessiner();
     if (k === 'lien') {
-      const a = articleDe(e.articleId), v = String(e.lien || '').trim();
+      const a = articleDe(e.fait), v = String(e.lien || '').trim();
       if (a && (v === '' || /^https:\/\//i.test(v))) { a.lienVinted = v; save(); }
     }
   }
 };
+/* Controles avant enregistrement, dans l'ordre des sections ; renvoie le message ou ''. */
+function nvErreurs(e) {
+  if (e.nature === 'lot' && !(parseInt(e.nbPieces, 10) >= 2)) return 'Un lot compte au moins 2 pièces (01).';
+  const o = erreurOrigine(e); if (o) return o.replace(/\.$/, ' (02).');
+  if (!String(e.titre || '').trim()) return 'Donne au moins un titre à l’annonce (touche Modifier).';
+  if (!(lireEuros(e.prixAffiche) > 0)) return 'Indique le prix affiché, par exemple 4,50 (04).';
+  if (!versDate(e.enLigneDepuis)) return 'Indique la date de mise en ligne (04).';
+  return '';
+}
 
 /* ---- Modifier un article */
 FEUILLES.modifier = {
@@ -3649,28 +3809,30 @@ const ACTIONS = {
 
   /* Nouvel article */
   nouvelSuivant: () => {
-    const s = haut(), e = s.etat;
-    e.erreur = '';
-    if (e.etape === 1 && e.nature === 'lot' && !(parseInt(e.nbPieces, 10) >= 2)) e.erreur = 'Un lot compte au moins 2 pièces.';
-    if (e.etape === 2) e.erreur = erreurOrigine(e);
-    if (e.etape === 4 && !String(e.titre || '').trim()) e.erreur = 'Donne au moins un titre.';
-    if (e.etape === 5) {
-      const p = lireEuros(e.prixAffiche);
-      if (!(p > 0)) e.erreur = 'Indique le prix affiché (par exemple 4,50).';
-      else if (!versDate(e.enLigneDepuis)) e.erreur = 'Indique la date de mise en ligne.';
-    }
-    if (e.erreur) return redessiner();
-    if (e.etape === 5) {
-      const a = creerArticle(e, false);
-      e.articleId = a.id; e.etape = 6;
-      return redessiner();
-    }
-    e.etape++;
-    if (e.etape === 5 && !e.contenantChoisi) e.contenantId = contenantPropose(e.taille, DB);
+    const e = haut().etat;
+    e.erreurN = '';
+    if (e.etape === 1 && e.nature === 'lot' && !(parseInt(e.nbPieces, 10) >= 2)) e.erreurN = 'Un lot compte au moins 2 pièces.';
+    if (e.etape === 2) e.erreurN = erreurOrigine(e);
+    if (!e.erreurN) e.etape = Math.min(3, e.etape + 1);
     redessiner();
+    const bd = haut().el.querySelector('.sh-bd'); if (bd && !e.erreurN) bd.scrollTop = 0;
   },
-  nouvelRetour: () => { const e = haut().etat; e.erreur = ''; e.etape = e.etape === 4 ? 3 : e.etape - 1; redessiner(); },
-  nouvelManuel: () => { const e = haut().etat; e.erreur = ''; if (!e.description && e.texte) e.description = e.texte; e.etape = 4; redessiner(); },
+  nouvelRetour: () => { const e = haut().etat; e.erreurN = ''; e.etape = Math.max(1, e.etape - 1); redessiner(); const bd = haut().el.querySelector('.sh-bd'); if (bd) bd.scrollTop = 0; },
+  nouvelManuel: () => { const e = haut().etat; e.erreurD = ''; if (!e.description && e.texte) e.description = e.texte; e.annonce = true; e.edition = true; e.etape = 4; redessiner(); },
+  nvModifier: () => { const e = haut().etat; e.edition = !e.edition; redessiner(); },
+  nvEcrire: () => { const z = haut().el.querySelector('textarea[data-k="texte"]'); if (z) z.focus(); },
+  nvContenant: el => { const e = haut().etat; e.contenantId = el.dataset.id || ''; e.contenantChoisi = true; redessiner(); },
+  nvEnregistrer: () => {
+    const e = haut().etat;
+    e.erreurF = nvErreurs(e);
+    if (e.erreurF) return redessiner();
+    e.contenantId = nvContenantId(e);
+    const a = creerArticle(e, false);
+    e.fait = a.id;
+    copier(texteAnnonce(a), 'Annonce');
+    redessiner();
+    const bd = haut().el.querySelector('.sh-bd'); if (bd) bd.scrollTop = 0;
+  },
   nouvelIA: () => rediger(false),
   dicteeDemarrer: () => dicteeDemarrer(),
   dicteeStop: () => dicteeArreter(false),
@@ -3679,7 +3841,7 @@ const ACTIONS = {
   photoRetirer: t => { const e = haut().etat; e.photos.splice(parseInt(t.dataset.i, 10), 1); e.photosLues = false; redessiner(); },
   nouvelRegenerer: () => rediger(true),
   iaAnnuler: () => { haut().etat.annuler = true; },
-  nouvelEncore: () => { fermer(1); ouvrir('nouvel'); },
+  nouvelEncore: () => { fermer(1); CLIC_DANS_FEUILLE = false; ouvrir('nouvel'); },
 
   copierAnnonce: el => { const a = articleDe(el.dataset.id); copier(texteAnnonce(a), 'Annonce'); },
   copierTitre: el => copier(articleDe(el.dataset.id).titre, 'Titre'),
@@ -3998,6 +4160,7 @@ async function envoyerAvecAttente(s, construire, emploi) {
 async function rediger(regen) {
   const s = haut(), e = s.etat;
   const aLire = !regen && e.photos.length > 0 && !e.photosLues;
+  e.erreurD = ''; e.erreurF = '';
   if (!String(e.texte || '').trim() && !aLire && !(regen && String(e.description || '').trim())) { e.erreur = 'Décris d’abord l’article en quelques mots, ou ajoute une photo.'; return redessiner(); }
   e.enCours = true; e.erreur = ''; e.phase = aLire ? 'photos' : 'annonce'; redessiner();
   const annule = () => { e.enCours = false; e.phase = ''; if (haut() === s) { toast('Envoi annulé'); redessiner(); } };
@@ -4026,7 +4189,7 @@ async function rediger(regen) {
     e.ia = p;
     ['titre', 'description', 'categorie', 'taille', 'genre', 'etat', 'marque', 'couleur', 'matiere'].forEach(k => { e[k] = p[k]; });
     if (p.prix.suggere) e.prixAffiche = centimesVersSaisie(p.prix.suggere);
-    e.etape = 4;
+    e.etape = 4; e.annonce = true; e.edition = false;
     if (regen) toast('Annonce régénérée');
   } catch (err) {
     e.erreur = (err && err.message) || 'L’assistant ne répond pas. Tu peux remplir l’annonce toi-même.';
