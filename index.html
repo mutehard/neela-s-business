@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dtgxSAX7iEWsEkdR5J3WLUFvOrGbhCAfY78haod9mJw='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dU515k/1i3Zub8+BbOP/j4QCtxidRO1BPVnaSzimxqI='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v3.3</title>
+<title>Chez Nini v3.4</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,12 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v3.3.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v3.4.md. Contexte : CONTEXTE.md.
 
   Historique
+    v3.4 — Import sur : si la sauvegarde ne tient pas dans le stockage de l'appareil, les donnees
+        actuelles sont gardees, en memoire comme dans le stockage, et la feuille d'import dit
+        pourquoi, avec la taille du fichier ; avant, l'appli annoncait « Donnees importees ».
     v3.3 — Statistiques et invendus : onglet Ventes en deux vues (statistiques, colis), periode,
         indicateurs (CA, ventes, prix moyen, part de Neela, marge sur achats), CA des 12 derniers
         mois, ce qui se vend et ce qui ne s'ecoule pas par categorie, taille ou marque ;
@@ -266,7 +269,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '3.3';
+const VERSION = '3.4';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -283,11 +286,12 @@ function chargerBase() {
   return assainirBase(brut, true).base;
 }
 
-function save() {
+/* silencieux : l'appelant affiche lui-meme l'echec (import). */
+function save(silencieux) {
   if (!STORAGE_OK) return false;
   try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; }
   catch (e) {
-    toast('Stockage plein : exporte une sauvegarde depuis les réglages, puis préviens Guy.');
+    if (!silencieux) toast('Stockage plein : exporte une sauvegarde depuis les réglages, puis préviens Guy.');
     return false;
   }
 }
@@ -2565,7 +2569,7 @@ FEUILLES.importer = {
       '<div>' + b.articles.length + ' articles · ' + b.contenants.length + ' contenants · ' + b.deposants.length + ' déposants · ' + b.ventes.length + ' ventes</div></div>';
     if (ancien) h += '<div class="erreur">Ce fichier est plus ancien que les données actuelles. Ce qui a été saisi depuis sera perdu.</div>';
     h += '<div class="note">Toutes les données actuelles seront remplacées par celles du fichier. La clé Groq de cet appareil est conservée, et les références déjà attribuées ne seront jamais réutilisées.</div>' +
-      '<button class="btn danger large" data-act="importConfirmer">Remplacer toutes les données</button>';
+      erreurHtml(e.erreur) + '<button class="btn danger large" data-act="importConfirmer">Remplacer toutes les données</button>';
     return h;
   }
 };
@@ -3089,7 +3093,19 @@ const ACTIONS = {
     CLES_TECHNIQUES.forEach(k => { nb.settings[k] = S()[k]; });
     nb.settings.prochainNumeroRef = compteurApresImport(S().prochainNumeroRef, nb.settings.prochainNumeroRef, nb.articles.map(a => a.ref));
     nb.settings.accueilFait = true;
-    DB = nb; save(); fermerTout(); toast('Données importées');
+    /* Le stockage n'est remplace que si l'ecriture reussit : sinon l'ancienne base y est
+       intacte, on la remet aussi en memoire, et rien n'a change pour Neela. */
+    const ancien = DB, e = haut().etat;
+    DB = nb;
+    if (!save(true)) {
+      DB = ancien;
+      const mo = Math.max(0.1, Math.ceil(JSON.stringify(nb).length * 2 / 1e5) / 10).toFixed(1).replace('.', ',');
+      e.erreur = STORAGE_OK
+        ? 'Import impossible : ce fichier (environ ' + mo + ' Mo une fois chargé) ne tient pas dans le stockage de cet appareil. Rien n’a été changé, tes données actuelles sont intactes. Préviens Guy.'
+        : 'Import impossible : le stockage de l’appli est indisponible. Rien n’a été changé.';
+      return redessiner();
+    }
+    fermerTout(); toast('Données importées');
   },
   demoGenerer: () => { genererDemo(); redessiner(); },
   demoVider: () => { if (confirm('Retirer toutes les données de démonstration ?')) { viderDemo(); redessiner(); } },
