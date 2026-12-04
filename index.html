@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QMRp5GaMuLnT/ICjI9oVd8IpLosVEQQv1fsgd4R4p0E='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g8M6XDW/Da2Ns8Kx/7WyUB8voaQdRE6l0TOHoIyvUJY='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v2.0</title>
+<title>Chez Nini v3.0</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,13 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v2.0.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v3.0.md. Contexte : CONTEXTE.md.
 
   Historique
+    v3.0 — Saisie par la voix : bouton Dicter, enregistrement de 60 s au plus avec duree affichee,
+        transcription par Whisper (Groq, francais, vocabulaire et marques en indice), texte
+        ajoute a la description et modifiable avant la redaction ; audio jamais conserve ni
+        relu, quota en secondes d'audio sur l'heure glissante.
     v2.0 — Saisie par photo : jusqu'a 2 photos (le vetement, l'etiquette) lues par le modele
         de vision, qui ecrit un constat court ajoute a la description sous « D'apres les
         photos », puis la redaction habituelle ecrit l'annonce ; photos jamais stockees,
@@ -202,6 +206,8 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
   padding: calc(24px + env(safe-area-inset-top)) 22px 40px; }
 #gate ol { padding-left: 22px; } #gate li { margin: 12px 0; font-size: 17px; }
 .offscreen { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.dictee { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 0; }
+.dictee .petit { flex: 1; min-width: 140px; }
 .photos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
 .vignette { position: relative; }
 .vignette img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; display: block; }
@@ -239,7 +245,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '2.0';
+const VERSION = '3.0';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -514,6 +520,44 @@ function construireDemande(entree) {
     listes: S().listes, consignes: S().ton.instructions, faits: entree.faits, texteActuel: entree.texteActuel });
   return { model: modeleDe('texte'), max_tokens: 2000, temperature: 0.7,
            messages: [{ role: 'system', content: p.systeme }, { role: 'user', content: p.utilisateur }] };
+}
+
+/* Transcription (v3.0) : multipart, pas JSON. Le quota de Whisper se compte en secondes
+   d'audio, pas en jetons : reservations a part, en memoire (le refus 429 de Groq pose
+   de toute facon un verrou sur le modele). L'audio n'est ni conserve ni journalise. */
+const RESAS_AUDIO = [];
+async function groqTranscrire(blob, duree) {
+  const cle = (S().apiKey || '').trim();
+  if (!cle) throw erreurIA('Aucune clé Groq : ajoute-la dans les réglages, ou écris la description toi-même.', 'cle');
+  const modele = modeleDe('transcription');
+  const reste = verrouRestant(modele);
+  if (reste) throw erreurIA(messagePause(reste, S().verrous[modele].parJour), 'quota', reste);
+  const n = secondesFacturees(duree);
+  const att = attenteAudio(RESAS_AUDIO, Date.now(), n, SECONDES_AUDIO_HEURE);
+  if (att) throw erreurIA(messagePause(att, false), 'quota', att);
+  RESAS_AUDIO.push({ t: Date.now(), n: n });
+  const fd = new FormData();
+  fd.append('file', blob, 'dictee.' + extensionAudio(blob.type));
+  fd.append('model', modele);
+  fd.append('language', 'fr');
+  fd.append('response_format', 'json');
+  fd.append('temperature', '0');
+  fd.append('prompt', promptDictee(marquesConnues()));
+  let res;
+  try { res = await fetch(GROQ + '/audio/transcriptions', { method: 'POST', headers: { 'Authorization': 'Bearer ' + cle }, body: fd }); }
+  catch (e) {
+    noterEchange(modele, 'dictée', 0, 'pas de connexion'); save();
+    throw erreurIA('Pas de connexion internet. Tu peux écrire la description toi-même.', 'reseau');
+  }
+  const txt = await res.text();
+  let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  if (res.ok) { noterEchange(modele, 'dictée', 200, n + ' s d’audio'); save(); return nettoyerDictee(j && j.text); }
+  const msg = (j && j.error && j.error.message) || txt.slice(0, 200);
+  noterEchange(modele, 'dictée', res.status, msg);
+  const r = analyserRefus(res.status, msg, j && j.error && j.error.code, res.headers.get('retry-after'));
+  if (r.type === 'quota') poserVerrou(modele, r.secondes, r.parJour);
+  save();
+  throw erreurIA(r.message, r.type, r.secondes);
 }
 
 /* Lecture des photos (v2.0) : un appel au modele de vision, prompt court, reponse courte.
@@ -1172,6 +1216,61 @@ function ajouterConstatPhotos(texte, constat) {
   return (base ? base + '\n\n' : '') + ENTETE_PHOTOS + '\n' + constat;
 }
 
+/* ---- 7.2 Voix (v3.0) */
+const DUREE_MAX_DICTEE = 60;
+const SECONDES_FACTUREES_MIN = 10;   // Groq compte 10 s au minimum par transcription
+const SECONDES_AUDIO_HEURE = 7200;   // palier gratuit de Groq : secondes d'audio par heure
+function secondesFacturees(duree) { return Math.max(SECONDES_FACTUREES_MIN, Math.ceil(Math.max(0, +duree || 0))); }
+/* Attente avant une transcription, en secondes : fenetre glissante d'une heure. */
+function attenteAudio(resas, maintenant, besoin, limite) {
+  const l = (resas || []).filter(x => maintenant - x.t < 3600000).sort((a, b) => a.t - b.t);
+  let cumul = l.reduce((t, x) => t + x.n, 0);
+  if (cumul + besoin <= limite || besoin > limite) return 0;
+  for (const x of l) {
+    cumul -= x.n;
+    if (cumul + besoin <= limite) return Math.max(1, Math.ceil((x.t + 3600000 - maintenant) / 1000));
+  }
+  return 3600;
+}
+/* Nom de fichier attendu par Groq selon le format enregistre (audio/mp4 sur iPhone). */
+function extensionAudio(mime) {
+  const m = String(mime || '').toLowerCase();
+  if (/mp4/.test(m)) return 'mp4';
+  if (/m4a|aac/.test(m)) return 'm4a';
+  if (/webm/.test(m)) return 'webm';
+  if (/ogg|opus/.test(m)) return 'ogg';
+  if (/wav/.test(m)) return 'wav';
+  if (/mpeg|mp3/.test(m)) return 'mp3';
+  return 'mp4';
+}
+const MARQUES_COURANTES = ['Petit Bateau', 'Kiabi', 'Obaïbi', 'Okaïdi', 'Jacadi', 'Vertbaudet', 'Cyrillus', 'Sergent Major',
+  'Tape à l’œil', 'DPAM', 'Absorba', 'Catimini', 'H&M', 'Zara', 'Orchestra'];
+/* Indice donne a Whisper : il ecrit mieux les mots et marques qu'il a lus juste avant. */
+function promptDictee(marques) {
+  const vus = {}, l = [];
+  (marques || []).concat(MARQUES_COURANTES).forEach(m => {
+    const t = String(m || '').trim(), k = t.toLowerCase();
+    if (t && !vus[k]) { vus[k] = true; l.push(t); }
+  });
+  let p = 'Description d’un vêtement pour enfant à vendre sur Vinted : body, grenouillère, gigoteuse, salopette, legging, ' +
+    'taille 6 mois, coton, très bon état, petite tache. Marques : ';
+  for (const m of l) { if ((p + m).length > 560) break; p += m + ', '; }
+  return p.replace(/, $/, '.');
+}
+function nettoyerDictee(t) { return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 2000); }
+/* Ajoute la dictee a la suite du texte de Neela, avant le constat des photos s'il y en a un. */
+function ajouterDictee(texte, dictee) {
+  const d = nettoyerDictee(dictee), t = String(texte || '');
+  if (!d) return t;
+  const i = t.indexOf(ENTETE_PHOTOS);
+  const avant = (i >= 0 ? t.slice(0, i) : t).replace(/\s+$/, ''), apres = i >= 0 ? t.slice(i) : '';
+  return (avant ? avant + '\n' : '') + d + (apres ? '\n\n' + apres : '');
+}
+function formatDuree(secondes) {
+  const n = Math.max(0, Math.floor(+secondes || 0));
+  return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2);
+}
+
 const ATTENTE_AUTO_MAX = 90;
 function attenteAutomatique(secondes, parJour) { return !parJour && secondes > 0 && secondes <= ATTENTE_AUTO_MAX; }
 function texteDecompte(secondes) {
@@ -1620,6 +1719,84 @@ FEUILLES.fiche = {
   }
 };
 
+/* ---- Dictee (v3.0) : un enregistrement a la fois, en memoire seulement. L'audio part a
+   Groq puis est oublie ; il n'est jamais relu dans la page (pas de media-src). */
+let DICTEE = null;
+function dicteePossible() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
+function blocDictee(e) {
+  if (!dicteePossible()) return '';
+  if (e.dictee) return '<div class="dictee"><button class="btn danger" data-act="dicteeStop">⏹ Arrêter</button>' +
+    '<span class="petit" id="duree-dictee">' + formatDuree(0) + ' / ' + formatDuree(DUREE_MAX_DICTEE) + '</span>' +
+    '<button class="lien" data-act="dicteeAnnuler">Annuler</button></div>';
+  if (e.enCours) return '';
+  return '<div class="dictee"><button class="btn sec" data-act="dicteeDemarrer"' + (S().apiKey ? '' : ' disabled') + '>🎤 Dicter</button>' +
+    '<span class="petit doux">' + formatDuree(DUREE_MAX_DICTEE) + ' max. L’iPhone peut redemander l’accès au micro : c’est normal.</span></div>';
+}
+async function dicteeDemarrer() {
+  const s = haut(), e = s && s.etat;
+  if (!e || DICTEE || e.enCours) return;
+  let flux;
+  try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (err) {
+    e.erreur = err && err.name === 'NotAllowedError'
+      ? 'Chez Nini n’a pas accès au micro. Touche « Autoriser » quand l’iPhone le demande, ou utilise le micro du clavier.'
+      : 'Le micro n’est pas disponible. Utilise le micro du clavier.';
+    if (haut() === s) redessiner();
+    return;
+  }
+  if (haut() !== s || DICTEE) { flux.getTracks().forEach(t => t.stop()); return; }
+  const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+  const type = MediaRecorder.isTypeSupported ? types.find(t => MediaRecorder.isTypeSupported(t)) || '' : '';
+  let rec;
+  try { rec = type ? new MediaRecorder(flux, { mimeType: type }) : new MediaRecorder(flux); }
+  catch (err) { flux.getTracks().forEach(t => t.stop()); e.erreur = 'Enregistrement impossible sur cet appareil. Utilise le micro du clavier.'; return redessiner(); }
+  const d = DICTEE = { rec: rec, flux: flux, morceaux: [], debut: Date.now(), s: s, jeter: false, duree: null, fini: false, minuteur: 0 };
+  rec.ondataavailable = ev => { if (ev.data && ev.data.size) d.morceaux.push(ev.data); };
+  rec.onstop = () => dicteeFinie(d);
+  rec.start(1000);
+  e.dictee = true; e.erreur = ''; redessiner();
+  d.minuteur = setInterval(() => {
+    const ecoule = (Date.now() - d.debut) / 1000;
+    const el = document.getElementById('duree-dictee');
+    if (el) el.textContent = formatDuree(ecoule) + ' / ' + formatDuree(DUREE_MAX_DICTEE);
+    if (ecoule >= DUREE_MAX_DICTEE) dicteeArreter(false);
+  }, 250);
+}
+function dicteeArreter(jeter) {
+  const d = DICTEE;
+  if (!d) return;
+  d.jeter = d.jeter || !!jeter;
+  if (d.duree === null) d.duree = (Date.now() - d.debut) / 1000;
+  clearInterval(d.minuteur);
+  if (d.rec.state !== 'inactive') d.rec.stop(); else dicteeFinie(d);
+}
+async function dicteeFinie(d) {
+  if (d.fini) return;
+  d.fini = true;
+  clearInterval(d.minuteur);
+  d.flux.getTracks().forEach(t => t.stop());
+  if (DICTEE === d) DICTEE = null;
+  if (d.duree === null) d.duree = (Date.now() - d.debut) / 1000;
+  const s = d.s, e = s.etat;
+  e.dictee = false;
+  const blob = new Blob(d.morceaux, { type: d.rec.mimeType || 'audio/mp4' });
+  d.morceaux = [];
+  if (haut() !== s) return;
+  if (d.jeter) return redessiner();
+  if (d.duree < 1 || !blob.size) { toast('Enregistrement trop court'); return redessiner(); }
+  e.enCours = true; e.phase = 'dictee'; e.erreur = ''; redessiner();
+  try {
+    const t = await groqTranscrire(blob, d.duree);
+    if (!t) throw erreurIA('Je n’ai rien entendu. Réessaie plus près du micro.', 'vide');
+    e.texte = ajouterDictee(e.texte, t);
+    toast('Dictée ajoutée : relis-la avant de rédiger');
+  } catch (err) {
+    e.erreur = (err && err.message) || 'La dictée n’a pas marché. Utilise le micro du clavier.';
+  }
+  e.enCours = false; e.phase = '';
+  if (haut() === s) redessiner();
+}
+
 /* ---- Photos de l'article (v2.0) : en memoire dans la feuille seulement, jamais stockees */
 function blocPhotos(e) {
   const ph = e.photos || [];
@@ -1653,11 +1830,12 @@ function versJpeg(img, cote, qualite) {
 /* ---- Nouvel article : assistant en etapes (spec 6.2) */
 const ETAPES_NOUVEL = 6;
 FEUILLES.nouvel = {
+  ferme: () => dicteeArreter(true),
   titre: e => e.etape === 6 ? 'Article enregistré' : 'Nouvel article',
   init: e => {
     Object.assign(e, { etape: 1, nature: 'article', nbPieces: '2', origine: S().derniereOrigine,
       deposantId: deposantDe(S().dernierDeposantId) && !deposantDe(S().dernierDeposantId).archive ? S().dernierDeposantId : '',
-      prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', enCours: false, ia: null, photos: [], photosLues: false, phase: '',
+      prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', enCours: false, ia: null, photos: [], photosLues: false, phase: '', dictee: false,
       titre: '', description: '', categorie: '', taille: '', genre: '', etat: '', marque: '', couleur: '', matiere: '',
       prixAffiche: '', contenantId: undefined, enLigneDepuis: aujourdhui(), articleId: '', lien: '' });
   },
@@ -1673,11 +1851,11 @@ FEUILLES.nouvel = {
     if (e.etape === 3) {
       h += '<h2>Décris ' + (e.nature === 'lot' ? 'le lot' : 'l’article') + '</h2>' +
         '<textarea data-k="texte" rows="6" placeholder="Type, marque, taille, couleur, état, défauts… Tu peux dicter avec le micro du clavier, ou ajouter des photos.">' + esc(e.texte) + '</textarea>' +
-        blocPhotos(e);
+        blocDictee(e) + blocPhotos(e);
       if (!S().apiKey) h += '<div class="note">Pas de clé Groq : remplis l’annonce toi-même, ou ajoute la clé dans les réglages.</div>';
       h += erreurHtml(e.erreur);
-      h += e.enCours ? noteAssistant(e, e.phase === 'photos' ? 'L’assistant regarde les photos…' : 'L’assistant rédige l’annonce…')
-        : '<button class="btn grand" data-act="nouvelIA"' + (S().apiKey ? '' : ' disabled') + '>✨ Rédiger avec l’assistant</button>' +
+      h += e.enCours ? noteAssistant(e, e.phase === 'dictee' ? 'L’assistant écoute ta dictée…' : e.phase === 'photos' ? 'L’assistant regarde les photos…' : 'L’assistant rédige l’annonce…')
+        : '<button class="btn grand" data-act="nouvelIA"' + (S().apiKey && !e.dictee ? '' : ' disabled') + '>✨ Rédiger avec l’assistant</button>' +
           '<button class="btn sec large" data-act="nouvelManuel">Remplir moi-même</button>';
     }
     if (e.etape === 4) {
@@ -2342,6 +2520,9 @@ const ACTIONS = {
   nouvelRetour: () => { const e = haut().etat; e.erreur = ''; e.etape = e.etape === 4 ? 3 : e.etape - 1; redessiner(); },
   nouvelManuel: () => { const e = haut().etat; e.erreur = ''; if (!e.description && e.texte) e.description = e.texte; e.etape = 4; redessiner(); },
   nouvelIA: () => rediger(false),
+  dicteeDemarrer: () => dicteeDemarrer(),
+  dicteeStop: () => dicteeArreter(false),
+  dicteeAnnuler: () => dicteeArreter(true),
   photoAjouter: () => { const i = $('#fichierPhoto'); i.value = ''; i.click(); },
   photoRetirer: t => { const e = haut().etat; e.photos.splice(parseInt(t.dataset.i, 10), 1); e.photosLues = false; redessiner(); },
   nouvelRegenerer: () => rediger(true),
