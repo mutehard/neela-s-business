@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lsRg/OV8ZtPxxqSDoCNcdfGl5+VKqZVlTx9y9zAnip0='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-j/F7SHksn1nl0wxYR6Zw2OQOfaFA5Nt0n81KtdicW3g='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v1.2</title>
+<title>Chez Nini v1.5</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,20 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v1.5.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v1.8.md. Contexte : CONTEXTE.md.
 
   Historique
+    v1.5 — Article achete : le prix suggere ne descend jamais sous le prix d'achat + 1 €, arrondi
+            a 0,50 € au-dessus ; l'appli releve le prix de l'IA et le dit a Neela, avec un
+            avertissement si ce plancher depasse la fourchette Vinted estimee. Le prix d'achat
+            n'est toujours pas envoye a Groq.
+    v1.4 — Le coeur de couleur ne figure plus que sur la ligne Coloris ; la ligne 1 porte un emoji
+            d'article (type de vetement ou clin d'oeil a la marque : ⛵ Petit Bateau, 🐸
+            grenouillere), choisi par l'IA dans EMOJIS_ARTICLE, sinon deduit du nom et de la
+            categorie par l'appli.
+    v1.3 — Liste d'emojis de motifs unique et elargie (animaux, nature, vehicules, jouets), injectee
+            dans le prompt et reprise par les controles ; le nom de l'article ne porte plus la
+            marque ni la taille, et l'appli retire la marque repetee en ligne 1.
     v1.2 — L'appli s'appelle Chez Nini : titre, en-tete, nom sous l'icone, manifeste, ecran
             d'installation, pied des reglages, fichier de sauvegarde « chez-nini-AAAA-MM-JJ.json ».
             Cle de stockage et nom technique inchanges.
@@ -202,7 +213,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '1.2';
+const VERSION = '1.5';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -702,18 +713,35 @@ function validerPropositionIA(o, listes) {
   if (sug && max && sug > max) sug = max;
   if (sug && min && sug < min) sug = min;
   if (sug) sug = Math.max(50, Math.round(sug / 50) * 50);  /* arrondi a 0,50 € (prompt) */
-  const couleur = t(o.couleur, 40), annonce = controlerAnnonce(t(o.description, 5000), couleur);
+  const couleur = t(o.couleur, 40), categorie = choisir(o.categorie, listes.categories);
+  const annonce = controlerAnnonce(t(o.description, 5000), couleur, categorie);
   const titreBrut = t(o.titre, 200), titre = nettoyerTitre(titreBrut);
   if (titre !== titreBrut) annonce.corrections.unshift('titre raccourci ou nettoyé');
   return {
     corrections: annonce.corrections,
     titre: titre,
     description: annonce.texte,
-    categorie: choisir(o.categorie, listes.categories), taille: choisir(o.taille, listes.tailles),
+    categorie: categorie, taille: choisir(o.taille, listes.tailles),
     genre: choisir(o.genre, listes.genres), etat: choisir(o.etat, ETATS),
     marque: t(o.marque, 60), couleur: couleur, matiere: t(o.matiere, 80),
     prix: { min: min, max: max, suggere: sug, justification: t(p.justification, 240) }
   };
+}
+/* Plancher du prix suggere pour un article achete (decision de Guy) : prix d'achat + 1 €,
+   arrondi a 0,50 € au-dessus. 0 si l'article n'a pas de prix d'achat. Centimes. */
+const MARGE_MINI_ACHAT = 100;
+function plancherAchat(prixAchat) {
+  return prixAchat > 0 ? Math.ceil((prixAchat + MARGE_MINI_ACHAT) / 50) * 50 : 0;
+}
+/* Releve le prix suggere par l'IA au plancher si besoin. min et max restent ceux de l'IA :
+   c'est la fourchette du marche, montree a Neela pour juger. Renvoie un nouvel objet prix
+   avec plancher, releve (le prix a ete monte) et horsMarche (plancher au-dessus du max). */
+function appliquerPlancher(prix, prixAchat) {
+  const pl = plancherAchat(prixAchat), r = Object.assign({}, prix, { plancher: pl, releve: false, horsMarche: false });
+  if (!pl || r.suggere >= pl) return r;
+  r.suggere = pl; r.releve = true;
+  r.horsMarche = !!(r.max && pl > r.max);
+  return r;
 }
 /* Marque proposee -> marque deja connue si elle ne differe que par la casse, les
    accents, les espaces ou les tirets (« petit-bateau » -> « Petit Bateau »). */
@@ -741,7 +769,7 @@ const PROMPT_ANNONCE = `Tu es l'assistante de rédaction de « {{BOUTIQUE}} », 
 ## Modèle de l'annonce (champ "description")
 Respecte cet ordre, ces sauts de ligne et ces libellés. Au plus un emoji en début de ligne.
 
-[EMOJI_COULEUR] [Nom de l'article] – [Marque]
+[EMOJI_ARTICLE] [Nom de l'article] – [Marque]
 
 📏 Taille : [Taille]
 [EMOJI_COULEUR] Coloris : [Couleur(s)]
@@ -754,19 +782,20 @@ Respecte cet ordre, ces sauts de ligne et ces libellés. Au plus un emoji en dé
 ## Règles des emojis
 Principe : un emoji doit toujours illustrer ce que dit sa ligne. S'il n'existe pas d'emoji pertinent pour une ligne, n'en mets pas : la ligne commence alors directement par le texte.
 
-1. EMOJI_COULEUR : le cœur de la couleur DOMINANTE du vêtement. Il apparaît deux fois (titre et ligne Coloris), toujours le même.
+1. EMOJI_ARTICLE (ligne 1) : un emoji qui représente l'article lui-même, son type ou un clin d'œil à sa marque : Petit Bateau → ⛵, grenouillère → 🐸, pyjama ou gigoteuse → 🌙, robe → 👗, body → 👶, lot → 🎁. JAMAIS un cœur de couleur, et jamais le même emoji que la ligne Détails. À choisir dans : {{EMOJIS_ARTICLE}}
+   EMOJI_COULEUR (ligne Coloris uniquement) : le cœur de la couleur DOMINANTE du vêtement. Il n'apparaît qu'une fois dans l'annonce.
    blanc, écru : 🤍 · gris : 🩶 · noir : 🖤 · bleu marine, bleu foncé, bleu : 💙 · bleu ciel, turquoise : 🩵 · vert, kaki, sauge : 💚 · jaune, moutarde : 💛 · orange, corail : 🧡 · rouge, bordeaux : ❤️ · rose, fuchsia, rose poudré : 🩷 · violet, lilas, lavande : 💜 · beige, camel, marron : 🤎 · plusieurs couleurs sans dominante, ou lot multicolore : 🌈
 2. Taille : toujours 📏.
-3. EMOJI_DETAILS : un emoji qui représente le motif ou la particularité principale, et rien d'autre.
-   animaux : 🦊 🐰 🐻 🦁 🐘 🐳 🦕 🐝 🦋 🐞 · nature : 🌸 🌼 🍓 🍒 🌈 ☁️ 🌙 ⭐ · véhicules : 🚗 🚀 ⛵ · étoiles : ⭐ · cœurs : 💕 · nœud, volants, dentelle : 🎀 · capuche ou oreilles : 🐻 · doublure chaude, polaire, laine : ☁️ · pressions ou zip pratiques : ✨
-   Rayures, carreaux, pois, uni ou détail sans équivalent clair : PAS d'emoji, la ligne commence par « Détails : ».
+3. EMOJI_DETAILS : l'emoji qui représente le motif ou la particularité principale, et rien d'autre. Si le motif (animal, fruit, fleur, véhicule, objet) a son emoji dans cette liste, utilise-le : « petit chien brodé » → 🐶, « imprimé dinosaures » → 🦖.
+   {{EMOJIS_DETAILS}}
+   Rayures, carreaux, pois, uni ou motif absent de la liste : PAS d'emoji, la ligne commence par « Détails : ».
 4. EMOJI_ETAT, toujours valorisant : neuf avec étiquette : 🏷️ · neuf sans étiquette : ✨ · très bon état ou bon état : 🌿 · satisfaisant : pas d'emoji, la phrase reste honnête et sobre.
 5. Les lignes 📦 et 🧺 sont fixes. Ne les modifie jamais.
 6. Aucun autre emoji que ceux listés ici. Jamais d'emoji de visage, de main, de feu, d'argent, d'alerte, ni de feuilles qui tombent ou fanées.
 
 ## Règles de contenu
 - N'invente JAMAIS une information absente de la description : marque, taille, matière, défaut. Si la marque est inconnue, écris « Marque non précisée » dans l'annonce et laisse le champ "marque" vide. Si la taille est inconnue, écris « Taille : à préciser » et laisse le champ "taille" vide : Neela complétera.
-- Le nom de l'article est court et précis : type de vêtement + caractéristique principale (ex. « Body manches longues rayé », « Pyjama velours étoilé »).
+- Le nom de l'article est court et précis : type de vêtement + caractéristique principale (ex. « Body manches longues rayé », « Pyjama brodé petit chien »). Il ne contient NI la marque (elle suit le tiret) NI la taille (elle a sa ligne). Jamais « Pyjama Petit Bateau – Petit Bateau ».
 - Ligne d'état : une seule phrase de 6 à 14 mots, douce et honnête. Si Neela signale un défaut (bouloche, petite tache, couleur passée), mentionne-le clairement et gentiment, sans le minimiser.
 - Ne mentionne jamais de référence, de numéro de contenant ni de prix dans la description.
 
@@ -774,7 +803,7 @@ Principe : un emoji doit toujours illustrer ce que dit sa ligne. S'il n'existe p
 NATURE vaut "{{NATURE}}" et NB_PIECES vaut {{NB_PIECES}}. Quand NATURE vaut "lot" :
 - Le nom de l'article commence par « Lot de [NB_PIECES] » (ex. « Lot de 3 leggings »).
 - La marque de l'annonce est la marque commune, ou « Marques variées » (champ "marque" vide dans ce cas).
-- La ligne Coloris liste les couleurs des pièces ; EMOJI_COULEUR vaut 🌈 si elles sont différentes, et le champ "couleur" vaut alors « multicolore ».
+- EMOJI_ARTICLE vaut 🎁, sauf clin d'œil évident à la marque commune. La ligne Coloris liste les couleurs des pièces ; EMOJI_COULEUR vaut 🌈 si elles sont différentes, et le champ "couleur" vaut alors « multicolore ».
 - La ligne Détails décrit brièvement chaque pièce, séparées par « · ».
 - La ligne d'état peut souligner l'intérêt du lot, avec tact.
 - Le champ "categorie" est celui des pièces du lot (ex. leggings : « Pantalons et leggings »).
@@ -823,6 +852,8 @@ function promptAnnonce(p) {
   const ex = (p.exemples || []).slice(0, 10).map(x => String(x).slice(0, 1200)).filter(Boolean);
   const vars = {
     BOUTIQUE: NOM_BOUTIQUE, NATURE: lot ? 'lot' : 'article', NB_PIECES: String(nb),
+    EMOJIS_DETAILS: EMOJIS_DETAILS.map(g => g[0] + ' : ' + g[1].join(' ')).join(' · '),
+    EMOJIS_ARTICLE: EMOJIS_ARTICLE.map(g => g[0] + ' : ' + g[1].join(' ')).join(' · '),
     CATEGORIES: p.listes.categories.join(' | '), TAILLES: p.listes.tailles.join(' | '),
     GENRES: p.listes.genres.join(' | '), ETATS: ETATS.join(' | '),
     CONSIGNES: String(p.consignes || '').trim().slice(0, 2000) || 'Aucune',
@@ -853,9 +884,40 @@ const COEURS = [
 const COEURS_TOUS = COEURS.map(c => c[1]);
 /* Emojis permis dans la description renvoyee par l'IA (sans la variante FE0F, retiree
    avant comparaison). 🔖 n'y est pas : seule l'appli l'ajoute. */
-const EMOJIS_PERMIS = COEURS_TOUS.concat([EMOJI_TAILLE, '📦', '🧺', '🏷', '✨', '🌿',
-  '🦊', '🐰', '🐻', '🦁', '🐘', '🐳', '🦕', '🐝', '🦋', '🐞', '🌸', '🌼', '🍓', '🍒', '☁', '🌙', '⭐',
-  '🚗', '🚀', '⛵', '💕', '🎀']);
+/* Emojis de la ligne Details, par famille : UNE seule liste, injectee dans le prompt et
+   reprise par EMOJIS_PERMIS. Pour en ajouter, c'est ici et nulle part ailleurs. */
+const EMOJIS_DETAILS = [
+  ['animaux', ['🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🐨', '🦁', '🐯', '🐘', '🦒', '🦓', '🐒', '🐷', '🐮', '🐑', '🐴', '🦄',
+               '🐭', '🐥', '🦆', '🦉', '🐧', '🐸', '🐢', '🦕', '🦖', '🐳', '🐬', '🐟', '🐙', '🦀', '🐝', '🦋', '🐞']],
+  ['nature', ['🌸', '🌼', '🌻', '🌷', '🍓', '🍒', '🍎', '🍋', '🍉', '🥕', '🍄', '🌈', '☁️', '🌙', '⭐', '☀️', '❄️', '🌊', '🌵']],
+  ['véhicules', ['🚗', '🚜', '🚂', '🚀', '✈️', '⛵', '⚓']],
+  ['jouets et musique', ['🧸', '🎈', '⚽', '🎵']],
+  ['cœurs', ['💕']], ['nœud, volants, dentelle', ['🎀']], ['capuche ou oreilles', ['🐻']],
+  ['doublure chaude, polaire, laine', ['☁️']], ['pressions ou zip pratiques', ['✨']]
+];
+/* Emojis de la ligne 1 : l'article lui-meme. Meme principe : une seule liste. */
+const EMOJIS_ARTICLE = [
+  ['vêtements', ['👕', '👚', '👗', '👖', '🩳', '🧥', '🧶', '🩱', '🩲', '🧦', '👟', '🥿', '👒', '🧢', '🧣', '🧤']],
+  ['bébé et nuit', ['👶', '🌙', '🍼']],
+  ['clins d’œil', ['⛵', '🐸', '🎁']]
+];
+/* Repli de l'appli quand la ligne 1 n'a pas d'emoji ou porte un coeur : premier mot-cle
+   trouve dans la ligne 1 (nom et marque), sinon dans la categorie. La marque passe
+   d'abord (clin d'oeil), puis les types les plus precis. */
+const EMOJI_PAR_MOT = [
+  ['petit bateau', '⛵'], ['grenouill', '🐸'], ['pyjama', '🌙'], ['gigoteuse', '🌙'], ['body', '👶'], ['bodies', '👶'],
+  ['robe', '👗'], ['jupe', '👗'], ['legging', '👖'], ['pantalon', '👖'], ['jean', '👖'], ['short', '🩳'],
+  ['manteau', '🧥'], ['veste', '🧥'], ['blouson', '🧥'], ['pull', '🧶'], ['gilet', '🧶'], ['maillot', '🩱'],
+  ['chaussette', '🧦'], ['chausson', '🥿'], ['chaussure', '👟'], ['basket', '👟'], ['bonnet', '🧢'], ['casquette', '🧢'],
+  ['chapeau', '👒'], ['echarpe', '🧣'], ['moufle', '🧤'], ['lot', '🎁'], ['t-shirt', '👕'], ['tee-shirt', '👕'],
+  ['blouse', '👚'], ['chemise', '👚'], ['haut', '👕'], ['ensemble', '👕'], ['combinaison', '👶'], ['linge', '🌙']
+];
+function emojiDArticle(ligne1, categorie) {
+  const chercher = t => { const n = ' ' + normaliserTexte(t) + ' '; const m = EMOJI_PAR_MOT.find(x => new RegExp('[^a-z]' + x[0].replace(/-/g, '\\-')).test(n)); return m ? m[1] : ''; };
+  return chercher(sansEmojiDeTete(ligne1)) || chercher(categorie);
+}
+const EMOJIS_PERMIS = COEURS_TOUS.concat([EMOJI_TAILLE, '📦', '🧺', '🏷', '✨', '🌿'],
+  [].concat.apply([], EMOJIS_DETAILS.map(g => g[1])), [].concat.apply([], EMOJIS_ARTICLE.map(g => g[1]))).map(sansVariante);
 /* Un emoji = un pictogramme, eventuellement suivi de FE0F, d'un modificateur de teinte ou
    d'une sequence ZWJ. © ® ™ ne sont pas traites comme des emojis. */
 const RE_EMOJI = /(?![©®™])\p{Extended_Pictographic}[️\u{1F3FB}-\u{1F3FF}]*(?:‍\p{Extended_Pictographic}[️\u{1F3FB}-\u{1F3FF}]*)*/gu;
@@ -874,15 +936,12 @@ function emojiDeTete(ligne) {
 function sansEmojiDeTete(ligne) {
   return String(ligne).trimStart().replace(/^(?:(?![©®™])\p{Extended_Pictographic}[️\u{1F3FB}-\u{1F3FF}]*\s*)+/u, '');
 }
-/* Le coeur a poser sur la ligne 1 et sur la ligne Coloris, qui doivent porter le meme.
-   coeurTitre, coeurColoris : coeurs trouves en tete de ces lignes ('' si aucun ou si ce
-   n'est pas un coeur de la liste). couleur : le champ "couleur" renvoye par l'IA.
-   Renvoie un coeur de COEURS_TOUS, ou '' pour laisser les deux lignes sans coeur. */
-function choisirCoeur(coeurTitre, coeurColoris, couleur) {
-  if (coeurTitre && coeurTitre === coeurColoris) return coeurTitre;  /* coherent : on croit l'IA */
-  const c = coeurDeCouleur(couleur);
-  if (c) return c;                                                   /* desaccord : la couleur tranche */
-  return coeurTitre || coeurColoris;                                 /* couleur inconnue : le coeur present */
+/* Le coeur de la ligne Coloris, seule ligne qui en porte un (v1.4). Regle de Guy : en cas
+   de desaccord, la couleur declaree tranche ; si elle ne donne rien, on garde le coeur de
+   l'IA. coeurColoris : coeur en tete de la ligne ('' si aucun). Renvoie un coeur de
+   COEURS_TOUS, ou '' pour laisser la ligne sans coeur. */
+function choisirCoeur(coeurColoris, couleur) {
+  return coeurDeCouleur(couleur) || coeurColoris;
 }
 /* Titre : sans emoji, espaces resserres, 50 caracteres au plus coupes au dernier mot. */
 const TITRE_MAX = 50;
@@ -893,8 +952,26 @@ function nettoyerTitre(t) {
   const i = s.lastIndexOf(' ');
   return (i > 0 ? s.slice(0, i) : s.slice(0, TITRE_MAX)).replace(/[\s,;:–-]+$/, '');
 }
+/* Ligne 1 « [emoji] Nom – Marque » : retire la marque si l'IA l'a aussi mise dans le nom
+   (« Pyjama bleu Petit Bateau – Petit Bateau » -> « Pyjama bleu – Petit Bateau »). Comparaison
+   mot a mot, sans casse ni accents. Ligne rendue telle quelle si rien a retirer. */
+function retirerMarqueDuNom(ligne) {
+  const corps = sansEmojiDeTete(ligne), tete = String(ligne).trimStart().slice(0, String(ligne).trimStart().length - corps.length);
+  const i = corps.lastIndexOf(' – ');
+  if (i < 0) return ligne;
+  const mots = corps.slice(0, i).split(/\s+/).filter(Boolean), marque = corps.slice(i + 3);
+  const m = marque.split(/\s+/).map(normaliserTexte).filter(Boolean);
+  if (!m.length || m.length >= mots.length) return ligne;
+  for (let k = 0; k + m.length <= mots.length; k++) {
+    if (m.every((w, j) => normaliserTexte(mots[k + j]) === w)) {
+      mots.splice(k, m.length);
+      return tete + mots.join(' ') + ' – ' + marque;
+    }
+  }
+  return ligne;
+}
 /* Description : renvoie { texte, corrections } ; corrections nomme chaque reparation. */
-function controlerAnnonce(description, couleur) {
+function controlerAnnonce(description, couleur, categorie) {
   const corr = [];
   let lignes = String(description || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/\s+$/, ''));
   if (!lignes.join('').trim()) return { texte: '', corrections: [] };
@@ -928,18 +1005,31 @@ function controlerAnnonce(description, couleur) {
     corr.push('📏 remis sur la taille');
     return EMOJI_TAILLE + ' ' + sansEmojiDeTete(l);
   });
-  /* 5. Meme coeur sur la ligne 1 et la ligne Coloris. */
+  /* 5. Coeur de couleur : sur la ligne Coloris seulement. */
   const iT = lignes.findIndex(l => l.trim()), iC = lignes.findIndex(l => /^coloris\s*:/i.test(sansEmojiDeTete(l)));
-  if (iT >= 0 && iC >= 0) {
-    const coeurDe = l => { const e = emojiDeTete(l); return COEURS_TOUS.indexOf(e) >= 0 ? e : ''; };
-    const cT = coeurDe(lignes[iT]), cC = coeurDe(lignes[iC]);
-    let c = sansVariante(choisirCoeur(cT, cC, couleur) || '');
+  const coeurDe = l => { const e = emojiDeTete(l); return COEURS_TOUS.indexOf(e) >= 0 ? e : ''; };
+  if (iC >= 0) {
+    const cC = coeurDe(lignes[iC]);
+    let c = sansVariante(choisirCoeur(cC, couleur) || '');
     if (COEURS_TOUS.indexOf(c) < 0) c = '';
-    if (c !== cT || c !== cC) {
-      corr.push('cœur harmonisé');
-      const poser = l => (c ? (c === '❤' ? '❤️' : c) + ' ' : '') + sansEmojiDeTete(l);
-      lignes[iT] = poser(lignes[iT]); lignes[iC] = poser(lignes[iC]);
+    if (c !== cC) {
+      corr.push('cœur de couleur corrigé');
+      lignes[iC] = (c ? (c === '❤' ? '❤️' : c) + ' ' : '') + sansEmojiDeTete(lignes[iC]);
     }
+  }
+  /* 5 bis. Ligne 1 : un emoji d'article, jamais un coeur. */
+  if (iT >= 0 && iT !== iC) {
+    const e = emojiDeTete(lignes[iT]);
+    if (!e || COEURS_TOUS.indexOf(e) >= 0) {
+      const a = emojiDArticle(lignes[iT], categorie);
+      const l1 = (a ? a + ' ' : '') + sansEmojiDeTete(lignes[iT]);
+      if (l1 !== lignes[iT]) { lignes[iT] = l1; corr.push(e ? 'cœur du titre remplacé' : 'emoji d’article ajouté'); }
+    }
+  }
+  /* 6. Marque repetee dans le nom de la ligne 1. */
+  if (iT >= 0) {
+    const l1 = retirerMarqueDuNom(lignes[iT]);
+    if (l1 !== lignes[iT]) { lignes[iT] = l1; corr.push('marque en double retirée'); }
   }
   return { texte: lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim(), corrections: corr.filter((x, i) => corr.indexOf(x) === i) };
 }
@@ -1416,8 +1506,10 @@ FEUILLES.nouvel = {
     if (e.etape === 4) {
       h += '<h2>L’annonce</h2>';
       if (e.ia && e.ia.prix.suggere) h += '<div class="ia-prix">Prix conseillé : <b>' + esc(euros(e.ia.prix.suggere)) + '</b>' +
-        (e.ia.prix.min && e.ia.prix.max ? ' (de ' + esc(euros(e.ia.prix.min)) + ' à ' + esc(euros(e.ia.prix.max)) + ')' : '') +
-        (e.ia.prix.justification ? '<div class="petit">' + esc(e.ia.prix.justification) + '</div>' : '') + '</div>';
+        (e.ia.prix.min && e.ia.prix.max ? (e.ia.prix.releve ? ' (marché estimé : de ' : ' (de ') + esc(euros(e.ia.prix.min)) + ' à ' + esc(euros(e.ia.prix.max)) + ')' : '') +
+        (e.ia.prix.justification ? '<div class="petit">' + esc(e.ia.prix.justification) + '</div>' : '') +
+        (e.ia.prix.releve ? '<div class="petit"><b>Relevé au minimum rentable</b> : prix payé ' + esc(euros(lireEuros(e.prixAchat) || 0)) + ' + 1 €.</div>' : '') +
+        (e.ia.prix.horsMarche ? '<div class="petit">Attention : c’est au-dessus de ce qui se vend sur Vinted pour cet article. La vente risque d’être lente.</div>' : '') + '</div>';
       if (e.ia && e.ia.corrections && e.ia.corrections.length)
         h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
       h += champsAnnonce(e);
@@ -2081,6 +2173,7 @@ const ACTIONS = {
       const brut = await groqJson(construireDemande({ nature: e.nature, nbPieces: parseInt(e.nbPieces, 10) || 2, texte: e.texte }), 'annonce');
       const p = validerPropositionIA(brut, S().listes);
       p.marque = rapprocherMarque(p.marque, marquesConnues());
+      if (e.origine === 'achat') p.prix = appliquerPlancher(p.prix, lireEuros(e.prixAchat) || 0);
       e.ia = p;
       ['titre', 'description', 'categorie', 'taille', 'genre', 'etat', 'marque', 'couleur', 'matiere'].forEach(k => { e[k] = p[k]; });
       if (p.prix.suggere) e.prixAffiche = centimesVersSaisie(p.prix.suggere);
