@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-g8M6XDW/Da2Ns8Kx/7WyUB8voaQdRE6l0TOHoIyvUJY='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9dd37E6cGzZ/2ojMx0BgBXlvBmerg2TllTkjePev3Z8='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v3.0</title>
+<title>Chez Nini v3.1</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,13 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v3.0.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v3.1.md. Contexte : CONTEXTE.md.
 
   Historique
+    v3.1 — Marque mieux reconnue : liste de reference d'environ 80 marques (indice Whisper, les
+        marques de Neela en premier), regle du prompt (« polo Lacoste » -> Lacoste), reperage
+        par l'appli insensible aux accents et aux espaces (« la coste »), indique au modele
+        et pose si l'IA laisse la marque vide ; noms ambigus (Puma, Gap…) jamais reperes.
     v3.0 — Saisie par la voix : bouton Dicter, enregistrement de 60 s au plus avec duree affichee,
         transcription par Whisper (Groq, francais, vocabulaire et marques en indice), texte
         ajoute a la description et modifiable avant la redaction ; audio jamais conserve ni
@@ -245,7 +249,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '3.0';
+const VERSION = '3.1';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -517,7 +521,8 @@ async function chargerModeles() {
    du prompt est dans le bloc metier (promptAnnonce). */
 function construireDemande(entree) {
   const p = promptAnnonce({ nature: entree.nature, nbPieces: entree.nbPieces, texte: entree.texte,
-    listes: S().listes, consignes: S().ton.instructions, faits: entree.faits, texteActuel: entree.texteActuel });
+    listes: S().listes, consignes: S().ton.instructions, faits: entree.faits, texteActuel: entree.texteActuel,
+    marqueReperee: entree.marqueReperee });
   return { model: modeleDe('texte'), max_tokens: 2000, temperature: 0.7,
            messages: [{ role: 'system', content: p.systeme }, { role: 'user', content: p.utilisateur }] };
 }
@@ -877,6 +882,7 @@ Principe : un emoji doit toujours illustrer ce que dit sa ligne. S'il n'existe p
 6. Hors ligne Détails, aucun autre emoji que ceux listés ici. Nulle part d'emoji de visage, de main, de feu, d'argent, d'alerte, ni de feuilles qui tombent ou fanées.
 
 ## Règles de contenu
+- Marque : un nom propre placé juste après le type de vêtement (« polo Lacoste », « body Petit Bateau », « jean Levi’s ») ou introduit par « de chez », « de la marque », « du » (« un pull de chez Zara », « du Kiabi ») est la marque. Écris-la avec son orthographe officielle, même si la dictée l'a déformée (« la coste » → Lacoste, « petit bateau » → Petit Bateau). Si une MARQUE REPÉRÉE est indiquée, c'est elle, sauf si la description dit clairement le contraire. Un motif ou un personnage n'est pas une marque (« motif puma », « imprimé lapin »).
 - N'invente JAMAIS une information absente de la description : marque, taille, matière, défaut. Si la marque est inconnue, écris « Marque non précisée » dans l'annonce et laisse le champ "marque" vide. Si la taille est inconnue, écris « Taille : à préciser » et laisse le champ "taille" vide : Neela complétera.
 - Le nom de l'article est court et précis : type de vêtement + caractéristique principale (ex. « Body manches longues rayé », « Pyjama brodé petit chien »). Il ne contient NI la marque (elle suit le tiret) NI la taille (elle a sa ligne). Jamais « Pyjama Petit Bateau – Petit Bateau ».
 - Ligne Détails : la description factuelle (motif, particularités, matière), puis une petite phrase qui fait craquer, de préférence en jouant sur le motif ou la couleur, 25 mots au plus pour toute la ligne. Inspirations, à ne pas recopier :
@@ -951,6 +957,7 @@ function promptAnnonce(p) {
       '\nDESCRIPTION DE NEELA : ' + String(p.texte || '').slice(0, 3000) +
       (String(p.texte || '').indexOf(ENTETE_PHOTOS) >= 0 ? '\n(Les lignes après « ' + ENTETE_PHOTOS + ' » viennent d’une lecture ' +
         'automatique des photos. Si elles contredisent le reste de la description, la description de Neela fait foi.)' : '') +
+      (p.marqueReperee ? '\nMARQUE REPÉRÉE DANS LA DESCRIPTION : ' + String(p.marqueReperee).slice(0, 60) : '') +
       complementRegeneration(p.faits, p.texteActuel)
   };
 }
@@ -1243,12 +1250,72 @@ function extensionAudio(mime) {
   if (/mpeg|mp3/.test(m)) return 'mp3';
   return 'mp4';
 }
-const MARQUES_COURANTES = ['Petit Bateau', 'Kiabi', 'Obaïbi', 'Okaïdi', 'Jacadi', 'Vertbaudet', 'Cyrillus', 'Sergent Major',
-  'Tape à l’œil', 'DPAM', 'Absorba', 'Catimini', 'H&M', 'Zara', 'Orchestra'];
+/* ---- Marques (v3.1). Une entree : [nom officiel, variantes ecrites ou entendues]. L'ordre
+   compte pour l'indice Whisper, borne a 600 caracteres : les plus vendues d'abord. */
+const MARQUES_REFERENCE = [
+  ['Petit Bateau'], ['Kiabi'], ['Obaïbi'], ['Okaïdi'], ['Jacadi'], ['Vertbaudet'], ['Cyrillus'], ['Sergent Major'],
+  ['Tape à l’œil', 'TAO'], ['DPAM', 'Du Pareil au Même'], ['Lacoste'], ['Ralph Lauren'], ['Bonpoint'],
+  ['Tartine et Chocolat'], ['Absorba'], ['Catimini'], ['H&M'], ['Zara'], ['Orchestra'], ['Natalys'], ['Grain de Blé'],
+  ['Petit Béguin'], ['Tommy Hilfiger'], ['Kenzo'], ['Levi’s'], ['Nike'], ['Adidas'], ['IKKS'], ['Carrément Beau'],
+  ['Boboli'], ['Mayoral'], ['Name it'], ['Noukie’s'], ['Lupilu'], ['In Extenso'], ['Gémo'], ['La Halle'],
+  ['Primark'], ['Benetton'], ['Timberland'], ['Kickers'], ['Bellerose'], ['Bonton'], ['Burberry'], ['Billieblush'],
+  ['Lili Gaufrette'], ['Cadet Rousselle'], ['Jean Bourget'], ['Z Génération', 'Z'], ['Disney'], ['Uniqlo'],
+  ['Monoprix', 'Bout’Chou'], ['Decathlon', 'Kipsta', 'Quechua'], ['Calvin Klein'], ['Hugo Boss', 'Boss'],
+  ['Le Coq Sportif'], ['Napapijri'], ['The North Face'], ['Columbia'], ['Quiksilver'], ['Roxy'], ['Billabong'],
+  ['Moncler'], ['Little Marc Jacobs'], ['Zadig et Voltaire', 'Zadig & Voltaire'], ['Liu Jo'], ['Tommy Jeans'],
+  ['Gap'], ['Mango'], ['Puma'], ['Converse'], ['Vans'], ['Guess'], ['Tex'], ['Chipie'], ['Sucre d’Orge'], ['Aster']
+];
+/* Noms qui sont aussi des mots courants (« motif puma », « petite chipie ») : ils aident
+   Whisper a les ecrire, mais l'appli ne les repere jamais seule. */
+const MARQUES_AMBIGUES = ['Gap', 'Mango', 'Puma', 'Converse', 'Vans', 'Guess', 'Tex', 'Chipie', 'Sucre d’Orge', 'Aster', 'Z', 'Boss'];
+/* Mots d'une chaine, sans accents ni ponctuation (« Levi’s » -> levi s, « H&M » -> h&m). */
+function motsMarque(x) { return normaliserTexte(x).replace(/[^a-z0-9&]+/g, ' ').trim().split(' ').filter(Boolean); }
+/* Marques citees dans un texte. Comparaison sur les mots colles, pour retrouver une
+   marque que la dictee a coupee ou collee (« la coste », « petitbateau »). Renvoie les
+   noms officiels distincts, dans l'ordre de la liste. Les marques de Neela comptent aussi,
+   sauf les noms ambigus. */
+function marquesCitees(texte, marquesNeela) {
+  const mots = motsMarque(texte);
+  const amb = MARQUES_AMBIGUES.map(m => motsMarque(m).join(''));
+  const entrees = MARQUES_REFERENCE.map(e => e.slice())
+    .concat((marquesNeela || []).map(m => [String(m || '').trim()]));
+  const trouvees = [];
+  entrees.forEach(e => {
+    const nom = e[0];
+    if (!nom || trouvees.some(t => motsMarque(t).join('') === motsMarque(nom).join(''))) return;
+    const ok = e.some(v => {
+      const cle = motsMarque(v).join('');
+      if (cle.length < 3 || amb.indexOf(cle) >= 0) return false;
+      const nMax = motsMarque(v).length + 1;
+      for (let i = 0; i < mots.length; i++) {
+        let c = '';
+        for (let j = i; j < mots.length && j < i + nMax; j++) { c += mots[j]; if (c === cle) return true; if (c.length >= cle.length) break; }
+      }
+      return false;
+    });
+    if (ok) trouvees.push(nom);
+  });
+  return trouvees;
+}
+/* Une seule marque citee : c'est elle. Deux ou plus (« taille comme du Kiabi ») : on ne
+   tranche pas, le modele lit la phrase. */
+function marqueReperee(texte, marquesNeela) {
+  const l = marquesCitees(texte, marquesNeela);
+  return l.length === 1 ? l[0] : '';
+}
+/* Si l'IA a laisse la marque vide alors qu'une marque a ete reperee : la poser, et
+   remplacer « Marque non précisée » dans l'annonce. Une marque deja remplie (par l'IA ou
+   verifiee par Neela) n'est jamais touchee. */
+function appliquerMarqueReperee(p, reperee) {
+  if (!reperee || String(p.marque || '').trim()) return p;
+  const q = Object.assign({}, p, { marque: reperee, corrections: (p.corrections || []).concat('marque repérée : ' + reperee) });
+  q.description = String(p.description || '').replace(/Marque non précisée/i, reperee);
+  return q;
+}
 /* Indice donne a Whisper : il ecrit mieux les mots et marques qu'il a lus juste avant. */
 function promptDictee(marques) {
   const vus = {}, l = [];
-  (marques || []).concat(MARQUES_COURANTES).forEach(m => {
+  (marques || []).concat(MARQUES_REFERENCE.map(e => e[0])).forEach(m => {
     const t = String(m || '').trim(), k = t.toLowerCase();
     if (t && !vus[k]) { vus[k] = true; l.push(t); }
   });
@@ -2843,12 +2910,13 @@ async function rediger(regen) {
     }
     const r = await envoyerAvecAttente(s, () => {
       const faits = regen ? faitsVerifies(e) : {};
-      return { faits: faits, body: construireDemande({ nature: e.nature, nbPieces: parseInt(e.nbPieces, 10) || 2, texte: e.texte,
-        faits: faits, texteActuel: regen ? e.description : '' }) };
+      const reperee = faits.marque ? '' : marqueReperee(e.texte, marquesConnues());
+      return { faits: faits, reperee: reperee, body: construireDemande({ nature: e.nature, nbPieces: parseInt(e.nbPieces, 10) || 2, texte: e.texte,
+        faits: faits, texteActuel: regen ? e.description : '', marqueReperee: reperee }) };
     }, 'annonce');
     if (!r) return annule();
     const brut = r.brut, faits = r.d.faits;
-    let p = imposerFaits(validerPropositionIA(brut, S().listes), faits);
+    let p = appliquerMarqueReperee(imposerFaits(validerPropositionIA(brut, S().listes), faits), r.d.reperee);
     p.marque = rapprocherMarque(p.marque, marquesConnues());
     if (e.origine === 'achat') p.prix = appliquerPlancher(p.prix, lireEuros(e.prixAchat) || 0);
     e.ia = p;
