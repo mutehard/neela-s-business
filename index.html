@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1JHsjk120YUp7jLTPEQ9wFxGfStLbbn+cbjlzJafoi8='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QMRp5GaMuLnT/ICjI9oVd8IpLosVEQQv1fsgd4R4p0E='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v1.9</title>
+<title>Chez Nini v2.0</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,13 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v1.12.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v2.0.md. Contexte : CONTEXTE.md.
 
   Historique
+    v2.0 — Saisie par photo : jusqu'a 2 photos (le vetement, l'etiquette) lues par le modele
+        de vision, qui ecrit un constat court ajoute a la description sous « D'apres les
+        photos », puis la redaction habituelle ecrit l'annonce ; photos jamais stockees,
+        estimation du quota au forfait par image, choix du modele de vision dans les reglages.
     v1.9 — Attente automatique avant l'envoi a l'assistant : quand le quota de la minute est
             plein (estimation locale ou refus 429 de Groq de moins de 90 s), l'appli affiche un
             decompte, puis envoie toute seule la demande construite avec les champs a jour ;
@@ -198,6 +202,10 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
   padding: calc(24px + env(safe-area-inset-top)) 22px 40px; }
 #gate ol { padding-left: 22px; } #gate li { margin: 12px 0; font-size: 17px; }
 .offscreen { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.photos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
+.vignette { position: relative; }
+.vignette img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; display: block; }
+.vignette .lien { position: absolute; top: -8px; right: -8px; background: #fff; border-radius: 50%; width: 26px; height: 26px; padding: 0; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 </style>
 </head>
 <body>
@@ -221,6 +229,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
 <div id="sheets"></div>
 <div id="toast" class="hidden"></div>
 <input type="file" id="fichierImport" accept="application/json,.json" class="offscreen">
+<input type="file" id="fichierPhoto" accept="image/*" class="offscreen">
 <script>
 'use strict';
 /* =========================================================================
@@ -230,7 +239,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '1.9';
+const VERSION = '2.0';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -386,7 +395,7 @@ function poserVerrou(modele, secondes, parJour) {
 
 /* Reservation dans la minute glissante : prompt estime (environ 3 caracteres par jeton)
    plus la marge de reponse, comme Groq l'oppose a l'admission. */
-function estimerJetons(body) { return Math.ceil(JSON.stringify(body.messages).length / 3) + (body.max_tokens || 0); }
+function estimerJetons(body) { return jetonsDemande(body.messages, body.max_tokens); }
 function attenteMinute(modele, estim) {
   const t = Date.now();
   S().reservations = S().reservations.filter(x => t - x.t < 60000);
@@ -496,7 +505,7 @@ async function chargerModeles() {
   return S().modelesDispo;
 }
 
-/* La seule charge utile envoyee a Groq en phase 1 : la redaction d'une annonce. Elle
+/* Charge utile de la redaction d'une annonce (la lecture des photos est a part). Elle
    contient le texte de Neela, la nature de l'article, les listes fermees et son style.
    Jamais de deposant, de prix d'achat, de contenant ni de donnee d'inventaire. Le texte
    du prompt est dans le bloc metier (promptAnnonce). */
@@ -505,6 +514,15 @@ function construireDemande(entree) {
     listes: S().listes, consignes: S().ton.instructions, faits: entree.faits, texteActuel: entree.texteActuel });
   return { model: modeleDe('texte'), max_tokens: 2000, temperature: 0.7,
            messages: [{ role: 'system', content: p.systeme }, { role: 'user', content: p.utilisateur }] };
+}
+
+/* Lecture des photos (v2.0) : un appel au modele de vision, prompt court, reponse courte.
+   La redaction de l'annonce reste un second appel au modele texte : envoyer le prompt
+   d'annonce avec deux images depasserait le quota de la minute du modele de vision. */
+function construireDemandePhotos(e) {
+  const content = [{ type: 'text', text: promptPhotos((e.photos || []).length, e.nature, e.nbPieces) }]
+    .concat((e.photos || []).slice(0, MAX_PHOTOS).map(ph => ({ type: 'image_url', image_url: { url: ph.grande } })));
+  return { model: modeleDe('vision'), max_tokens: 600, temperature: 0.2, messages: [{ role: 'user', content: content }] };
 }
 
 /* =========================================================================
@@ -886,7 +904,10 @@ function promptAnnonce(p) {
   return {
     systeme: PROMPT_ANNONCE.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => k in vars ? vars[k] : m),
     utilisateur: 'NATURE : ' + vars.NATURE + '\nNB_PIECES : ' + vars.NB_PIECES +
-      '\nDESCRIPTION DE NEELA : ' + String(p.texte || '').slice(0, 3000) + complementRegeneration(p.faits, p.texteActuel)
+      '\nDESCRIPTION DE NEELA : ' + String(p.texte || '').slice(0, 3000) +
+      (String(p.texte || '').indexOf(ENTETE_PHOTOS) >= 0 ? '\n(Les lignes après « ' + ENTETE_PHOTOS + ' » viennent d’une lecture ' +
+        'automatique des photos. Si elles contredisent le reste de la description, la description de Neela fait foi.)' : '') +
+      complementRegeneration(p.faits, p.texteActuel)
   };
 }
 /* Regeneration (v1.7) : les champs que Neela a remplis ou corriges a la main font foi.
@@ -1097,6 +1118,60 @@ function controlerAnnonce(description, couleur, categorie) {
 }
 /* Attente automatique (v1.9) : au-dela de ATTENTE_AUTO_MAX secondes, ou pour la limite du
    jour, on garde le message de pause ; en deca, l'appli patiente avec un decompte. */
+/* ---- 7.3 Photos (v2.0) */
+/* Deux photos au plus par appel : Groq en refuse trois (constate dans Coach). C'est le
+   seul endroit a changer si un jour l'API en accepte davantage. */
+const MAX_PHOTOS = 2;
+const JETONS_PAR_IMAGE = 1900;
+/* Estimation d'une demande : 1 jeton pour 3 caracteres de texte, un forfait par image
+   (son data-URI en base64 ferait croire a des dizaines de milliers de jetons), plus la
+   marge de reponse. */
+function jetonsDemande(messages, maxTokens) {
+  let images = 0;
+  const texte = JSON.stringify(messages || [], (k, v) => {
+    if (v && typeof v === 'object' && v.type === 'image_url') { images++; return ''; }
+    return v;
+  });
+  return Math.ceil(texte.length / 3) + images * JETONS_PAR_IMAGE + (maxTokens || 0);
+}
+const CHAMPS_PHOTO = [['type', 'Type'], ['marque', 'Marque'], ['taille', 'Taille (étiquette)'], ['couleur', 'Couleur'],
+  ['matiere', 'Matière'], ['motifs', 'Motifs'], ['etat', 'État'], ['defauts', 'Défauts visibles'], ['details', 'Détails']];
+const ENTETE_PHOTOS = 'D’après les photos :';
+function promptPhotos(n, nature, nbPieces) {
+  const quoi = nature === 'lot' ? 'un lot de ' + Math.max(2, parseInt(nbPieces, 10) || 2) + ' vêtements pour enfant'
+    : 'un vêtement pour enfant';
+  return 'Tu regardes ' + (n > 1 ? n + ' photos' : 'une photo') + ' de ' + quoi + ' que la boutique ' + NOM_BOUTIQUE +
+    ' va vendre sur Vinted. Note seulement ce que tu vois, sans rien inventer. Lis l’étiquette si elle est visible ' +
+    '(marque, taille, composition).\n' +
+    'Réponds uniquement en JSON, en français, avec ces clés (chaîne vide si tu ne sais pas) : ' +
+    '{"type":"","marque":"","taille":"","couleur":"","matiere":"","motifs":"","etat":"","defauts":"","details":""}\n' +
+    '- type : la nature du vêtement (body, pyjama, robe, gilet…).\n' +
+    '- taille : telle qu’elle est écrite sur l’étiquette.\n' +
+    '- etat : « neuf avec étiquette » si l’étiquette du magasin est encore attachée, sinon ton impression en quelques mots.\n' +
+    '- defauts : taches, trous, bouloches, couleurs passées ; « aucun visible » s’il n’y en a pas.\n' +
+    '- details : finitions et petits plus (boutons pression, broderie, col, poches, doublure…).\n' +
+    'Phrases très courtes. Pas de prix.';
+}
+/* Reponse du modele de vision -> lignes « Libelle : valeur », jamais recopiee telle quelle :
+   seules les cles attendues, en texte d'une ligne, 160 caracteres au plus. */
+function texteDesPhotos(brut) {
+  if (!brut || typeof brut !== 'object') return '';
+  return CHAMPS_PHOTO.map(c => {
+    const v = brut[c[0]];
+    if (typeof v !== 'string' && typeof v !== 'number') return '';
+    const t = String(v).replace(/\s+/g, ' ').trim().slice(0, 160);
+    return t ? c[1] + ' : ' + t : '';
+  }).filter(Boolean).join('\n');
+}
+/* Ajoute le constat sous ENTETE_PHOTOS, a la fin du texte de Neela. Un constat precedent
+   (photos changees) est remplace, jamais empile ; ce que Neela a ecrit avant reste. */
+function ajouterConstatPhotos(texte, constat) {
+  const t = String(texte || ''), i = t.indexOf(ENTETE_PHOTOS);
+  const base = (i >= 0 ? t.slice(0, i) : t).replace(/\s+$/, '');
+  if (!constat) return base;
+  return (base ? base + '\n\n' : '') + ENTETE_PHOTOS + '\n' + constat;
+}
+
 const ATTENTE_AUTO_MAX = 90;
 function attenteAutomatique(secondes, parJour) { return !parJour && secondes > 0 && secondes <= ATTENTE_AUTO_MAX; }
 function texteDecompte(secondes) {
@@ -1545,6 +1620,36 @@ FEUILLES.fiche = {
   }
 };
 
+/* ---- Photos de l'article (v2.0) : en memoire dans la feuille seulement, jamais stockees */
+function blocPhotos(e) {
+  const ph = e.photos || [];
+  let h = '<div class="photos">' + ph.map((p, i) => '<div class="vignette"><img src="' + esc(p.vignette) + '" alt="Photo ' + (i + 1) + '">' +
+    (e.enCours ? '' : '<button class="lien" data-act="photoRetirer" data-i="' + i + '" aria-label="Retirer la photo ' + (i + 1) + '">✕</button>') + '</div>').join('');
+  if (ph.length < MAX_PHOTOS && !e.enCours)
+    h += '<button class="btn sec" data-act="photoAjouter">📷 ' + (ph.length ? 'Une autre photo' : 'Ajouter une photo') + '</button>';
+  h += '</div>';
+  if (!ph.length) h += '<div class="petit doux">Jusqu’à ' + MAX_PHOTOS + ' photos : le vêtement à plat, puis l’étiquette (marque et taille).</div>';
+  return h;
+}
+async function chargerImage(file) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (e) { /* Safari ancien */ }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ko(new Error('Image illisible')); im.src = url; });
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 4000); }
+}
+function versJpeg(img, cote, qualite) {
+  const sc = Math.min(1, cote / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+  const cx = c.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+  cx.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', qualite);
+}
+
 /* ---- Nouvel article : assistant en etapes (spec 6.2) */
 const ETAPES_NOUVEL = 6;
 FEUILLES.nouvel = {
@@ -1552,7 +1657,7 @@ FEUILLES.nouvel = {
   init: e => {
     Object.assign(e, { etape: 1, nature: 'article', nbPieces: '2', origine: S().derniereOrigine,
       deposantId: deposantDe(S().dernierDeposantId) && !deposantDe(S().dernierDeposantId).archive ? S().dernierDeposantId : '',
-      prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', enCours: false, ia: null,
+      prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', enCours: false, ia: null, photos: [], photosLues: false, phase: '',
       titre: '', description: '', categorie: '', taille: '', genre: '', etat: '', marque: '', couleur: '', matiere: '',
       prixAffiche: '', contenantId: undefined, enLigneDepuis: aujourdhui(), articleId: '', lien: '' });
   },
@@ -1567,10 +1672,11 @@ FEUILLES.nouvel = {
     if (e.etape === 2) h += '<h2>D’où vient ' + (e.nature === 'lot' ? 'ce lot' : 'cet article') + ' ?</h2>' + champsOrigine(e);
     if (e.etape === 3) {
       h += '<h2>Décris ' + (e.nature === 'lot' ? 'le lot' : 'l’article') + '</h2>' +
-        '<textarea data-k="texte" rows="6" placeholder="Type, marque, taille, couleur, état, défauts… Tu peux dicter avec le micro du clavier.">' + esc(e.texte) + '</textarea>';
+        '<textarea data-k="texte" rows="6" placeholder="Type, marque, taille, couleur, état, défauts… Tu peux dicter avec le micro du clavier, ou ajouter des photos.">' + esc(e.texte) + '</textarea>' +
+        blocPhotos(e);
       if (!S().apiKey) h += '<div class="note">Pas de clé Groq : remplis l’annonce toi-même, ou ajoute la clé dans les réglages.</div>';
       h += erreurHtml(e.erreur);
-      h += e.enCours ? noteAssistant(e, 'L’assistant rédige l’annonce…')
+      h += e.enCours ? noteAssistant(e, e.phase === 'photos' ? 'L’assistant regarde les photos…' : 'L’assistant rédige l’annonce…')
         : '<button class="btn grand" data-act="nouvelIA"' + (S().apiKey ? '' : ' disabled') + '>✨ Rédiger avec l’assistant</button>' +
           '<button class="btn sec large" data-act="nouvelManuel">Remplir moi-même</button>';
     }
@@ -1939,12 +2045,13 @@ FEUILLES.importer = {
 FEUILLES.reglages = {
   titre: () => 'Réglages',
   init: e => {
-    Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), instructions: S().ton.instructions,
+    Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), modeleVision: modeleDe('vision'), instructions: S().ton.instructions,
       tailles: S().listes.tailles.join('\n'), categories: S().listes.categories.join('\n'), genres: S().listes.genres.join('\n'),
       seuil: String(S().seuilInvendusJours), message: '', enCours: false });
   },
   corps: e => {
     const modeles = dedoublonner([e.modeleTexte].concat(S().modelesDispo));
+    const modelesVision = dedoublonner([e.modeleVision].concat(S().modelesDispo));
     let h = '<div class="carte"><h2>Assistant (Groq)</h2>' +
       champ('Clé Groq', entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"')) +
       '<div class="petit doux">Ne communique jamais cette clé, à personne. Elle reste sur cet iPhone et n’est jamais dans les sauvegardes.</div>' +
@@ -1954,7 +2061,8 @@ FEUILLES.reglages = {
       '<li>Ouvre <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com</a> et crée un compte gratuit.</li>' +
       '<li>Dans « API Keys », touche « Create API Key ».</li><li>Copie la clé (elle commence par gsk_).</li><li>Colle-la ci-dessus, puis « Enregistrer ».</li></ol></details>' +
       champ('Modèle de rédaction', '<select data-k="modeleTexte">' + optionsHtml(modeles, e.modeleTexte) + '</select>') +
-      '<div class="boutons"><button class="btn sec" data-act="modelesActualiser">Actualiser la liste</button><button class="btn sec" data-act="modeleEnregistrer">Choisir ce modèle</button></div>' +
+      champ('Modèle de lecture des photos', '<select data-k="modeleVision">' + optionsHtml(modelesVision, e.modeleVision) + '</select>') +
+      '<div class="boutons"><button class="btn sec" data-act="modelesActualiser">Actualiser la liste</button><button class="btn sec" data-act="modeleEnregistrer">Choisir ces modèles</button></div>' +
       (S().journalGroq.length ? '<details><summary class="petit">Derniers échanges avec Groq</summary>' + S().journalGroq.slice().reverse().map(x => {
         const d = new Date(x.t);
         return '<div class="petit" style="margin:6px 0">' + esc(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + (x.s === 200 ? 'OK' : (x.s || 'réseau')) + ' · ' + x.e + ' · ' + x.m) + (x.d ? '<br>' + esc(x.d) : '') + '</div>';
@@ -2234,6 +2342,8 @@ const ACTIONS = {
   nouvelRetour: () => { const e = haut().etat; e.erreur = ''; e.etape = e.etape === 4 ? 3 : e.etape - 1; redessiner(); },
   nouvelManuel: () => { const e = haut().etat; e.erreur = ''; if (!e.description && e.texte) e.description = e.texte; e.etape = 4; redessiner(); },
   nouvelIA: () => rediger(false),
+  photoAjouter: () => { const i = $('#fichierPhoto'); i.value = ''; i.click(); },
+  photoRetirer: t => { const e = haut().etat; e.photos.splice(parseInt(t.dataset.i, 10), 1); e.photosLues = false; redessiner(); },
   nouvelRegenerer: () => rediger(true),
   iaAnnuler: () => { haut().etat.annuler = true; },
   nouvelEncore: () => { fermer(1); ouvrir('nouvel'); },
@@ -2408,9 +2518,10 @@ const ACTIONS = {
     if (haut() === s) redessiner();
   },
   modeleEnregistrer: () => {
-    const v = String(haut().etat.modeleTexte || '');
-    S().modeles.texte = v === MODELES_DEFAUT.texte ? '' : v; save();
-    haut().etat.message = 'Modèle de rédaction : ' + modeleDe('texte'); redessiner();
+    const e = haut().etat, v = String(e.modeleTexte || ''), w = String(e.modeleVision || '');
+    S().modeles.texte = v === MODELES_DEFAUT.texte ? '' : v;
+    S().modeles.vision = w === MODELES_DEFAUT.vision ? '' : w; save();
+    e.message = 'Rédaction : ' + modeleDe('texte') + ' · photos : ' + modeleDe('vision'); redessiner();
   },
   styleEnregistrer: () => {
     const e = haut().etat;
@@ -2511,34 +2622,51 @@ function noteAssistant(e, texte) {
   return '<div class="note">' + texte + '</div>';
 }
 
+/* Envoi avec attente automatique (v1.9), commun a la lecture des photos et a la
+   redaction. La demande est construite au moment de l'envoi : ce que Neela corrige
+   pendant le decompte est pris en compte. Deux attentes au plus, jamais de boucle.
+   Renvoie { brut, d }, ou null si Neela annule. */
+async function envoyerAvecAttente(s, construire, emploi) {
+  for (let tour = 0; ; tour++) {
+    const d = construire();
+    const w = delaiAvantEnvoi(d.body);
+    if (w.secondes && attenteAutomatique(w.secondes, w.parJour) && tour < 2) {
+      if (!(await decompter(s, w.secondes))) return null;
+      continue;
+    }
+    try { return { brut: await groqJson(d.body, emploi), d: d }; }
+    catch (err) {
+      const v = S().verrous[d.body.model];
+      if (err.type === 'quota' && tour < 2 && attenteAutomatique(err.secondes, v && v.parJour)) continue;
+      throw err;
+    }
+  }
+}
+
 async function rediger(regen) {
   const s = haut(), e = s.etat;
-  if (!String(e.texte || '').trim() && !(regen && String(e.description || '').trim())) { e.erreur = 'Décris d’abord l’article en quelques mots.'; return redessiner(); }
-  e.enCours = true; e.erreur = ''; redessiner();
-  /* La demande est construite au moment de l'envoi : ce que Neela corrige pendant le
-     decompte est pris en compte. Deux attentes au plus, jamais de boucle. */
-  const demande = () => {
-    const faits = regen ? faitsVerifies(e) : {};
-    return { faits: faits, body: construireDemande({ nature: e.nature, nbPieces: parseInt(e.nbPieces, 10) || 2, texte: e.texte,
-      faits: faits, texteActuel: regen ? e.description : '' }) };
-  };
+  const aLire = !regen && e.photos.length > 0 && !e.photosLues;
+  if (!String(e.texte || '').trim() && !aLire && !(regen && String(e.description || '').trim())) { e.erreur = 'Décris d’abord l’article en quelques mots, ou ajoute une photo.'; return redessiner(); }
+  e.enCours = true; e.erreur = ''; e.phase = aLire ? 'photos' : 'annonce'; redessiner();
+  const annule = () => { e.enCours = false; e.phase = ''; if (haut() === s) { toast('Envoi annulé'); redessiner(); } };
   try {
-    let brut = null, d = null;
-    for (let tour = 0; brut === null; tour++) {
-      d = demande();
-      const w = delaiAvantEnvoi(d.body);
-      if (w.secondes && attenteAutomatique(w.secondes, w.parJour) && tour < 2) {
-        if (!(await decompter(s, w.secondes))) { e.enCours = false; if (haut() === s) { toast('Envoi annulé'); redessiner(); } return; }
-        continue;
-      }
-      try { brut = await groqJson(d.body, 'annonce'); }
-      catch (err) {
-        const v = S().verrous[d.body.model];
-        if (err.type === 'quota' && tour < 2 && attenteAutomatique(err.secondes, v && v.parJour)) continue;
-        throw err;
-      }
+    if (aLire) {
+      const lu = await envoyerAvecAttente(s, () => ({ body: construireDemandePhotos(e) }), 'photos');
+      if (!lu) return annule();
+      const constat = texteDesPhotos(lu.brut);
+      if (!constat && !String(e.texte || '').trim())
+        throw erreurIA('L’assistant n’a rien pu lire sur les photos. Ajoute quelques mots, ou une photo plus nette.', 'json');
+      e.texte = ajouterConstatPhotos(e.texte, constat);
+      e.photosLues = true; e.phase = 'annonce';
+      if (haut() === s) redessiner();
     }
-    const faits = d.faits;
+    const r = await envoyerAvecAttente(s, () => {
+      const faits = regen ? faitsVerifies(e) : {};
+      return { faits: faits, body: construireDemande({ nature: e.nature, nbPieces: parseInt(e.nbPieces, 10) || 2, texte: e.texte,
+        faits: faits, texteActuel: regen ? e.description : '' }) };
+    }, 'annonce');
+    if (!r) return annule();
+    const brut = r.brut, faits = r.d.faits;
     let p = imposerFaits(validerPropositionIA(brut, S().listes), faits);
     p.marque = rapprocherMarque(p.marque, marquesConnues());
     if (e.origine === 'achat') p.prix = appliquerPlancher(p.prix, lireEuros(e.prixAchat) || 0);
@@ -2550,7 +2678,7 @@ async function rediger(regen) {
   } catch (err) {
     e.erreur = (err && err.message) || 'L’assistant ne répond pas. Tu peux remplir l’annonce toi-même.';
   }
-  e.enCours = false;
+  e.enCours = false; e.phase = '';
   if (haut() === s) redessiner();
 }
 
@@ -2614,6 +2742,23 @@ $('#fichierImport').addEventListener('change', ev => {
     ouvrir('importer', { nom: f.name, res: assainirBase(brut, false) });
   };
   r.readAsText(f);
+});
+
+$('#fichierPhoto').addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  const s = haut();
+  if (!f || !s || s.type !== 'nouvel' || s.etat.photos.length >= MAX_PHOTOS) return;
+  try {
+    const img = await chargerImage(f);
+    /* 1024 px : la definition suffit a lire une etiquette, et le cout en jetons du modele
+       de vision suit la taille de l'image. */
+    const ph = { grande: versJpeg(img, 1024, 0.82), vignette: versJpeg(img, 160, 0.6) };
+    if (img.close) img.close();
+    if (haut() !== s || s.etat.photos.length >= MAX_PHOTOS) return;
+    s.etat.photos.push(ph); s.etat.photosLues = false;
+    redessiner();
+  } catch (err) { toast('Photo illisible'); }
 });
 
 /* ---- Demarrage ---- */
