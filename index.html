@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3/gBc4IlPLK0EPIu+7RPQVRe1w5/U2ceJtgaEwOKuTw='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dtgxSAX7iEWsEkdR5J3WLUFvOrGbhCAfY78haod9mJw='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v3.2</title>
+<title>Chez Nini v3.3</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,9 +22,13 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v3.2.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v3.3.md. Contexte : CONTEXTE.md.
 
   Historique
+    v3.3 — Statistiques et invendus : onglet Ventes en deux vues (statistiques, colis), periode,
+        indicateurs (CA, ventes, prix moyen, part de Neela, marge sur achats), CA des 12 derniers
+        mois, ce qui se vend et ce qui ne s'ecoule pas par categorie, taille ou marque ;
+        invendus anciens avec baisse de prix proposee, bandeau d'accueil des invendus a relancer.
     v3.2 — Depot-vente complet : chaque reglement fige ses lignes (ref, titre, prix, taux,
         montant) et ses deductions, historique des reglements avec leur detail, partage du
         recapitulatif d'un reglement et du point en cours (menu de partage d'iOS, copie en
@@ -174,6 +178,15 @@ main { padding: 0 16px; max-width: 720px; margin: 0 auto; }
 .puce { border: 1px solid var(--ligne); background: var(--carte); border-radius: 18px; padding: 7px 12px; font-size: 14px; }
 .puce.on { background: var(--accent); color: var(--accent-txt); border-color: var(--accent); }
 .choix { display: grid; gap: 8px; margin: 10px 0; }
+.segments { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 12px; }
+.segments.trois { grid-template-columns: 1fr 1fr 1fr; }
+.segments .btn.on { background: var(--accent); color: var(--accent-txt); }
+.barres { display: grid; gap: 10px; margin: 10px 0 8px; }
+.barre-l { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-bottom: 3px; }
+.barre svg { display: block; }
+.tableau { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tableau td { padding: 4px 0; border-bottom: 1px solid var(--ligne); }
+.tableau td + td { text-align: right; }
 .choix .btn { width: 100%; min-height: 56px; }
 .choix .btn.on { outline: 3px solid var(--accent); outline-offset: 1px; }
 
@@ -253,7 +266,7 @@ table.parts input { padding: 8px; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '3.2';
+const VERSION = '3.3';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -779,6 +792,100 @@ function recapSolde(d, base, dateIso) {
   else t.push('Plus aucun article en vente.');
   if (regs.length) t.push('', 'Déjà versé : ' + euros(regs.reduce((x, y) => x + y.montant, 0)) + ' en ' + regs.length + ' règlement' + (regs.length > 1 ? 's' : ''));
   return t.join('\n');
+}
+
+/* ---- 6.5 Statistiques et invendus (v3.3). Dates ISO AAAA-MM-JJ, calculs en UTC pour ne
+   pas dependre de l'heure d'ete. */
+function versUtc(iso) { const p = String(iso || '').split('-'); return p.length === 3 && +p[1] ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : NaN; }
+function isoDe(ms) { const d = new Date(ms); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+function joursEntre(a, b) { const n = Math.round((versUtc(b) - versUtc(a)) / 86400000); return isNaN(n) ? null : n; }
+function isoPlusJours(iso, n) { return isoDe(versUtc(iso) + n * 86400000); }
+/* Meme jour, n mois plus tot (borne au dernier jour du mois : 31 mars - 1 mois = 28 fevrier). */
+function isoMoinsMois(iso, n) {
+  const p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1 - n, 1));
+  const fin = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  return isoDe(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), Math.min(+p[2], fin)));
+}
+const PERIODES = [['mois', 'Ce mois-ci'], ['moisDernier', 'Le mois dernier'], ['3mois', '3 derniers mois'], ['12mois', '12 derniers mois'], ['tout', 'Depuis le début']];
+function bornesPeriode(code, auj) {
+  const premier = auj.slice(0, 8) + '01';
+  if (code === 'mois') return { debut: premier, fin: auj };
+  if (code === 'moisDernier') { const fin = isoPlusJours(premier, -1); return { debut: fin.slice(0, 8) + '01', fin: fin }; }
+  if (code === '3mois') return { debut: isoPlusJours(isoMoinsMois(auj, 3), 1), fin: auj };
+  if (code === '12mois') return { debut: isoPlusJours(isoMoinsMois(auj, 12), 1), fin: auj };
+  return { debut: '', fin: auj };
+}
+function dansPeriode(iso, b) { return !!iso && iso >= b.debut && iso <= b.fin; }
+function vendusPeriode(base, b) { return base.articles.filter(a => a.statut === 'vendu' && dansPeriode(a.venduLe, b)); }
+function indicateurs(base, b) {
+  const v = vendusPeriode(base, b), somme = (l, f) => l.reduce((t, a) => t + f(a), 0);
+  const ca = somme(v, a => a.prixVente), ach = v.filter(a => a.origine === 'achat'), colis = {};
+  v.forEach(a => { colis[a.venteId || a.id] = true; });
+  return { ca: ca, nbArticles: v.length, nbColis: Object.keys(colis).length, prixMoyen: v.length ? Math.round(ca / v.length) : 0,
+    partNeela: ca - somme(v, a => a.origine === 'depot' ? a.montantDu : 0),
+    margeAchats: somme(ach, a => a.prixVente - a.prixAchat), nbAchats: ach.length };
+}
+const AXES_STATS = [['categorie', 'Catégorie'], ['taille', 'Taille'], ['marque', 'Marque']];
+const LIBELLES_VIDES = { categorie: 'Non classée', taille: 'Taille non précisée', marque: 'Sans marque' };
+function valeurDe(a, cle) { return String(a[cle] || '').trim() || LIBELLES_VIDES[cle]; }
+/* Ce qui se vend : nombre de ventes sur la periode et delai moyen de vente (jours entre
+   la premiere mise en ligne et la vente). */
+function classementVentes(base, b, cle) {
+  const g = {};
+  vendusPeriode(base, b).forEach(a => {
+    const k = valeurDe(a, cle), x = g[k] || (g[k] = { valeur: k, nb: 0, jours: 0, nbJ: 0 });
+    x.nb++;
+    const j = joursEntre(a.enLigneDepuis, a.venduLe);
+    if (j !== null && j >= 0) { x.jours += j; x.nbJ++; }
+  });
+  const dl = x => x.delai === null ? 1e9 : x.delai;
+  return Object.keys(g).map(k => ({ valeur: k, nb: g[k].nb, delai: g[k].nbJ ? Math.round(g[k].jours / g[k].nbJ) : null }))
+    .sort((x, y) => y.nb - x.nb || dl(x) - dl(y) || x.valeur.localeCompare(y.valeur, 'fr'));
+}
+/* Ce qui ne se vend pas : taux d'ecoulement = vendus sur la periode / (vendus sur la
+   periode + en stock aujourd'hui), du plus faible au plus fort. Groupes de 3 articles au
+   moins : en dessous, un pourcentage ne dit rien. */
+const MIN_ECOULEMENT = 3;
+function ecoulement(base, b, cle) {
+  const g = {}, ajouter = (a, champ) => { const k = valeurDe(a, cle); (g[k] = g[k] || { valeur: k, vendus: 0, stock: 0 })[champ]++; };
+  vendusPeriode(base, b).forEach(a => ajouter(a, 'vendus'));
+  base.articles.filter(a => a.statut === 'en_stock').forEach(a => ajouter(a, 'stock'));
+  return Object.keys(g).map(k => g[k]).filter(x => x.vendus + x.stock >= MIN_ECOULEMENT)
+    .map(x => Object.assign({}, x, { taux: Math.round(100 * x.vendus / (x.vendus + x.stock)) }))
+    .sort((x, y) => x.taux - y.taux || y.stock - x.stock || x.valeur.localeCompare(y.valeur, 'fr'));
+}
+/* Chiffre d'affaires des n derniers mois, mois en cours compris, du plus ancien au plus recent. */
+function caParMois(base, auj, n) {
+  const l = [];
+  for (let i = n - 1; i >= 0; i--) l.push({ mois: isoMoinsMois(auj.slice(0, 8) + '01', i).slice(0, 7), ca: 0, nb: 0 });
+  const idx = {}; l.forEach((x, i) => { idx[x.mois] = i; });
+  base.articles.forEach(a => {
+    if (a.statut !== 'vendu' || !a.venduLe) return;
+    const i = idx[a.venduLe.slice(0, 7)];
+    if (i !== undefined) { l[i].ca += a.prixVente; l[i].nb++; }
+  });
+  return l;
+}
+/* Invendus anciens : en stock depuis plus de `seuil` jours (premiere mise en ligne), du
+   plus ancien au plus recent. A relancer : pas de baisse de prix depuis JOURS_RELANCE jours. */
+const JOURS_RELANCE = 14;
+function invendusAnciens(base, seuil, auj) {
+  return base.articles.filter(a => a.statut === 'en_stock' && (joursEntre(a.enLigneDepuis, auj) || 0) > seuil)
+    .sort((a, b) => String(a.enLigneDepuis).localeCompare(String(b.enLigneDepuis)) || a.creeLe - b.creeLe);
+}
+function derniereBaisse(a) {
+  const h = a.historiquePrix || [];
+  for (let i = h.length - 1; i > 0; i--) if (h[i].prix < h[i - 1].prix) return h[i].date;
+  return '';
+}
+function aRelancer(a, auj) { const d = derniereBaisse(a); return !d || (joursEntre(d, auj) || 0) >= JOURS_RELANCE; }
+/* Baisse proposee : -20 %, arrondie a 0,50 € en dessous, 1 € au moins, jamais sous le
+   minimum rentable d'un article achete (spec 7.4). 0 : pas de baisse a proposer. */
+function prixBaisse(prix, prixAchat) {
+  let p = Math.floor(prix * 0.8 / 50) * 50;
+  if (prixAchat > 0) p = Math.max(p, plancherAchat(prixAchat));
+  p = Math.max(p, 100);
+  return p < prix ? p : 0;
 }
 
 /* ---- Contenants (spec 4.5) */
@@ -1553,6 +1660,7 @@ function assainirBase(b, garderTech) {
 let ONGLET = 'accueil';
 const RECH = { q: '', mode: 'num' };
 const INV = { taille: '', origine: '', statut: 'en_stock', ouverts: {} };
+const VTS = { vue: 'stats', periode: 'mois', axe: 'categorie' };
 const NOMS_ORIGINE = { don: 'Don', achat: 'Achat', depot: 'Dépôt-vente' };
 
 function rendreVues() {
@@ -1597,6 +1705,8 @@ function rendreAccueil() {
     ' Tes données n’existent que sur cet iPhone.</div><button class="btn sm" data-act="exporter">Sauvegarder</button><button class="lien" data-act="plusTard">Plus tard</button></div>';
   if (dus.length) h += '<div class="bandeau info" data-act="onglet" data-x="depot"><div class="grow"><b>Sommes dues aux déposants</b>' +
     esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</div><span>›</span></div>';
+  const relancer = invendusAnciens(DB, S().seuilInvendusJours, aujourdhui()).filter(a => aRelancer(a, aujourdhui())).length;
+  if (relancer) h += '<div class="bandeau info" data-act="invendus"><div class="grow"><b>' + relancer + ' invendu' + (relancer > 1 ? 's' : '') + ' à relancer</b>En ligne depuis plus de ' + S().seuilInvendusJours + ' jours, sans baisse de prix récente.</div><span>›</span></div>';
   if (aRanger) h += '<div class="bandeau info" data-act="onglet" data-x="inventaire"><div class="grow"><b>' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</b>Ils n’ont pas encore de contenant.</div><span>›</span></div>';
   if (!DB.contenants.length) h += '<div class="note">Commence par créer tes contenants dans l’onglet Inventaire.</div>';
   h += '<div class="carte"><h2>Ce mois-ci</h2><div class="chiffres"><div><b>' + vMois.length + '</b>vente' + (vMois.length > 1 ? 's' : '') + '</div>' +
@@ -1660,15 +1770,77 @@ function rendreInventaire() {
 /* ---- Ventes (phase 1 : la liste des colis) */
 function rendreVentes() {
   const box = $('#v-ventes');
+  let h = '<div class="segments"><button class="btn sec' + (VTS.vue === 'stats' ? ' on' : '') + '" data-act="ventesVue" data-v="stats">Statistiques</button>' +
+    '<button class="btn sec' + (VTS.vue === 'colis' ? ' on' : '') + '" data-act="ventesVue" data-v="colis">Colis</button></div>';
+  box.innerHTML = h + (VTS.vue === 'colis' ? listeColis() : vueStats());
+}
+function listeColis() {
   const l = DB.ventes.slice().sort((a, b) => b.creeLe - a.creeLe);
-  if (!l.length) { box.innerHTML = '<div class="note">Aucune vente pour l’instant. Une vente s’enregistre depuis la fiche d’un article : bouton « Vendu ».</div>'; return; }
-  box.innerHTML = '<div class="carte"><ul class="liste">' + l.slice(0, 300).map(v => {
+  if (!l.length) return '<div class="note">Aucune vente pour l’instant. Une vente s’enregistre depuis la fiche d’un article : bouton « Vendu ».</div>';
+  return '<div class="carte"><ul class="liste">' + l.slice(0, 300).map(v => {
     const arts = v.articleIds.map(articleDe).filter(Boolean);
     const titre = v.annulee ? 'Vente annulée' : arts.map(a => a.ref).join(', ');
     return '<li data-act="venteDetail" data-id="' + esc(v.id) + '"><div class="grow"><div class="trunc"><b>' + esc(titre) + '</b></div>' +
       '<div class="petit doux">' + esc(dateLisible(v.date) + ' · ' + (v.articleIds.length > 1 ? v.articleIds.length + ' articles' : (v.annulee ? '' : '1 article'))) + '</div></div>' +
       (v.annulee ? '<span class="pastille alerte">annulée</span>' : '<b>' + esc(euros(v.total)) + '</b>') + '</li>';
   }).join('') + '</ul></div>' + (l.length > 300 ? '<div class="petit doux">Les 300 ventes les plus récentes sont affichées.</div>' : '');
+}
+/* Barres horizontales (une serie) : libelle et valeur en texte, barre en SVG a la couleur
+   d'accent. Le titre SVG donne le detail au toucher long et aux lecteurs d'ecran. */
+function barres(rows, val, max, texte, detail) {
+  return '<div class="barres">' + rows.map(x => {
+    const w = max > 0 ? Math.max(2, Math.round(100 * val(x) / max)) : 0;
+    return '<div class="barre"><div class="barre-l"><span class="trunc">' + esc(x.valeur) + '</span><span class="doux">' + esc(texte(x)) + '</span></div>' +
+      '<svg width="100%" height="10" role="img" aria-label="' + esc(x.valeur + ' : ' + detail(x)) + '"><title>' + esc(x.valeur + ' : ' + detail(x)) + '</title>' +
+      '<rect x="0" y="0" width="' + w + '%" height="10" rx="4" fill="var(--accent)"></rect></svg></div>';
+  }).join('') + '</div>';
+}
+const MOIS_INITIALES = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+/* Colonnes du chiffre d'affaires mensuel : base commune, coins arrondis en haut seulement,
+   2 px d'ecart, valeur ecrite sur le meilleur mois et le mois en cours. */
+function colonnesCa(l) {
+  const W = 360, H = 150, bas = 124, haut = 18, pas = W / l.length, larg = pas - 2;
+  const max = Math.max.apply(null, l.map(x => x.ca)), iMax = l.map(x => x.ca).indexOf(max);
+  let g = '<line x1="0" y1="' + bas + '" x2="' + W + '" y2="' + bas + '" stroke="var(--ligne)" stroke-width="1"></line>';
+  l.forEach((x, i) => {
+    const hb = max > 0 ? Math.round((bas - haut) * x.ca / max) : 0, x0 = i * pas + 1, y0 = bas - hb;
+    const titre = dateLisible(x.mois + '-01').replace(/^1 /, '') + ' : ' + euros(x.ca) + ' (' + x.nb + ' vente' + (x.nb > 1 ? 's' : '') + ')';
+    g += '<g><title>' + esc(titre) + '</title><rect x="' + x0 + '" y="' + haut + '" width="' + larg + '" height="' + (bas - haut) + '" fill="transparent"></rect>';
+    if (hb > 0) g += '<path d="M' + x0 + ' ' + bas + 'V' + (y0 + Math.min(4, hb)) + 'Q' + x0 + ' ' + y0 + ' ' + (x0 + Math.min(4, hb)) + ' ' + y0 +
+      'H' + (x0 + larg - Math.min(4, hb)) + 'Q' + (x0 + larg) + ' ' + y0 + ' ' + (x0 + larg) + ' ' + (y0 + Math.min(4, hb)) + 'V' + bas + 'Z" fill="var(--accent)"></path>';
+    if ((i === iMax && max > 0) || i === l.length - 1) g += '<text x="' + (i === l.length - 1 ? x0 + larg : i === 0 ? x0 : x0 + larg / 2) + '" y="' + (y0 - 5) + '" text-anchor="' + (i === l.length - 1 ? 'end' : i === 0 ? 'start' : 'middle') + '" font-size="11" fill="var(--texte)">' + esc(euros(x.ca).replace(',00 €', ' €')) + '</text>';
+    g += '<text x="' + (x0 + larg / 2) + '" y="' + (bas + 16) + '" text-anchor="middle" font-size="11" fill="var(--doux)">' + MOIS_INITIALES[+x.mois.slice(5) - 1] + '</text></g>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Chiffre d’affaires des 12 derniers mois">' + g + '</svg>' +
+    '<details><summary class="petit">Voir les chiffres</summary><table class="tableau">' +
+    l.slice().reverse().map(x => '<tr><td>' + esc(dateLisible(x.mois + '-01').replace(/^1 /, '')) + '</td><td>' + x.nb + '</td><td>' + esc(euros(x.ca)) + '</td></tr>').join('') + '</table></details>';
+}
+function vueStats() {
+  const auj = aujourdhui(), b = bornesPeriode(VTS.periode, auj), k = indicateurs(DB, b);
+  const inv = invendusAnciens(DB, S().seuilInvendusJours, auj), aRel = inv.filter(a => aRelancer(a, auj)).length;
+  let h = '<select data-g="periode" aria-label="Période" style="margin-bottom:10px">' + optionsHtml(PERIODES.map(x => ({ v: x[0], l: x[1] })), VTS.periode) + '</select>';
+  h += '<div class="chiffres">' +
+    '<div><b>' + esc(euros(k.ca)) + '</b>chiffre d’affaires</div>' +
+    '<div><b>' + k.nbArticles + '</b>article' + (k.nbArticles > 1 ? 's' : '') + ' vendu' + (k.nbArticles > 1 ? 's' : '') + ' · ' + k.nbColis + ' colis</div>' +
+    '<div><b>' + esc(euros(k.prixMoyen)) + '</b>prix moyen par article</div>' +
+    '<div><b>' + esc(euros(k.partNeela)) + '</b>pour toi, après les déposants</div>' +
+    (k.nbAchats ? '<div><b>' + esc(euros(k.margeAchats)) + '</b>marge sur ' + k.nbAchats + ' article' + (k.nbAchats > 1 ? 's' : '') + ' acheté' + (k.nbAchats > 1 ? 's' : '') + '</div>' : '') + '</div>';
+  h += '<div class="carte' + (inv.length ? '' : ' doux') + '"' + (inv.length ? ' data-act="invendus"' : '') + '><h2>Invendus anciens</h2>' +
+    (inv.length ? esc(inv.length + ' article' + (inv.length > 1 ? 's' : '') + ' en ligne depuis plus de ' + S().seuilInvendusJours + ' jours' + (aRel ? ', dont ' + aRel + ' à relancer.' : ', tous baissés récemment.')) + ' <span class="doux">›</span>'
+      : 'Aucun article en ligne depuis plus de ' + S().seuilInvendusJours + ' jours.') + '</div>';
+  h += '<div class="carte"><h2>Chiffre d’affaires, 12 derniers mois</h2>' + colonnesCa(caParMois(DB, auj, 12)) + '</div>';
+  const axes = '<div class="segments trois">' + AXES_STATS.map(x => '<button class="btn sec sm' + (VTS.axe === x[0] ? ' on' : '') + '" data-act="ventesAxe" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+  const cv = classementVentes(DB, b, VTS.axe), top = cv.slice(0, 8);
+  h += '<div class="carte"><h2>Ce qui se vend</h2>' + axes + (cv.length
+    ? barres(top, x => x.nb, top[0].nb, x => x.nb + ' · ' + (x.delai === null ? '—' : x.delai + ' j'), x => x.nb + ' vente' + (x.nb > 1 ? 's' : '') + (x.delai === null ? '' : ', vendu en ' + x.delai + ' jours en moyenne')) +
+      '<div class="petit doux">Nombre de ventes · délai moyen entre la mise en ligne et la vente.' + (cv.length > 8 ? ' ' + (cv.length - 8) + ' autres non affichés.' : '') + '</div>'
+    : '<div class="petit doux">Aucune vente sur la période.</div>') + '</div>';
+  const ec = ecoulement(DB, b, VTS.axe), bas = ec.slice(0, 8);
+  h += '<div class="carte"><h2>Ce qui ne s’écoule pas</h2>' + (ec.length
+    ? barres(bas, x => x.taux, 100, x => x.taux + ' %', x => x.vendus + ' vendu' + (x.vendus > 1 ? 's' : '') + ' sur la période, ' + x.stock + ' en stock') +
+      '<div class="petit doux">Taux d’écoulement : vendus sur la période ÷ (vendus + en stock aujourd’hui). Groupes de ' + MIN_ECOULEMENT + ' articles au moins, du plus lent au plus rapide.</div>'
+    : '<div class="petit doux">Pas assez d’articles pour calculer un taux.</div>') + '</div>';
+  return h;
 }
 
 /* ---- Depot */
@@ -2182,13 +2354,29 @@ FEUILLES.retrait = {
 
 FEUILLES.prix = {
   titre: () => 'Changer le prix',
-  init: e => { e.prix = ''; e.erreur = ''; },
+  init: e => { e.prix = e.propose ? centimesVersSaisie(e.propose) : ''; e.erreur = ''; },
   corps: e => {
     const a = articleDe(e.id);
     return '<div class="carte">Prix actuel : <b>' + esc(euros(a.prixAffiche)) + '</b>' + (a.origine === 'achat' ? '<div class="petit doux">Prix payé : ' + esc(euros(a.prixAchat)) + '</div>' : '') + '</div>' +
       champ('Nouveau prix', entree('prix', e.prix, 'inputmode="decimal" placeholder="0,00"')) +
       '<div class="petit doux">Le changement est daté et gardé dans l’historique. Pense à l’appliquer aussi sur Vinted.</div>' +
       erreurHtml(e.erreur) + '<button class="btn large" data-act="prixValider">Enregistrer</button>';
+  }
+};
+
+FEUILLES.invendus = {
+  titre: () => 'Invendus anciens',
+  corps: () => {
+    const auj = aujourdhui(), l = invendusAnciens(DB, S().seuilInvendusJours, auj);
+    if (!l.length) return '<div class="note">Aucun article en ligne depuis plus de ' + S().seuilInvendusJours + ' jours.</div>';
+    return '<div class="petit doux">En ligne depuis plus de ' + S().seuilInvendusJours + ' jours (réglable dans les réglages), du plus ancien au plus récent. Après une baisse, pense à changer le prix sur Vinted.</div>' +
+      '<div class="carte"><ul class="liste">' + l.map(a => {
+        const d = derniereBaisse(a), pb = prixBaisse(a.prixAffiche, a.origine === 'achat' ? a.prixAchat : 0), c = contenantDe(a.contenantId);
+        return '<li><span class="ref" data-act="fiche" data-id="' + esc(a.id) + '">' + esc(a.ref) + '</span><div class="grow" data-act="fiche" data-id="' + esc(a.id) + '"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' +
+          '<div class="petit doux">' + esc([euros(a.prixAffiche), joursEntre(a.enLigneDepuis, auj) + ' j', c ? 'n° ' + c.numero : 'à ranger'].join(' · ')) +
+          (d ? '<br>' + esc('Baissé le ' + dateLisible(d)) : '') + '</div></div>' +
+          (pb ? '<button class="btn sm' + (aRelancer(a, auj) ? '' : ' sec') + '" data-act="baisser" data-id="' + esc(a.id) + '" data-v="' + pb + '" aria-label="' + esc('Baisser à ' + euros(pb)) + '">↓ ' + esc(euros(pb)) + '</button>' : '') + '</li>';
+      }).join('') + '</ul></div>';
   }
 };
 
@@ -2830,6 +3018,10 @@ const ACTIONS = {
     DB.deposants = DB.deposants.filter(x => x.id !== d.id); save(); fermer(2);
   },
   reglement: el => ouvrir('reglement', { id: el.dataset.id }),
+  ventesVue: el => { VTS.vue = el.dataset.v; rendreVentes(); },
+  ventesAxe: el => { VTS.axe = el.dataset.v; rendreVentes(); },
+  invendus: () => ouvrir('invendus'),
+  baisser: el => ouvrir('prix', { id: el.dataset.id, propose: parseInt(el.dataset.v, 10) || 0 }),
   reglementDetail: el => ouvrir('reglementDetail', { id: el.dataset.id }),
   partagerReglement: el => {
     const r = DB.reglements.find(x => x.id === el.dataset.id), d = r && deposantDe(r.deposantId);
@@ -3064,6 +3256,7 @@ function surSaisie(ev) {
   const t = ev.target;
   if (t.id === 'rech') { RECH.q = t.value; if (ev.type === 'input') afficherResultats(false); return; }
   if (t.dataset && t.dataset.f) { INV[t.dataset.f] = t.value; rendreInventaire(); return; }
+  if (t.dataset && t.dataset.g) { VTS[t.dataset.g] = t.value; rendreVentes(); return; }
   if (!t.dataset || !t.dataset.k) return;
   const s = haut();
   if (!s || !s.el.contains(t)) return;
