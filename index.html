@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L/MrtmtIqhYgVnDvgp2q1u+4MO69pbcpNPIM/IrQToA='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ig7bacPcMLr7qdmInSqluTJyxzAl3SDudMnLmwHHIDM='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.11</title>
+<title>Chez Nini v4.12</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,13 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.11.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.12.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.12 — Reglages refaits selon la DA (8.7) : page sous l'auvent, une colonne de 680 px, logo centre
+        en haut, sections a surtitre et filet (assistant IA, contenants et deposants, listes,
+        invendus, sauvegarde, donnees de demonstration, a propos) ; raccourcis + contenant,
+        + deposant, saisie rapide.
     v4.11 — Depot-vente refait selon la DA (8.6) : liste et detail cote a cote en paysage (colonnes a
         defilement independant, comme le stock), une colonne avec retour en dessous ; pastille ciel a
         l'initiale, du a droite ; detail : grand livre taux, en stock, du, ventes a regler avec cases
@@ -481,6 +485,33 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 * { box-sizing: border-box; }
 body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 20px)); }
+/* Reglages (DA 8.7, v4.12) */
+.rg { max-width: 680px; margin: 0 auto; padding: 0 var(--cn-marge) 24px; }
+.rg-haut { position: relative; text-align: center; padding-top: 40px; }
+.rg-retour { position: absolute; left: 0; top: 18px; }
+.rg-logo { font-size: 40px; }
+.rg-titre { margin: 6px 0 10px; font-size: 28px; }
+.rg-s { border-top: var(--cn-filet); padding: 12px 0 26px; display: flex; flex-direction: column; gap: 12px; }
+.rg-st { margin-bottom: 2px; }
+.rg-aide { color: var(--cn-encre-2); }
+.rg-boutons { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.rg-boutons .cn-btn-principal { height: 48px; }
+.rg-boutons button:disabled { opacity: 0.4; }
+.rg-raccourcis { display: flex; flex-wrap: wrap; gap: 10px; }
+.rg-raccourcis .cn-btn-secondaire { padding: 0 14px; white-space: nowrap; flex: 1 1 auto; }
+.rg-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rg-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: end; }
+.rg-details summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+.rg-journal { margin: 6px 0; }
+.rg-danger { border-color: var(--cn-encre); background: var(--cn-peche); }
+.rg-version { font-size: 12px; color: var(--cn-encre-2); }
+.rg .cn-zone-texte { width: 100%; }
+.sheet.page .sh-bd:has(> .rg) { padding-left: 0; padding-right: 0; }
+@media (max-width: 559px) {
+  .rg-deux { grid-template-columns: 1fr; }
+  .rg-haut { padding-top: 24px; }
+  .rg-retour { top: 4px; }
+}
 /* Depot-vente (DA 8.6, v4.11) */
 .num.dep-pastille { background: var(--cn-ciel); }
 .dep-du { font-family: var(--cn-titre); font-weight: 900; font-size: 20px; letter-spacing: -0.02em; white-space: nowrap; }
@@ -1023,7 +1054,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.11';
+const VERSION = '4.12';
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -2879,7 +2910,7 @@ function haut() { return PILE[PILE.length - 1] || null; }
 const LATERALES = ['venteDetail'];
 /* Pages (v4.6) : ouvertes depuis une vue (pas depuis une feuille), elles couvrent la zone de
    contenu sous l'auvent, sans voile ; la barre laterale et les onglets restent utilisables. */
-const PAGES = ['fiche', 'nouvel'];
+const PAGES = ['fiche', 'nouvel', 'reglages'];
 const MQ_PAYSAGE = window.matchMedia('(min-width: 1024px)');
 let CLIC_DANS_FEUILLE = false;
 function idPanneau() { const s = PILE[0]; return s && s.lateral && s.type === 'fiche' ? s.etat.id : ''; }
@@ -3704,6 +3735,11 @@ FEUILLES.importer = {
 };
 
 /* ---- Reglages (spec 6.7) */
+/* ---- Reglages (DA 8.7, v4.12) : une page, une colonne de 680 px au plus, logo centre en haut,
+   une section par sujet (surtitre et filet). Memes actions qu'avant. */
+function rgSection(titre, html, cls) {
+  return '<section class="rg-s' + (cls ? ' ' + cls : '') + '"><div class="cn-surtitre rg-st">' + titre + '</div>' + html + '</section>';
+}
 FEUILLES.reglages = {
   titre: () => 'Réglages',
   init: e => {
@@ -3711,40 +3747,52 @@ FEUILLES.reglages = {
       tailles: S().listes.tailles.join('\n'), categories: S().listes.categories.join('\n'), genres: S().listes.genres.join('\n'),
       seuil: String(S().seuilInvendusJours), message: '', enCours: false });
   },
-  corps: e => {
+  corps: (e, s) => {
     const modeles = dedoublonner([e.modeleTexte].concat(S().modelesDispo));
     const modelesVision = dedoublonner([e.modeleVision].concat(S().modelesDispo));
-    let h = '<div class="carte"><h2>Assistant (Groq)</h2>' +
-      champ('Clé Groq', entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"')) +
-      '<div class="petit doux">Ne communique jamais cette clé, à personne. Elle reste sur cet iPad et n’est jamais dans les sauvegardes.</div>' +
-      '<div class="boutons"><button class="btn" data-act="cleEnregistrer">Enregistrer</button><button class="btn sec" data-act="cleTester"' + (e.enCours ? ' disabled' : '') + '>Tester la clé</button></div>' +
+    let h = '<div class="rg">';
+    h += '<div class="rg-haut">' + (s && s.page ? '<button class="cn-btn-icone rg-retour" data-act="fermer" aria-label="Fermer les réglages">' + ico('retour') + '</button>' : '') +
+      '<div class="cn-logo rg-logo">' + esc(NOM_BOUTIQUE) + '</div>' + (s && s.page ? '<h1 class="cn-titre-page rg-titre">Réglages</h1>' : '') + '</div>';
+    h += rgSection('Assistant IA',
+      '<label class="cn-champ"><span>Clé Groq</span>' + entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"') + '</label>' +
+      '<div class="cn-mini rg-aide">Ne communique jamais cette clé, à personne. Elle reste sur cet iPad et n’est jamais dans les sauvegardes.</div>' +
+      '<div class="rg-boutons"><button class="cn-btn-principal" data-act="cleEnregistrer">Enregistrer la clé</button><button class="cn-btn-secondaire" data-act="cleTester"' + (e.enCours ? ' disabled' : '') + '>Tester la clé</button></div>' +
       (e.message ? '<div class="note">' + esc(e.message) + '</div>' : '') +
-      '<details><summary class="petit">Créer une clé en 4 étapes</summary><ol class="petit">' +
+      '<details class="rg-details"><summary class="cn-mini">Créer une clé en 4 étapes</summary><ol class="cn-petit">' +
       '<li>Ouvre <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com</a> et crée un compte gratuit.</li>' +
-      '<li>Dans « API Keys », touche « Create API Key ».</li><li>Copie la clé (elle commence par gsk_).</li><li>Colle-la ci-dessus, puis « Enregistrer ».</li></ol></details>' +
-      champ('Modèle de rédaction', '<select data-k="modeleTexte">' + optionsHtml(modeles, e.modeleTexte) + '</select>') +
-      champ('Modèle de lecture des photos', '<select data-k="modeleVision">' + optionsHtml(modelesVision, e.modeleVision) + '</select>') +
-      '<div class="boutons"><button class="btn sec" data-act="modelesActualiser">Actualiser la liste</button><button class="btn sec" data-act="modeleEnregistrer">Choisir ces modèles</button></div>' +
-      (S().journalGroq.length ? '<details><summary class="petit">Derniers échanges avec Groq</summary>' + S().journalGroq.slice().reverse().map(x => {
+      '<li>Dans « API Keys », touche « Create API Key ».</li><li>Copie la clé (elle commence par gsk_).</li><li>Colle-la ci-dessus, puis « Enregistrer la clé ».</li></ol></details>' +
+      '<div class="rg-deux"><label class="cn-champ"><span>Modèle de rédaction</span><select data-k="modeleTexte">' + optionsHtml(modeles, e.modeleTexte) + '</select></label>' +
+      '<label class="cn-champ"><span>Modèle des photos</span><select data-k="modeleVision">' + optionsHtml(modelesVision, e.modeleVision) + '</select></label></div>' +
+      '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="modeleEnregistrer">Choisir ces modèles</button><button class="cn-btn-lien" data-act="modelesActualiser">Actualiser la liste</button></div>' +
+      (S().journalGroq.length ? '<details class="rg-details"><summary class="cn-mini">Derniers échanges avec Groq</summary>' + S().journalGroq.slice().reverse().map(x => {
         const d = new Date(x.t);
-        return '<div class="petit" style="margin:6px 0">' + esc(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + (x.s === 200 ? 'OK' : (x.s || 'réseau')) + ' · ' + x.e + ' · ' + x.m) + (x.d ? '<br>' + esc(x.d) : '') + '</div>';
-      }).join('') + '</details>' : '') + '</div>';
-    h += '<div class="carte"><h2>Listes</h2><div class="petit doux">Une valeur par ligne. Les articles déjà saisis gardent leur valeur.</div>' +
-      champ('Tailles', '<textarea data-k="tailles" rows="6">' + esc(e.tailles) + '</textarea>') +
-      champ('Catégories', '<textarea data-k="categories" rows="6">' + esc(e.categories) + '</textarea>') +
-      champ('Genres', '<textarea data-k="genres" rows="3">' + esc(e.genres) + '</textarea>') +
-      '<button class="btn large" data-act="listesEnregistrer">Enregistrer les listes</button></div>';
-    h += '<div class="carte"><h2>Invendus</h2>' + champ('Un article est ancien après (jours)', entree('seuil', e.seuil, 'inputmode="numeric"')) +
-      '<button class="btn sec large" data-act="seuilEnregistrer">Enregistrer</button></div>';
-    h += '<div class="carte"><h2>Sauvegarde</h2><div>' + esc(S().lastExport ? 'Dernière sauvegarde : ' + dateLisible(dateLocale(S().lastExport)) : 'Aucune sauvegarde pour l’instant.') + '</div>' +
-      '<div class="petit doux">Enregistre le fichier dans Fichiers ou iCloud Drive. Il ne contient pas la clé Groq.</div>' +
-      '<div class="boutons"><button class="btn" data-act="exporter">Sauvegarder</button><button class="btn sec" data-act="importer">Importer</button></div></div>';
+        return '<div class="cn-mini rg-journal">' + esc(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + (x.s === 200 ? 'OK' : (x.s || 'réseau')) + ' · ' + x.e + ' · ' + x.m) + (x.d ? '<br>' + esc(x.d) : '') + '</div>';
+      }).join('') + '</details>' : ''));
+    h += rgSection('Contenants et déposants',
+      '<div class="rg-raccourcis"><button class="cn-btn-secondaire" data-act="contenantNouveau">+ Contenant</button>' +
+      '<button class="cn-btn-secondaire" data-act="deposantNouveau">+ Déposant</button>' +
+      '<button class="cn-btn-secondaire" data-act="saisieRapide">Saisie rapide</button></div>' +
+      '<div class="cn-mini rg-aide">' + contenantsActifs().length + ' contenant' + (contenantsActifs().length > 1 ? 's' : '') + ' et ' + deposantsActifs().length + ' déposant' + (deposantsActifs().length > 1 ? 's' : '') + ' en service. La saisie rapide sert à enregistrer vite les articles déjà en ligne.</div>');
+    h += rgSection('Listes',
+      '<div class="cn-mini rg-aide">Une valeur par ligne. Les articles déjà saisis gardent leur valeur.</div>' +
+      '<label class="cn-champ"><span>Tailles</span><textarea class="cn-zone-texte" data-k="tailles" rows="6">' + esc(e.tailles) + '</textarea></label>' +
+      '<label class="cn-champ"><span>Catégories</span><textarea class="cn-zone-texte" data-k="categories" rows="6">' + esc(e.categories) + '</textarea></label>' +
+      '<label class="cn-champ"><span>Genres</span><textarea class="cn-zone-texte" data-k="genres" rows="3">' + esc(e.genres) + '</textarea></label>' +
+      '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="listesEnregistrer">Enregistrer les listes</button></div>');
+    h += rgSection('Invendus',
+      '<div class="rg-ligne"><label class="cn-champ"><span>Un article est ancien après (jours)</span>' + entree('seuil', e.seuil, 'inputmode="numeric"') + '</label>' +
+      '<button class="cn-btn-secondaire" data-act="seuilEnregistrer">Enregistrer</button></div>');
+    h += rgSection('Sauvegarde',
+      '<div class="rg-boutons"><button class="cn-btn-principal" data-act="exporter">Sauvegarder</button><button class="cn-btn-secondaire" data-act="importer">Importer</button></div>' +
+      '<div class="cn-mini rg-aide">' + esc(S().lastExport ? 'Dernière sauvegarde : ' + dateLisible(dateLocale(S().lastExport)) + '.' : 'Aucune sauvegarde pour l’instant.') +
+      ' Enregistre le fichier dans Fichiers ou iCloud Drive. Il ne contient pas la clé Groq.</div>');
     const demo = DB.articles.some(a => a.demo) || DB.contenants.some(c => c.demo);
-    h += '<details class="carte"><summary>Données de démonstration</summary><div class="petit doux">Pour essayer l’appli sans vraies données. Possible seulement quand l’appli ne contient aucun article.</div>' +
-      '<div class="boutons"><button class="btn sec" data-act="demoGenerer"' + (DB.articles.length ? ' disabled' : '') + '>Générer</button>' +
-      '<button class="btn danger" data-act="demoVider"' + (demo ? '' : ' disabled') + '>Vider</button></div></details>';
-    h += '<div class="petit doux" style="text-align:center;margin:16px 0">' + esc(NOM_BOUTIQUE) + ' v' + VERSION + '</div>';
-    return h;
+    h += rgSection('Données de démonstration',
+      '<div class="cn-mini rg-aide">Pour essayer l’appli sans vraies données. Possible seulement quand l’appli ne contient aucun article.</div>' +
+      '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="demoGenerer"' + (DB.articles.length ? ' disabled' : '') + '>Générer</button>' +
+      '<button class="cn-btn-secondaire rg-danger" data-act="demoVider"' + (demo ? '' : ' disabled') + '>Vider</button></div>');
+    h += rgSection('À propos', '<div class="rg-version">' + esc(NOM_BOUTIQUE) + ' v' + VERSION + '</div>');
+    return h + '</div>';
   }
 };
 
