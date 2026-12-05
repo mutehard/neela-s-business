@@ -26,7 +26,7 @@ cd Deploiement && git add -A && git commit -m "Chez Nini vX.Y" && git push
 
 Le script scelle l'empreinte de sécurité (CSP), passe trois contrôles automatiques
 (sécurité, règles métier, cohérence de `CONTEXTE.md`) — un seul échec et rien n'est copié —,
-puis recopie la dernière version en `index.html`. Après le push, vérifier le titre
+puis recopie la dernière version en `index.html`, sans ses commentaires (historique interne, notes de travail). Après le push, vérifier le titre
 réellement servi par le site avant d'annoncer la mise en ligne.
 
 ## À ne pas faire
