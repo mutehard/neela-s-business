@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CKn/63RbDvzF8U9rFSyX/yIwGhdlObCFwdFoRh4UkLY='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n459DOuw/Pw0Z2KOR0xwHSrCxDROaOUQ46FWeqrw2Rc='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.18</title>
+<title>Chez Nini v4.19</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,14 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.18.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.19.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.19 — Prix enrichi par l'historique (phase 2), calcule dans l'appli apres la reponse de
+        l'assistant : au moins 3 ventes de Neela de meme categorie et meme marque (meme taille si
+        possible, lot avec lot, les 20 plus recentes) -> le prix conseille devient le prix affiche
+        median de ces ventes, au 0,50 € ; le prix de l'assistant reste indique ; plancher d'achat
+        applique apres. Rien de plus n'est envoye a Groq.
     v4.18 — Stock : barre de recherche (reference, marque, taille... ; resultats a la place du detail,
         filtres appliques) et actions groupees (phase 2) : « Choisir plusieurs articles », cases a
         cocher, « Tout choisir », puis Deplacer vers un contenant ou Baisser le prix (moins 20 % selon
@@ -1142,11 +1147,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.18';
+const VERSION = '4.19';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '4.19', titre: 'Un prix conseillé d’après tes propres ventes',
+    texte: 'Quand tu as déjà vendu au moins trois articles du même genre et de la même marque, l’appli te conseille le prix auquel ils sont partis, plutôt que celui de l’assistant. Elle te dit sur combien de ventes elle s’appuie, et tu restes libre de changer le prix.' },
   { v: '4.18', titre: 'Chercher et changer plusieurs articles d’un coup',
     texte: 'Dans Stock, une barre de recherche retrouve un article par sa référence, sa marque ou sa taille. Et avec « Choisir plusieurs articles », tu coches ceux que tu veux, puis tu les déplaces dans un autre contenant ou tu baisses leur prix en une seule fois.' },
   { v: '4.17', titre: 'L’appli se met à jour toute seule',
@@ -2614,6 +2621,37 @@ function prixGroupes(articles, mode, prix) {
     return { id: a.id, avant: avant, apres: apres, sousAchat: apres > 0 && a.origine === 'achat' && apres < a.prixAchat };
   });
 }
+/* Prix enrichi par l'historique (v4.19, phase 2, spec 7.4). Ventes comparables : articles
+   vendus de meme categorie et meme marque (casse et accents ignores), lot avec lot, les plus
+   recentes d'abord ; meme taille si au moins SEUIL_COMPARABLES, sinon toutes tailles. On prend
+   le prix AFFICHE au moment de la vente (celui qui a trouve preneur), pas le prix recu apres
+   offre : sinon chaque vente tirerait les prix suivants vers le bas. */
+const SEUIL_COMPARABLES = 3, MAX_COMPARABLES = 20;
+function ventesComparables(articles, cible) {
+  const k = x => normaliserTexte(x || '').trim(), c = cible || {};
+  const cat = k(c.categorie), marque = k(c.marque), taille = String(c.taille || ''), lot = c.nature === 'lot';
+  if (!cat || !marque) return null;
+  const vendus = (Array.isArray(articles) ? articles : []).filter(a => a && a.statut === 'vendu' && a.prixAffiche > 0 &&
+    (a.nature === 'lot') === lot && k(a.categorie) === cat && k(a.marque) === marque)
+    .sort((a, b) => String(b.venduLe || '').localeCompare(String(a.venduLe || '')));
+  const niveaux = taille ? [vendus.filter(a => a.taille === taille), vendus] : [vendus];
+  for (let i = 0; i < niveaux.length; i++) {
+    const l = niveaux[i].slice(0, MAX_COMPARABLES);
+    if (l.length < SEUIL_COMPARABLES) continue;
+    const p = l.map(a => a.prixAffiche).sort((x, y) => x - y), m = p.length;
+    const med = m % 2 ? p[(m - 1) / 2] : (p[m / 2 - 1] + p[m / 2]) / 2;
+    const avecTaille = !!taille && i === 0;
+    return { n: m, min: p[0], max: p[m - 1], mediane: Math.max(100, Math.round(med / 50) * 50), avecTaille: avecTaille,
+      libelle: [c.categorie, c.marque, avecTaille ? taille : ''].filter(Boolean).join(' · ') };
+  }
+  return null;
+}
+/* Le prix median des ventes comparables remplace le prix de l'assistant (decision de Guy),
+   qui reste dans « ia » pour l'affichage. min et max restent ceux de l'assistant. */
+function prixAvecComparables(prix, comp) {
+  if (!comp || !prix) return prix;
+  return Object.assign({}, prix, { ia: prix.suggere, suggere: comp.mediane, comparables: comp });
+}
 /* </METIER> */
 
 /* =========================================================================
@@ -3474,9 +3512,12 @@ function nvApercu(e) {
   h += '<div class="nv-annonce">' + esc(texteAnnonce({ description: String(e.description || '').trim(), ref: formaterReference(S().prochainNumeroRef) })) + '</div>';
   const c = contenantDe(nvContenantId(e));
   h += '<div class="cn-livre nv-livre"><div><div class="cn-etiquette">Prix conseillé</div><div class="nv-gros">' + (p && p.suggere ? esc(euros(p.suggere)) : '—') + '</div>' +
-    (p && p.min && p.max ? '<div class="cn-mini">' + (p.releve ? 'marché estimé : ' : '') + esc(euros(p.min)) + ' à ' + esc(euros(p.max)) + '</div>' : '') + '</div>' +
+    (p && p.comparables ? '<div class="cn-mini">tes ventes : ' + esc(euros(p.comparables.min)) + (p.comparables.max > p.comparables.min ? ' à ' + esc(euros(p.comparables.max)) : '') + '</div>'
+      : p && p.min && p.max ? '<div class="cn-mini">' + (p.releve ? 'marché estimé : ' : '') + esc(euros(p.min)) + ' à ' + esc(euros(p.max)) + '</div>' : '') + '</div>' +
     '<div><div class="cn-etiquette">Contenant</div>' + (c ? '<span class="nv-gros nv-cont" style="background:var(--cn-' + couleurC(c) + ')">' + esc(numeroAffiche(c.numero)) + '</span>' : '<div class="nv-gros">—</div>') + '</div></div>';
-  if (p && p.justification) h += '<div class="cn-mini nv-aide">' + esc(p.justification) + '</div>';
+  if (p && p.comparables) h += '<div class="cn-mini nv-aide"><b>D’après tes ' + p.comparables.n + ' ventes</b> de ' + esc(p.comparables.libelle) +
+    ' : le prix du milieu de celles qui ont trouvé preneur' + (p.ia ? ' (l’assistant proposait ' + esc(euros(p.ia)) + ')' : '') + '.</div>';
+  else if (p && p.justification) h += '<div class="cn-mini nv-aide">' + esc(p.justification) + '</div>';
   if (p && p.releve) h += '<div class="cn-mini nv-aide"><b>Relevé au minimum rentable</b> : prix payé ' + esc(euros(lireEuros(e.prixAchat) || 0)) + ' + 1 €.</div>';
   if (p && p.horsMarche) h += '<div class="note">Attention : c’est au-dessus de ce qui se vend sur Vinted pour cet article. La vente risque d’être lente.</div>';
   if (e.ia && e.ia.corrections && e.ia.corrections.length) h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
@@ -4679,6 +4720,7 @@ async function rediger(regen) {
     const brut = r.brut, faits = r.d.faits;
     let p = appliquerMarqueReperee(imposerFaits(validerPropositionIA(brut, S().listes), faits), r.d.reperee);
     p.marque = rapprocherMarque(p.marque, marquesConnues());
+    p.prix = prixAvecComparables(p.prix, ventesComparables(DB.articles, { categorie: p.categorie, taille: p.taille, marque: p.marque, nature: e.nature }));
     if (e.origine === 'achat') p.prix = appliquerPlancher(p.prix, lireEuros(e.prixAchat) || 0);
     e.ia = p;
     ['titre', 'description', 'categorie', 'taille', 'genre', 'etat', 'marque', 'couleur', 'matiere'].forEach(k => { e[k] = p[k]; });
