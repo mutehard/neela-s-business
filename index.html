@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cuo/LgekNfzYSpfcFATei/eue3eW6ZHP0bQIWU5+YMg='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H0WFCoTwgU2kIzJ4VIm++Jc2BCYbWkQK5ic6YdnZHk8='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.15</title>
+<title>Chez Nini v4.17</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,17 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.15.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.17.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.17 — Mise a jour sans geste : au retour dans l'appli apres une heure ou plus en arriere-plan
+        (l'iPad l'avait gardee en veille), elle se recharge et prend la derniere version, sauf si
+        une feuille avec saisie est ouverte ; sans version vue, « Quoi de neuf » montre la note
+        la plus recente.
+    v4.16 — Fenetre « Quoi de neuf » : a la premiere ouverture apres une mise a jour, les notes en mots
+        simples des versions pas encore vues (NOUVEAUTES), une seule fois ; la version vue est
+        gardee dans les reglages (versionVue), hors export et conservee a l'import ; rien au premier
+        lancement ni pour une version sans note.
     v4.15 — Feuille de vente refaite selon la DA (8.3, « Vendu ! ») : grand titre, prix de vente et date,
         ligne ciel « A reverser a … » pour le depot-vente, bouton « Confirmer » ; un autre article du
         meme colis s'ajoute par un lien. Vente d'un seul article : la fiche reste ouverte avec son
@@ -1004,6 +1012,11 @@ body.avec-panneau { padding-right: var(--panneau); }
 .compteur { text-align: right; font-size: 12px; color: var(--cn-encre-2); margin-top: 2px; }
 .ia-prix { background: var(--cn-rose); padding: 14px 16px; margin-top: 12px; }
 .erreur { background: var(--cn-peche); color: var(--cn-encre); padding: 12px 14px; margin: 12px 0; font-size: 15px; }
+/* Quoi de neuf (v4.16) */
+.qn-titre { margin: 4px 0 14px; }
+.qn-s { border-top: var(--cn-filet); padding: 14px 0 6px; }
+.qn-t { font-family: var(--cn-titre); font-weight: 800; font-size: 20px; line-height: 1.2; margin: 6px 0 6px; }
+.qn-s p { margin: 0 0 8px; }
 /* Feuille « Vendu ! » (v4.15, DA 8.3) */
 .vd-titre { margin: 4px 0 12px; }
 .vd-art { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-top: var(--cn-filet); border-bottom: var(--cn-filet); margin-bottom: 6px; }
@@ -1101,7 +1114,16 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.15';
+const VERSION = '4.17';
+/* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
+   mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
+   fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
+const NOUVEAUTES = [
+  { v: '4.17', titre: 'L’appli se met à jour toute seule',
+    texte: 'Quand il y a du nouveau dans l’appli, cette fenêtre te l’explique en quelques mots, une seule fois. Tu n’as rien à faire pour avoir la dernière version : si tu ne t’es pas servie de l’appli depuis une heure, elle se met à jour toute seule quand tu reviens. Pense juste à finir ce que tu étais en train de remplir.' },
+  { v: '4.16', titre: 'Les nouveautés s’affichent ici',
+    texte: 'Après chaque mise à jour de l’appli, cette fenêtre te dit en quelques mots ce qui a changé. Elle ne s’affiche qu’une fois : touche « C’est noté » et elle ne reviendra plus, jusqu’à la prochaine nouveauté.' }
+];
 const KEY = 'neela-s-business.v1';
 let DB = null;
 const S = () => DB.settings;
@@ -1476,7 +1498,7 @@ const MODES_PAIEMENT = ['Espèces', 'Virement', 'Wero', 'PayPal', 'Autre'];
 const TYPES_CONTENANT = ['Boîte', 'Bac tissu', 'Bac plastique', 'Autre'];
 const MODELES_DEFAUT = { texte: 'openai/gpt-oss-20b', vision: 'qwen/qwen3.8-27b', transcription: 'whisper-large-v3-turbo' };
 /* Etats techniques : jamais exportes, conserves a l'import (la cle API en premier). */
-const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo'];
+const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue'];
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
@@ -1489,7 +1511,7 @@ function nouvelleBase() {
       listes: { tailles: LISTES_DEFAUT.tailles.slice(), categories: LISTES_DEFAUT.categories.slice(), genres: LISTES_DEFAUT.genres.slice() },
       prochainNumeroRef: 1, seuilInvendusJours: 60,
       derniereOrigine: 'don', dernierDeposantId: '',
-      lastExport: 0, remindAfter: 0, accueilFait: false,
+      lastExport: 0, remindAfter: 0, accueilFait: false, versionVue: '',
       journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: []
     },
     contenants: [], deposants: [], articles: [], ventes: [], regularisations: [], reglements: []
@@ -2462,6 +2484,7 @@ function assainirBase(b, garderTech) {
     N.verrous = objetSimple(s.verrous);
     N.reservations = (Array.isArray(s.reservations) ? s.reservations : []).filter(x => x && typeof x === 'object');
     N.modelesDispo = versListe(s.modelesDispo, x => versTexte(x, 100));
+    N.versionVue = versTexte(s.versionVue, 20);
   }
   const ident = v => versTexte(v, 40) || uid();
   const objets = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object' && !Array.isArray(x));
@@ -2531,6 +2554,26 @@ const COULEURS_CONTENANT = ['sauge', 'lavande', 'ciel', 'peche', 'rose', 'creme'
 const NOMS_COULEURS = { sauge: 'Sauge', lavande: 'Lavande', ciel: 'Ciel', peche: 'Pêche', rose: 'Rose', creme: 'Crème' };
 function couleurParDefaut(i) { return COULEURS_CONTENANT[((i % 6) + 6) % 6]; }
 function numeroAffiche(numero) { const n = String(numero == null ? '' : numero).trim(); return /^\d$/.test(n) ? '0' + n : n; }
+/* Versions « 4.16 » comparees nombre par nombre : 4.10 vient apres 4.9 (v4.16). */
+function comparerVersions(a, b) {
+  const x = String(a || '').split('.').map(n => parseInt(n, 10) || 0), y = String(b || '').split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
+  return 0;
+}
+/* Notes « Quoi de neuf » a montrer : apres la version deja vue et jusqu'a l'actuelle, la plus
+   recente d'abord. Sans version vue (appli d'avant la v4.16) : la seule note la plus recente. */
+function nouveautesAMontrer(notes, vue, actuelle) {
+  const l = (Array.isArray(notes) ? notes : []).filter(n => n && comparerVersions(n.v, actuelle) <= 0 &&
+    (!vue || comparerVersions(n.v, vue) > 0)).sort((a, b) => comparerVersions(b.v, a.v));
+  return vue ? l : l.slice(0, 1);
+}
+/* Rechargement au retour (v4.17) : apres au moins une heure en arriere-plan, et seulement si
+   les feuilles ouvertes n'ont pas de saisie en cours (types listes dans sansSaisie). */
+const DELAI_RECHARGE = 3600000;
+function rechargerAuRetour(cacheeLe, maintenant, typesOuverts, sansSaisie) {
+  if (!(cacheeLe > 0) || !(maintenant - cacheeLe >= DELAI_RECHARGE)) return false;
+  return (typesOuverts || []).every(x => (sansSaisie || []).indexOf(x) >= 0);
+}
 /* </METIER> */
 
 /* =========================================================================
@@ -3526,6 +3569,17 @@ function dusVente(e) {
   });
   return ordre.map(k => { const d = deposantDe(k); return '<div class="vd-ciel">À reverser à ' + esc(d ? d.nom : 'la déposante') + ' : ' + esc(euros(parDep[k])) + '</div>'; }).join('');
 }
+
+/* Quoi de neuf (v4.16, spec 9.5) : fermer la feuille, par le bouton, l'en-tete ou Echap,
+   enregistre la version comme vue. */
+FEUILLES.nouveautes = {
+  titre: () => '',
+  corps: e => '<h2 class="cn-titre-bloc qn-titre">Quoi de neuf</h2>' + e.notes.map(n =>
+    '<section class="qn-s"><div class="cn-surtitre">Mise à jour ' + esc(n.v) + '</div><h3 class="qn-t">' + esc(n.titre) + '</h3>' +
+    '<p class="cn-corps">' + esc(n.texte) + '</p></section>').join('') +
+    '<button class="cn-btn-principal vd-ok" data-act="fermer">C’est noté</button>',
+  ferme: () => { S().versionVue = VERSION; save(true); }
+};
 
 /* Confirmation : ou prendre les articles (spec 4.6). */
 FEUILLES.venteFaite = {
@@ -4615,12 +4669,28 @@ if (EST_IOS && !INSTALLEE) {
 } else {
   rendreVues();
   if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
-  if (!S().accueilFait) ouvrir('bienvenue');
+  if (!S().accueilFait) { S().versionVue = VERSION; save(true); ouvrir('bienvenue'); }
+  else if (S().versionVue !== VERSION) {
+    const notes = nouveautesAMontrer(NOUVEAUTES, S().versionVue, VERSION);
+    if (notes.length) ouvrir('nouveautes', { notes: notes }); else { S().versionVue = VERSION; save(true); }
+  }
   else if (!EST_IOS && window.matchMedia && matchMedia('(pointer: fine)').matches) { const i = $('#rech'); if (i) i.focus(); }
 }
 
 /* Au retour dans l'appli (iOS la garde en memoire), la date du jour a pu changer. */
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !PILE.length && $('#gate').classList.contains('hidden')) rendreVues(); });
+/* Apres une heure ou plus en arriere-plan (v4.17), l'appli se recharge pour prendre la derniere
+   version mise en ligne : l'iPad la garde parfois en veille des jours sans la redemarrer. Tout est
+   deja enregistre ; on attend seulement qu'aucune saisie ne soit en cours. */
+const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes'];
+let cacheeLe = 0;
+function auRetour() {
+  if (rechargerAuRetour(cacheeLe, Date.now(), PILE.map(s => s.type), FEUILLES_SANS_SAISIE) && $('#gate').classList.contains('hidden')) { location.reload(); return; }
+  cacheeLe = 0;
+  if (!PILE.length && $('#gate').classList.contains('hidden')) rendreVues();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!cacheeLe) cacheeLe = Date.now(); } else auRetour(); });
+window.addEventListener('pagehide', () => { if (!cacheeLe) cacheeLe = Date.now(); });
+window.addEventListener('pageshow', ev => { if (ev.persisted) auRetour(); });
 </script>
 </body>
 </html>
