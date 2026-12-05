@@ -6,9 +6,9 @@
      reseau ne joint que Groq. L'empreinte est recalculee par sceller-csp.py (appele par
      preparer-deploiement.py et serveur-local.py) : apres toute modification du script, la
      relancer, sinon la page reste blanche. Pas de media-src avant la voix (phase 2). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H0WFCoTwgU2kIzJ4VIm++Jc2BCYbWkQK5ic6YdnZHk8='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CKn/63RbDvzF8U9rFSyX/yIwGhdlObCFwdFoRh4UkLY='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.17</title>
+<title>Chez Nini v4.18</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,13 @@
 <!--
   Chez Nini — inventaire Vinted de Neela (nom technique : neela-s-business).
   Fichier HTML unique auto-contenu. Aucune dependance externe, aucun serveur.
-  Spec : CAHIER-DES-CHARGES-v4.17.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
+  Spec : CAHIER-DES-CHARGES-v4.18.md et DA/SPEC-DA-CHEZ-NINI.md. Contexte : CONTEXTE.md.
 
   Historique
+    v4.18 — Stock : barre de recherche (reference, marque, taille... ; resultats a la place du detail,
+        filtres appliques) et actions groupees (phase 2) : « Choisir plusieurs articles », cases a
+        cocher, « Tout choisir », puis Deplacer vers un contenant ou Baisser le prix (moins 20 % selon
+        la regle de la baisse, ou meme prix pour tous) avec apercu avant/apres et historique des prix.
     v4.17 — Mise a jour sans geste : au retour dans l'appli apres une heure ou plus en arriere-plan
         (l'iPad l'avait gardee en veille), elle se recharge et prend la derniere version, sauf si
         une feuille avec saisie est ouverte ; sans version vue, « Quoi de neuf » montre la note
@@ -1012,6 +1016,30 @@ body.avec-panneau { padding-right: var(--panneau); }
 .compteur { text-align: right; font-size: 12px; color: var(--cn-encre-2); margin-top: 2px; }
 .ia-prix { background: var(--cn-rose); padding: 14px 16px; margin-top: 12px; }
 .erreur { background: var(--cn-peche); color: var(--cn-encre); padding: 12px 14px; margin: 12px 0; font-size: 15px; }
+/* Stock : recherche et actions groupees (v4.18) */
+.st-recherche { margin: 0 0 18px; }
+.st-rtete { display: flex; align-items: flex-end; gap: 12px; padding-bottom: 12px; border-bottom: var(--cn-filet); }
+.st-rtete .grow { flex: 1; min-width: 0; }
+.st-outils { display: flex; justify-content: flex-end; margin-top: 12px; }
+/* Le corps defile (v4.14) et sa marge du haut (l'auvent) compte deja : seuls les festons restent a eviter. */
+.st-groupe { position: sticky; top: var(--cn-festons); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  margin-top: 12px; padding: 10px 0; background: var(--cn-papier); border-top: 2px solid var(--cn-encre); border-bottom: var(--cn-filet); }
+.st-groupe .grow { flex: 1; }
+.st-gb { display: flex; gap: 8px; width: 100%; }
+.st-groupe .cn-btn-secondaire { flex: 1; height: 44px; padding: 0 10px; white-space: nowrap; }
+.st-groupe .cn-btn-secondaire:disabled { opacity: 0.4; cursor: default; }
+@container (min-width: 820px) { .st-groupe { top: 0; } }
+.st-table .st-co { width: 40px; }
+.st-table .st-co .dep-coche { display: block; }
+.st-table tr.choisi td { background: var(--cn-lavande); }
+.st-table tr.inactif { opacity: 0.45; cursor: default; }
+.grp-modes { margin-bottom: 4px; }
+.grp-regle { margin: 10px 0 0; }
+.grp-liste { list-style: none; margin: 14px 0 10px; padding: 0; border-top: var(--cn-filet); }
+.grp-liste li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; border-bottom: var(--cn-filet); font-size: 15px; }
+.grp-liste .grow { flex: 1; min-width: 0; }
+.grp-p { white-space: nowrap; text-align: right; }
+.grp-sous { display: block; }
 /* Quoi de neuf (v4.16) */
 .qn-titre { margin: 4px 0 14px; }
 .qn-s { border-top: var(--cn-filet); padding: 14px 0 6px; }
@@ -1114,11 +1142,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.17';
+const VERSION = '4.18';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '4.18', titre: 'Chercher et changer plusieurs articles d’un coup',
+    texte: 'Dans Stock, une barre de recherche retrouve un article par sa référence, sa marque ou sa taille. Et avec « Choisir plusieurs articles », tu coches ceux que tu veux, puis tu les déplaces dans un autre contenant ou tu baisses leur prix en une seule fois.' },
   { v: '4.17', titre: 'L’appli se met à jour toute seule',
     texte: 'Quand il y a du nouveau dans l’appli, cette fenêtre te l’explique en quelques mots, une seule fois. Tu n’as rien à faire pour avoir la dernière version : si tu ne t’es pas servie de l’appli depuis une heure, elle se met à jour toute seule quand tu reviens. Pense juste à finir ce que tu étais en train de remplir.' },
   { v: '4.16', titre: 'Les nouveautés s’affichent ici',
@@ -1818,12 +1848,12 @@ function rappelExport(maintenant, settings, base) {
 }
 
 /* ---- Recherche (spec 6.1). Reference d'abord, puis titre, marque, taille. */
-function rechercher(q, articles) {
+function rechercher(q, articles, max) {
   const cle = cleReference(q);
   if (cle !== null) {
     const exact = articles.find(a => cleReference(a.ref) === cle) || null;
     const proches = articles.filter(a => a !== exact && (cleReference(a.ref) || '').indexOf(cle) === 0)
-      .sort((a, b) => a.ref.localeCompare(b.ref, 'fr', { numeric: true })).slice(0, 20);
+      .sort((a, b) => a.ref.localeCompare(b.ref, 'fr', { numeric: true })).slice(0, max || 20);
     /* « Unique » : aucune autre reference ne commence par les chiffres TELS QUE TAPES,
        zeros compris. La saisie peut alors ouvrir la fiche sans attendre : « 0427 » et
        « 0042 » sont complets, « 427 » ne l'est pas si 4270 existe. */
@@ -1836,7 +1866,7 @@ function rechercher(q, articles) {
   const notes = [];
   articles.forEach(a => { const s = scoreTexte(a, mots); if (s > 0) notes.push({ a: a, s: s }); });
   notes.sort((x, y) => y.s - x.s || (y.a.creeLe || 0) - (x.a.creeLe || 0));
-  return { exact: null, unique: false, resultats: notes.slice(0, 50).map(x => x.a) };
+  return { exact: null, unique: false, resultats: notes.slice(0, max || 50).map(x => x.a) };
 }
 
 /* Score d'un article pour une recherche en mots (0 = ne correspond pas).
@@ -2574,6 +2604,16 @@ function rechargerAuRetour(cacheeLe, maintenant, typesOuverts, sansSaisie) {
   if (!(cacheeLe > 0) || !(maintenant - cacheeLe >= DELAI_RECHARGE)) return false;
   return (typesOuverts || []).every(x => (sansSaisie || []).indexOf(x) >= 0);
 }
+/* Actions groupees (v4.18) : nouveau prix de chaque article. mode 'pourcent' : la regle de
+   la baisse (prixBaisse, -20 % au 0,50 €, plancher d'achat, 1 € au moins) ; mode 'prix' : le
+   meme prix pour tous. apres = 0 : le prix ne change pas. */
+function prixGroupes(articles, mode, prix) {
+  return (articles || []).map(a => {
+    const avant = a.prixAffiche;
+    const apres = mode === 'pourcent' ? prixBaisse(avant, a.origine === 'achat' ? a.prixAchat : 0) : (prix > 0 && prix !== avant ? prix : 0);
+    return { id: a.id, avant: avant, apres: apres, sousAchat: apres > 0 && a.origine === 'achat' && apres < a.prixAchat };
+  });
+}
 /* </METIER> */
 
 /* =========================================================================
@@ -2584,7 +2624,7 @@ function rechargerAuRetour(cacheeLe, maintenant, typesOuverts, sansSaisie) {
    saisie (section 6), si bien qu'un redessin ne perd jamais ce qui a ete tape. */
 let ONGLET = 'accueil';
 const RECH = { q: '', mode: 'num' };
-const INV = { taille: '', origine: '', statut: 'en_stock', sel: '', tri: 'enligne', sens: -1 };  // sel : id du contenant, RANGER, ou '' (le premier)
+const INV = { taille: '', origine: '', statut: 'en_stock', sel: '', tri: 'enligne', sens: -1, q: '', grp: false, choix: {}, visibles: [] };  // sel : id du contenant, RANGER, ou '' (le premier)
 const RANGER = '__ranger';
 const VTS = { vue: 'stats', periode: 'mois', axe: 'categorie' };
 const NOMS_ORIGINE = { don: 'Don', achat: 'Achat', depot: 'Dépôt-vente' };
@@ -2767,32 +2807,70 @@ function detailStock(id, l) {
   if (c) h += '<div class="st-actions"><button class="cn-btn-lien" data-act="contenantModifier" data-id="' + esc(c.id) + '">Modifier le contenant</button></div>';
   if (!l.length) return h + '<div class="acc-vide"><div class="cn-titre-bloc">Rien ici</div><div class="cn-petit">' +
     (c ? 'Aucun article de ce contenant ne correspond aux filtres.' : 'Aucun article à ranger.') + '</div></div>';
-  h += '<table class="st-table"><thead><tr>' + COLONNES_STOCK.map(x => {
+  return h + tableStock(l);
+}
+/* Tableau d'articles du stock (v4.18) : clic = fiche ; en mode choix, clic = cocher (en stock seulement). */
+function tableStock(l) {
+  const grp = INV.grp;
+  INV.visibles = l.filter(a => a.statut === 'en_stock').map(a => a.id);
+  let h = '';
+  if (grp) {
+    const n = Object.keys(INV.choix).length, tous = INV.visibles.length && INV.visibles.every(id => INV.choix[id]);
+    h += '<div class="st-groupe"><b class="st-gn">' + (n ? n + ' article' + (n > 1 ? 's' : '') + ' choisi' + (n > 1 ? 's' : '') : 'Touche les articles') + '</b>' +
+      (INV.visibles.length ? '<button class="cn-btn-lien" data-act="grpTout">' + (tous ? 'Tout décocher' : 'Tout choisir') + '</button>' : '') +
+      '<span class="grow"></span><button class="cn-btn-lien" data-act="grpFin">Annuler</button>' +
+      '<div class="st-gb"><button class="cn-btn-secondaire" data-act="grpDeplacer"' + (n ? '' : ' disabled') + '>Déplacer</button>' +
+      '<button class="cn-btn-secondaire" data-act="grpPrix"' + (n ? '' : ' disabled') + '>Baisser le prix</button></div></div>';
+  } else if (INV.visibles.length > 1) h += '<div class="st-outils"><button class="cn-btn-lien" data-act="grpMode">Choisir plusieurs articles</button></div>';
+  h += '<table class="st-table' + (grp ? ' en-choix' : '') + '"><thead><tr>' + (grp ? '<th class="st-co"></th>' : '') + COLONNES_STOCK.map(x => {
     const actif = INV.tri === x[0];
     return '<th class="st-' + x[0] + '"' + (actif ? ' aria-sort="' + (INV.sens > 0 ? 'ascending' : 'descending') + '"' : '') + '><button class="cn-etiquette" data-act="stockTri" data-x="' + x[0] + '">' +
       x[1] + (actif ? (INV.sens > 0 ? ' ↑' : ' ↓') : '') + '</button></th>';
   }).join('') + '</tr></thead><tbody>';
-  h += trierStock(l).map(a => '<tr data-act="fiche" data-id="' + esc(a.id) + '"' + (a.id === idPanneau() ? ' class="sel"' : '') + '>' +
-    '<td class="st-ref">' + esc(a.ref) + '</td>' +
-    '<td class="st-titre"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' + (a.nature === 'lot' ? '<div class="cn-mini">lot de ' + a.nbPieces + '</div>' : '') +
-    '<div class="cn-mini st-taille-mini">' + esc(a.taille || '') + '</div></td>' +
-    '<td class="st-taille">' + esc(a.taille || '') + '</td>' +
-    '<td class="st-prix">' + (prixLigne(a) ? esc(euros(prixLigne(a))) : '') + '</td>' + caseEnLigne(a) + '</tr>').join('');
+  h += trierStock(l).map(a => {
+    const ok = a.statut === 'en_stock', id = esc(a.id);
+    const debut = !grp ? '<tr data-act="fiche" data-id="' + id + '"' + (a.id === idPanneau() ? ' class="sel"' : '') + '>'
+      : ok ? '<tr data-act="grpCocher" data-id="' + id + '"' + (INV.choix[a.id] ? ' class="choisi"' : '') + '><td class="st-co"><span class="dep-coche" role="checkbox" aria-checked="' + !!INV.choix[a.id] + '" aria-label="' + esc('Choisir ' + a.ref) + '"></span></td>'
+      : '<tr class="inactif"><td class="st-co"></td>';
+    return debut + '<td class="st-ref">' + esc(a.ref) + '</td>' +
+      '<td class="st-titre"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' + (a.nature === 'lot' ? '<div class="cn-mini">lot de ' + a.nbPieces + '</div>' : '') +
+      '<div class="cn-mini st-taille-mini">' + esc(a.taille || '') + '</div></td>' +
+      '<td class="st-taille">' + esc(a.taille || '') + '</td>' +
+      '<td class="st-prix">' + (prixLigne(a) ? esc(euros(prixLigne(a))) : '') + '</td>' + caseEnLigne(a) + '</tr>';
+  }).join('');
   return h + '</tbody></table>';
 }
+const MAX_RECH_STOCK = 500;  /* assez pour « Tout choisir » sur une marque ou une taille */
+function detailRecherche(q, l) {
+  let h = '<div class="st-rtete"><div class="grow"><div class="cn-surtitre">Recherche</div><div class="cn-titre-bloc trunc">« ' + esc(q) + ' »</div>' +
+    '<div class="cn-mini">' + (l.length >= MAX_RECH_STOCK ? MAX_RECH_STOCK + ' premiers résultats' : l.length + ' article' + (l.length > 1 ? 's' : '')) + '</div></div>' +
+    '<button class="cn-btn-lien" data-act="rechStockEffacer">Effacer</button></div>';
+  if (!l.length) return h + videDA('Rien trouvé', 'Vérifie la référence, ou essaie avec la marque ou la taille. Les filtres (statut, taille, origine) comptent aussi.');
+  return h + tableStock(l);
+}
+/* La recherche (v4.18) est hors de la grille : la frappe ne redessine que la grille, le champ
+   garde le clavier. */
 function rendreInventaire() {
   const box = $('#v-inventaire');
+  if (!box.querySelector('#rechStock')) box.innerHTML = '<div class="st-tete"><h1 class="cn-titre-page">Stock</h1><button class="cn-btn-secondaire" data-act="contenantNouveau">+ Contenant</button></div>' +
+    '<div class="recherche st-recherche"><input id="rechStock" class="cn-recherche" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
+    'placeholder="Chercher : réf. 0427, Petit Bateau, 6 mois…" aria-label="Chercher un article" value="' + esc(INV.q) + '"></div><div id="stGrille"></div>';
+  rendreGrilleStock();
+}
+function rendreGrilleStock() {
+  const box = $('#stGrille');
+  if (!box) return;
   const garde = a => (INV.statut === 'tous' || a.statut === INV.statut) && (!INV.taille || a.taille === INV.taille) && (!INV.origine || a.origine === INV.origine);
   const parC = {};
   DB.articles.filter(garde).forEach(a => { const k = contenantDe(a.contenantId) ? a.contenantId : RANGER; (parC[k] = parC[k] || []).push(a); });
   const actifs = contenantsActifs();
   /* Choix courant : il doit exister (sinon on revient au premier). */
   const ids = (parC[RANGER] ? [RANGER] : []).concat(actifs.map(c => c.id));
-  const choisi = INV.sel && ids.indexOf(INV.sel) >= 0 ? INV.sel : '';
-  const montre = choisi || ids[0] || '';
+  const q = INV.q.trim();
+  const choisi = q ? '' : INV.sel && ids.indexOf(INV.sel) >= 0 ? INV.sel : '';
+  const montre = q ? '' : choisi || ids[0] || '';
 
-  let h = '<div class="st-tete"><h1 class="cn-titre-page">Stock</h1><button class="cn-btn-secondaire" data-act="contenantNouveau">+ Contenant</button></div>';
-  h += '<div class="stock' + (choisi ? ' avec-sel' : '') + '"><div class="st-maitre" data-defil="m">';
+  let h = '<div class="stock' + (choisi || q ? ' avec-sel' : '') + '"><div class="st-maitre" data-defil="m">';
   h += '<div class="cn-segments" role="group" aria-label="Statut">' + [['tous', 'Tous'], ['en_stock', 'En stock'], ['vendu', 'Vendus']].map(x =>
     '<button data-act="stockStatut" data-x="' + x[0] + '" aria-pressed="' + (INV.statut === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
   h += '<div class="st-filtres">' +
@@ -2813,11 +2891,12 @@ function rendreInventaire() {
   const arch = DB.contenants.filter(c => c.archive).sort(comparerNumeros);
   if (arch.length) h += '<details class="st-archives"><summary class="cn-surtitre">Contenants archivés (' + arch.length + ')</summary><ul class="st-liste">' +
     arch.map(c => '<li data-act="contenantModifier" data-id="' + esc(c.id) + '">' + pastilleC(c) + '<div class="grow"><div class="st-lib trunc">' + esc(c.libelle || 'Contenant ' + numeroAffiche(c.numero)) + '</div></div>' + ico('droite', 'chevron') + '</li>').join('') + '</ul></details>';
-  h += '</div><div class="st-detail" data-defil="d">' + (montre ? detailStock(montre, parC[montre] || []) : '') + '</div></div>';
+  h += '</div><div class="st-detail" data-defil="d">' + (q ? detailRecherche(q, rechercher(q, DB.articles.filter(garde), MAX_RECH_STOCK).resultats) : montre ? detailStock(montre, parC[montre] || []) : '') + '</div></div>';
   if (!DB.articles.length && actifs.length) h += '<div class="acc-vide"><div class="cn-titre-bloc">Aucun article pour l’instant</div><div class="cn-petit">Ajoute ton premier article, il apparaîtra ici.</div></div>';
   const defil = lireDefil(box);
   box.innerHTML = h;
   remettreDefil(box, defil);
+  majHauteurColonnes();
 }
 
 /* ---- Ventes (DA 8.5, v4.10) : statistiques de la periode, ou la liste des colis. */
@@ -3665,6 +3744,35 @@ FEUILLES.deplacer = {
   }
 };
 
+/* ---- Actions groupees (v4.18, phase 2) : sur les articles choisis encore en stock. */
+function viderRechStock() { INV.q = ''; const i = $('#rechStock'); if (i) i.value = ''; }
+function finGroupe() { INV.grp = false; INV.choix = {}; }
+function articlesGrp(e) { return e.ids.map(articleDe).filter(a => a && a.statut === 'en_stock'); }
+function apercuGrpPrix(e) {
+  const l = articlesGrp(e), p = prixGroupes(l, e.mode, e.mode === 'prix' ? lireEuros(e.prix) : 0), n = p.filter(x => x.apres > 0).length;
+  return '<ul class="grp-liste">' + l.map((a, i) => '<li><span class="ref">' + esc(a.ref) + '</span><span class="grow trunc">' + esc(a.titre || '(sans titre)') + '</span><span class="grp-p">' +
+    (p[i].apres ? esc(euros(p[i].avant)) + ' → <b>' + esc(euros(p[i].apres)) + '</b>' + (p[i].sousAchat ? '<span class="cn-mini grp-sous">sous le prix payé</span>' : '')
+      : '<span class="cn-mini">' + esc(euros(p[i].avant)) + ' · ' + (e.mode === 'pourcent' ? 'déjà au plus bas' : 'inchangé') + '</span>') + '</span></li>').join('') + '</ul>' +
+    '<div class="cn-mini">' + n + ' prix changé' + (n > 1 ? 's' : '') + ' sur ' + l.length + '. Le changement est gardé dans l’historique ; pense à l’appliquer aussi sur Vinted.</div>';
+}
+FEUILLES.grpDeplacer = {
+  titre: e => 'Déplacer ' + e.ids.length + ' article' + (e.ids.length > 1 ? 's' : ''),
+  corps: () => '<div class="choix">' + contenantsActifs().map(c => '<button class="btn sec" data-act="grpDeplacerVers" data-v="' + esc(c.id) + '">' +
+    esc('contenant ' + numeroAffiche(c.numero) + (c.libelle ? ' · ' + c.libelle : '')) + '</button>').join('') +
+    '<button class="btn sec" data-act="grpDeplacerVers" data-v="">Aucun (à ranger)</button></div>'
+};
+FEUILLES.grpPrix = {
+  titre: e => 'Prix de ' + e.ids.length + ' article' + (e.ids.length > 1 ? 's' : ''),
+  init: e => { e.mode = 'pourcent'; e.prix = ''; e.erreur = ''; },
+  corps: e => '<div class="cn-segments grp-modes" role="group" aria-label="Changement de prix">' + [['pourcent', 'Baisser de 20 %'], ['prix', 'Même prix pour tous']].map(x =>
+      '<button data-act="grpPrixMode" data-v="' + x[0] + '" aria-pressed="' + (e.mode === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
+    (e.mode === 'prix' ? champ('Nouveau prix', entree('prix', e.prix, 'inputmode="decimal" placeholder="0,00"'))
+      : '<div class="cn-mini grp-regle">Arrondi aux 50 centimes, jamais sous 1 €, ni à perte pour un article acheté.</div>') +
+    '<div id="grpApercu">' + apercuGrpPrix(e) + '</div>' + erreurHtml(e.erreur) +
+    '<button class="cn-btn-principal vd-ok" data-act="grpPrixValider">Confirmer</button>',
+  saisie: s => { const d = s.el.querySelector('#grpApercu'); if (d) d.innerHTML = apercuGrpPrix(s.etat); }
+};
+
 /* ---- Contenant (spec 4.5) */
 FEUILLES.contenant = {
   titre: e => e.id ? 'Contenant ' + numeroAffiche(e.numero) : 'Nouveau contenant',
@@ -4109,8 +4217,37 @@ const ACTIONS = {
   fiche: el => ouvrir('fiche', { id: el.dataset.id }),
 
   /* Inventaire */
-  stockChoisir: el => { INV.sel = el.dataset.id; rendreInventaire(); marquerPanneau(); const dd = $('.st-detail'); if (dd) dd.scrollTop = 0; const m = $('.st-maitre'); if (m && getComputedStyle(m).display === 'none') enHaut(); },
-  stockRetour: () => { INV.sel = ''; rendreInventaire(); marquerPanneau(); enHaut(); },
+  stockChoisir: el => { INV.sel = el.dataset.id; viderRechStock(); rendreInventaire(); marquerPanneau(); const dd = $('.st-detail'); if (dd) dd.scrollTop = 0; const m = $('.st-maitre'); if (m && getComputedStyle(m).display === 'none') enHaut(); },
+  stockRetour: () => { INV.sel = ''; viderRechStock(); rendreInventaire(); marquerPanneau(); enHaut(); },
+  rechStockEffacer: () => { viderRechStock(); rendreInventaire(); marquerPanneau(); const i = $('#rechStock'); if (i) i.focus(); },
+  grpMode: () => { INV.grp = true; INV.choix = {}; rendreGrilleStock(); },
+  grpFin: () => { INV.grp = false; INV.choix = {}; rendreGrilleStock(); },
+  grpCocher: el => { const id = el.dataset.id; if (INV.choix[id]) delete INV.choix[id]; else INV.choix[id] = true; rendreGrilleStock(); },
+  grpTout: () => {
+    const tous = INV.visibles.every(id => INV.choix[id]);
+    INV.visibles.forEach(id => { if (tous) delete INV.choix[id]; else INV.choix[id] = true; });
+    rendreGrilleStock();
+  },
+  grpDeplacer: () => ouvrir('grpDeplacer', { ids: Object.keys(INV.choix) }),
+  grpDeplacerVers: el => {
+    const l = articlesGrp(haut().etat), v = el.dataset.v, c = contenantDe(v);
+    l.forEach(a => { a.contenantId = v; });
+    save(); finGroupe(); fermer(1);
+    toast(l.length + ' article' + (l.length > 1 ? 's' : '') + (c ? ' rangé' + (l.length > 1 ? 's' : '') + ' dans le contenant ' + numeroAffiche(c.numero) : ' à ranger'), 4000);
+  },
+  grpPrix: () => ouvrir('grpPrix', { ids: Object.keys(INV.choix) }),
+  grpPrixMode: el => { const e = haut().etat; e.mode = el.dataset.v; e.erreur = ''; redessiner(); },
+  grpPrixValider: () => {
+    const e = haut().etat, prix = e.mode === 'prix' ? lireEuros(e.prix) : 0;
+    e.erreur = '';
+    if (e.mode === 'prix' && !(prix > 0)) { e.erreur = 'Indique le nouveau prix (par exemple 3,50).'; return redessiner(); }
+    const l = articlesGrp(e), p = prixGroupes(l, e.mode, prix);
+    let n = 0;
+    l.forEach((a, i) => { if (p[i].apres > 0) { a.prixAffiche = p[i].apres; a.historiquePrix.push({ date: aujourdhui(), prix: p[i].apres }); n++; } });
+    if (!n) { e.erreur = 'Aucun prix ne change.'; return redessiner(); }
+    save(); finGroupe(); fermer(1);
+    toast(n + ' prix changé' + (n > 1 ? 's' : '') + '. Pense à les changer aussi sur Vinted.', 4000);
+  },
   stockStatut: el => { INV.statut = el.dataset.x; rendreInventaire(); marquerPanneau(); },
   stockTri: el => { const x = el.dataset.x; if (INV.tri === x) INV.sens = -INV.sens; else { INV.tri = x; INV.sens = x === 'enligne' || x === 'prix' ? -1 : 1; } rendreInventaire(); marquerPanneau(); },
   contenantNouveau: () => ouvrir('contenant', { id: '' }),
@@ -4586,6 +4723,7 @@ document.addEventListener('click', ev => {
 function surSaisie(ev) {
   const t = ev.target;
   if (t.id === 'rech') { RECH.q = t.value; if (ev.type === 'input') afficherResultats(false); return; }
+  if (t.id === 'rechStock') { if (INV.q !== t.value) { INV.q = t.value; rendreGrilleStock(); } return; }
   if (t.dataset && t.dataset.f) { INV[t.dataset.f] = t.value; rendreInventaire(); return; }
   if (t.dataset && t.dataset.g) { VTS[t.dataset.g] = t.value; rendreVentes(); return; }
   if (!t.dataset || !t.dataset.k) return;
@@ -4604,6 +4742,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key !== 'Enter') return;
   const t = ev.target, s = haut();
   if (t.id === 'rech') { ev.preventDefault(); afficherResultats(true); return; }
+  if (t.id === 'rechStock') { ev.preventDefault(); const rs = rechercher(INV.q.trim(), DB.articles); if (rs.exact) ouvrir('fiche', { id: rs.exact.id }); else t.blur(); return; }
   if (!s || t.tagName !== 'INPUT') return;
   if (s.type === 'saisieRapide') { ev.preventDefault(); ajouterRapide(); }
   if (s.type === 'vente' && t.dataset.k === 'ajout') { ev.preventDefault(); ACTIONS.venteAjout(); }
