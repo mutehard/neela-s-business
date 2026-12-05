@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RRMTWqFn8Mxjd/UIahiDIY1vFGDYmiTrDLD5GFooiio='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BcO9ho5kVxRvUw/gcZnaJMM1R6NvKQx+JX12z+BIhOM='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.23</title>
+<title>Chez Nini v4.24</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -758,6 +758,8 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 #resultats:not(:empty) { margin-top: 18px; }
 .acc-a.en-recherche > .acc-faire, .acc-a.en-recherche > .acc-ajouts { display: none; }
 
+.cn-afaire > a.cn-urgent + a.cn-urgent { margin-top: 2px; }
+
 .cles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: var(--cn-filet); border-bottom: var(--cn-filet); }
 .cles > * { padding: 10px 0 10px 16px; border-left: var(--cn-filet); }
 .cles > :nth-child(odd) { padding-left: 12px; border-left: 0; }
@@ -984,11 +986,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.23';
+const VERSION = '4.24';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '4.24', titre: 'L’important d’abord dans « À faire »',
+    texte: 'Sur l’accueil, « À faire » commence maintenant par l’argent à reverser à tes déposants et les articles à ranger, sur un fond orangé pour que tu les voies tout de suite. Les invendus à relancer viennent après.' },
   { v: '4.23', titre: 'Des couleurs dans les chiffres clés',
     texte: 'Sur l’accueil, les chiffres clés prennent des couleurs : en lavande, le nombre de ventes du mois et d’articles en ligne ; en vert, l’argent que tu as vraiment encaissé et ton bénéfice. Ce qui reste sans couleur, c’est ce que tu pourrais gagner si tout se vend.' },
   { v: '4.22', titre: 'Un seul bouton pour ajouter un article',
@@ -2591,13 +2595,16 @@ function rendreAccueil() {
     '<button class="btn" data-act="chercher">OK</button></div></div><div id="resultats"></div>';
 
   /* À faire : une ligne seulement si elle a un objet. */
+  /* Ordre de priorite (v4.24, Guy) : d'abord ce qui engage envers d'autres ou bloque le travail
+     (reverser aux deposants, ranger), toujours sur fond peche ; puis la sauvegarde (peche seulement
+     si 30 jours ou jamais faite) ; puis les invendus a relancer. */
   const faire = [];
+  if (dus.length) faire.push('<a href="#" class="cn-urgent" data-act="onglet" data-x="depot">' + esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à reverser à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</a>');
+  if (aRanger) faire.push('<a href="#" class="cn-urgent" data-act="onglet" data-x="inventaire" data-sel="' + RANGER + '">' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</a>');
   if (rap) faire.push('<a href="#" data-act="exporter"' + (!S().lastExport || rap.jours >= 30 ? ' class="cn-urgent"' : '') + '>' +
     esc('Sauvegarde · ' + (S().lastExport ? rap.jours + ' jour' + (rap.jours > 1 ? 's' : '') + ' sans export' : 'jamais faite')) + '</a>');
   const relancer = invendusAnciens(DB, S().seuilInvendusJours, auj).filter(a => aRelancer(a, auj)).length;
   if (relancer) faire.push('<a href="#" data-act="invendus">' + relancer + ' invendu' + (relancer > 1 ? 's' : '') + ' à relancer · plus de ' + S().seuilInvendusJours + ' jours</a>');
-  if (dus.length) faire.push('<a href="#" data-act="onglet" data-x="depot">' + esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à reverser à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</a>');
-  if (aRanger) faire.push('<a href="#" data-act="onglet" data-x="inventaire" data-sel="' + RANGER + '">' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</a>');
   if (!DB.contenants.length) faire.push('<a href="#" data-act="onglet" data-x="inventaire">Crée tes contenants, avec le numéro de leur étiquette</a>');
   if (faire.length) h += '<section class="acc-faire"><div class="cn-surtitre acc-st">À faire</div><nav class="cn-afaire">' + faire.join('') + '</nav></section>';
 
