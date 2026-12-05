@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lrDXoF+C9Gc5BV8+2nmKxcyUqnjyNq8SuNUiKIWX00A='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8PHWXhqshYDj2mNhT9UVWiq/ttRoWw3mQzHqKeFrhKQ='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.20</title>
+<title>Chez Nini v4.21</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -251,7 +251,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   height: calc(60px + env(safe-area-inset-bottom, 20px)); padding-bottom: env(safe-area-inset-bottom, 20px);
   box-sizing: border-box; background: var(--cn-papier); border-top: var(--cn-filet);
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .cn-onglets a {
   display: flex; align-items: center; justify-content: center; text-decoration: none;
@@ -571,6 +571,25 @@ main { padding: 0 var(--cn-marge); max-width: calc(1040px + 2 * var(--cn-marge))
   body { padding-left: var(--cn-barre-laterale); padding-bottom: 32px; }
   #bandeau { margin-top: calc(24px + var(--cn-festons)); }
 }
+
+
+.on-nouvel, .lat-nouvel {
+  border: 0; border-radius: 0; background: var(--cn-lavande); color: var(--cn-encre);
+  font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: filter var(--cn-duree) var(--cn-courbe);
+}
+.on-nouvel:active, .lat-nouvel:active { filter: brightness(0.94); }
+.on-nouvel {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+}
+.on-nouvel svg { width: 30px; height: 30px; }
+@media (min-width: 700px) { .on-nouvel svg { width: 24px; height: 24px; } }
+.lat-nouvel {
+  height: 64px; margin: 0 0 24px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
+  font-family: var(--cn-titre); font-weight: 800; font-size: 20px; text-align: left;
+}
+.lat-nouvel svg { width: 26px; height: 26px; }
 
 
 .carte { margin: 18px 0 0; padding: 12px 0 0; border-top: var(--cn-filet); }
@@ -919,6 +938,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 <div class="cn-auvent" aria-hidden="true"></div>
 <aside class="cn-laterale">
   <div class="cn-logo">Chez Nini</div>
+  <button class="lat-nouvel" data-act="nouvelRaccourci">Nouvel article<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <nav aria-label="Navigation">
     <a href="#accueil" data-act="onglet" data-x="accueil">Accueil</a>
     <a href="#stock" data-act="onglet" data-x="inventaire">Stock <span class="cn-compteur" id="cptStock"></span></a>
@@ -941,6 +961,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 <nav class="cn-onglets" aria-label="Navigation">
   <a href="#accueil" data-act="onglet" data-x="accueil">Accueil</a>
   <a href="#stock" data-act="onglet" data-x="inventaire">Stock</a>
+  <button class="on-nouvel" data-act="nouvelRaccourci" aria-label="Nouvel article"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="long">Nouvel article</span></button>
   <a href="#ventes" data-act="onglet" data-x="ventes">Ventes</a>
   <a href="#depot" data-act="onglet" data-x="depot"><span class="court">Dépôt</span><span class="long">Dépôt-vente</span></a>
 </nav>
@@ -957,11 +978,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.20';
+const VERSION = '4.21';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '4.21', titre: 'Un bouton + pour ajouter un article',
+    texte: 'Le bouton lavande avec un + est maintenant toujours à portée de main : en bas de l’écran quand l’iPad est debout, à gauche quand il est couché. Il ouvre directement « Nouvel article », où que tu sois dans l’appli.' },
   { v: '4.19', titre: 'Un prix conseillé d’après tes propres ventes',
     texte: 'Quand tu as déjà vendu au moins trois articles du même genre et de la même marque, l’appli te conseille le prix auquel ils sont partis, plutôt que celui de l’assistant. Elle te dit sur combien de ventes elle s’appuie, et tu restes libre de changer le prix.' },
   { v: '4.18', titre: 'Chercher et changer plusieurs articles d’un coup',
@@ -4052,6 +4075,14 @@ const ACTIONS = {
   fermer: () => fermer(1),
   onglet: el => { ONGLET = el.dataset.x; if (ONGLET === 'inventaire') INV.sel = el.dataset.sel || ''; fermerTout(); enHaut(); },
   reglages: () => ouvrir('reglages'),
+  /* Raccourci de la navigation (v4.21) : une saisie en cours est retrouvee telle quelle (on ferme
+     seulement ce qui la recouvre), jamais doublee ; une saisie terminee laisse place a une nouvelle.
+     Sinon, comme un onglet : on ferme tout, puis on ouvre Nouvel article. */
+  nouvelRaccourci: () => {
+    const i = PILE.findIndex(s => s.type === 'nouvel');
+    if (i >= 0 && !PILE[i].etat.fait) { if (PILE.length - 1 - i) fermer(PILE.length - 1 - i); return; }
+    fermerTout(); ouvrir('nouvel');
+  },
   poser: el => { poserChemin(haut().etat, el.dataset.k, el.dataset.v); haut().etat.erreur = ''; redessiner(); },
 
   /* Accueil */
