@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BcO9ho5kVxRvUw/gcZnaJMM1R6NvKQx+JX12z+BIhOM='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y12SSnDDRubgYMXCrgYQvV0WjjaYYDCM2zUrQyDfrEQ='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.24</title>
+<title>Chez Nini v4.25</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -986,11 +986,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.24';
+const VERSION = '4.25';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '4.25', titre: 'Les mises à jour arrivent toutes seules, pour de bon',
+    texte: 'L’appli vérifie maintenant elle-même s’il existe une nouvelle version quand tu l’ouvres. Tu n’as plus jamais besoin de la supprimer et de la réinstaller pour avoir la dernière version.' },
   { v: '4.24', titre: 'L’important d’abord dans « À faire »',
     texte: 'Sur l’accueil, « À faire » commence maintenant par l’argent à reverser à tes déposants et les articles à ranger, sur un fond orangé pour que tu les voies tout de suite. Les invendus à relancer viennent après.' },
   { v: '4.23', titre: 'Des couleurs dans les chiffres clés',
@@ -2454,6 +2456,17 @@ function nouveautesAMontrer(notes, vue, actuelle) {
 /* Rechargement au retour (v4.17) : apres au moins une heure en arriere-plan, et seulement si
    les feuilles ouvertes n'ont pas de saisie en cours (types listes dans sansSaisie). */
 const DELAI_RECHARGE = 3600000;
+/* Mise a jour fiable (v4.25). versionDansPage lit « X.Y » dans le titre de la page publiee
+   (« <title>Chez Nini vX.Y</title> », celui que preparer-deploiement.py attend deja) ; '' sinon.
+   majADemander : la version en ligne est plus recente, et l'appli n'a pas deja ete rechargee pour
+   elle (garde-fou contre une boucle si le serveur renvoyait encore l'ancienne page). */
+function versionDansPage(html) {
+  const m = /<title>Chez Nini v(\d+\.\d+)<\/title>/.exec(String(html || ''));
+  return m ? m[1] : '';
+}
+function majADemander(enLigne, actuelle, dejaTentee) {
+  return !!enLigne && comparerVersions(enLigne, actuelle) > 0 && enLigne !== dejaTentee;
+}
 function rechargerAuRetour(cacheeLe, maintenant, typesOuverts, sansSaisie) {
   if (!(cacheeLe > 0) || !(maintenant - cacheeLe >= DELAI_RECHARGE)) return false;
   return (typesOuverts || []).every(x => (sansSaisie || []).indexOf(x) >= 0);
@@ -4725,14 +4738,39 @@ if (EST_IOS && !INSTALLEE) {
    deja enregistre ; on attend seulement qu'aucune saisie ne soit en cours. */
 const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes'];
 let cacheeLe = 0;
+/* Nouvelle version en ligne (v4.25) : location.reload() seul ne suffit pas, iOS peut resservir sa
+   copie de la page pendant des jours. On lit le debut de la page publiee sans cache (2 Ko : le
+   titre est vers l'octet 450), puis on recharge a une adresse que l'iPad n'a jamais vue. Sans
+   reseau ou en cas d'erreur : rien, l'appli continue. Une saisie en cours : on reessaiera au
+   prochain retour. Rien n'est envoye : une simple lecture de la page publique. */
+const DELAI_VERIF_MAJ = 600000;
+let majVerifieeLe = 0;
+async function verifierMaj() {
+  if (!$('#gate').classList.contains('hidden')) return;
+  const maintenant = Date.now();
+  if (maintenant - majVerifieeLe < DELAI_VERIF_MAJ) return;
+  majVerifieeLe = maintenant;
+  let html = '';
+  try {
+    const rep = await fetch(location.pathname + '?v=' + maintenant, { cache: 'no-store', headers: { 'Range': 'bytes=0-2047' } });
+    if (!rep.ok) return;
+    html = await rep.text();
+  } catch (e) { return; }
+  const enLigne = versionDansPage(html), deja = new URLSearchParams(location.search).get('maj') || '';
+  if (!majADemander(enLigne, VERSION, deja)) return;
+  if (!PILE.every(s => FEUILLES_SANS_SAISIE.indexOf(s.type) >= 0)) { majVerifieeLe = 0; return; }
+  location.replace(location.pathname + '?maj=' + encodeURIComponent(enLigne) + location.hash);
+}
 function auRetour() {
   if (rechargerAuRetour(cacheeLe, Date.now(), PILE.map(s => s.type), FEUILLES_SANS_SAISIE) && $('#gate').classList.contains('hidden')) { location.reload(); return; }
   cacheeLe = 0;
+  verifierMaj();
   if (!PILE.length && $('#gate').classList.contains('hidden')) rendreVues();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!cacheeLe) cacheeLe = Date.now(); } else auRetour(); });
 window.addEventListener('pagehide', () => { if (!cacheeLe) cacheeLe = Date.now(); });
 window.addEventListener('pageshow', ev => { if (ev.persisted) auRetour(); });
+verifierMaj();
 </script>
 </body>
 </html>
