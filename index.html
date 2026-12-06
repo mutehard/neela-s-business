@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B3y/GBuZzChOBlEwNjb875E3DVI+/SqguoX5G0lwc5o='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4EfWga/YmhS6xPpZ7c2Q+bTO6Lo2j96jktH8MfjH2Ow='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.27</title>
+<title>Chez Nini v5.0</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -374,6 +374,13 @@ body.sans-nav .cn-onglets, body.sans-nav .cn-laterale { display: none !important
 .rg-journal { margin: 6px 0; }
 .rg-danger { border-color: var(--cn-encre); background: var(--cn-peche); }
 .rg-version { font-size: 12px; color: var(--cn-encre-2); }
+
+.rg-etatsync { margin: -2px 0 12px; }
+.lat-sync { padding: 0 24px; margin: -14px 0 18px; cursor: pointer; }
+.sync-urgent { background: var(--cn-peche); color: var(--cn-encre); padding: 6px 10px; }
+.lat-sync.sync-urgent { padding: 6px 24px; }
+.lat-sync .cn-chargement, .rg-etatsync .cn-chargement { margin-top: 6px; }
+.sy-intro { margin-bottom: 14px; }
 .rg .cn-zone-texte { width: 100%; }
 .sheet.page .sh-bd:has(> .rg) { padding-left: 0; padding-right: 0; }
 @media (max-width: 559px) {
@@ -950,6 +957,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 <div class="cn-auvent" aria-hidden="true"></div>
 <aside class="cn-laterale">
   <div class="cn-logo">Chez Nini</div>
+  <div class="cn-mini lat-sync hidden" id="latSync" data-act="reglages"></div>
   <button class="lat-nouvel" data-act="nouvelRaccourci">Ajouter un article<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <nav aria-label="Navigation">
     <a href="#accueil" data-act="onglet" data-x="accueil">Accueil</a>
@@ -990,11 +998,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.27';
+const VERSION = '5.0';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '5.0', titre: 'Tes données sur l’iPad et sur l’iPhone',
+    texte: 'L’appli peut maintenant garder l’iPad et l’iPhone à jour ensemble : ce que tu saisis sur l’un se retrouve tout seul sur l’autre. Guy t’aidera à l’activer, dans les réglages, avec une phrase secrète que toi seule connais. Tes données sont chiffrées avant de partir : personne d’autre que toi ne peut les lire.' },
   { v: '4.27', titre: 'Des annonces plus vivantes',
     texte: 'L’assistant écrit maintenant tes annonces comme si c’était toi qui parlais. Il ne note que les vrais détails de l’article, met la petite phrase mignonne sur sa propre ligne, et la fin de l’annonce change d’une fois à l’autre.' },
   { v: '4.26', titre: 'Des boutons bien alignés',
@@ -1035,10 +1045,16 @@ function chargerBase() {
 }
 
 /* silencieux : l'appelant affiche lui-meme l'echec (import). */
+/* Synchronisation (v5.0) : avant l'ecriture, les fiches changees partent dans la file d'envoi
+   (noterChangements). Si l'ecriture echoue, l'etat connu et la file sont remis comme avant. */
 function save(silencieux) {
   if (!STORAGE_OK) return false;
+  const memo = SY.memo ? Object.assign({}, SY.memo) : null, file = DB.settings.sync.file.slice();
+  try { noterChangements(); } catch (e) { console.error(e); }
   try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; }
   catch (e) {
+    if (memo) SY.memo = memo;
+    DB.settings.sync.file = file;
     if (!silencieux) toast('Stockage plein : exporte une sauvegarde depuis les réglages, puis préviens Guy.');
     return false;
   }
@@ -1392,13 +1408,22 @@ const MODES_PAIEMENT = ['Espèces', 'Virement', 'Wero', 'PayPal', 'Autre'];
 const TYPES_CONTENANT = ['Boîte', 'Bac tissu', 'Bac plastique', 'Autre'];
 const MODELES_DEFAUT = { texte: 'openai/gpt-oss-20b', vision: 'qwen/qwen3.8-27b', transcription: 'whisper-large-v3-turbo' };
 /* Etats techniques : jamais exportes, conserves a l'import (la cle API en premier). */
-const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue'];
+const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync'];
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
+/* Etat de la synchronisation (spec 15.6), propre a l'appareil, jamais exporte. Ni mot de passe,
+   ni phrase secrete, ni cle de chiffrement : la cle est dans IndexedDB, non extractible. */
+function nouvelleSync() {
+  return { actif: false, projet: '', cleWeb: '', email: '', uid: '', jetonRenouvellement: '',
+    appareil: { id: '', nom: '' }, curseur: null, file: [], enPause: '', pauseCode: '', pauseLe: '',
+    majReglages: 0, finBloc: 0, derniereCopie: '', synchroLe: 0 };
+}
+/* Donnees en version 2 (v5.0) : chaque fiche porte majLe et evenementLe, et la corbeille
+   garde 30 jours ce qui a ete supprime ou ecarte par un conflit. */
 function nouvelleBase() {
   return {
-    version: 1,
+    version: 2,
     settings: {
       apiKey: '', modeles: { texte: '', vision: '', transcription: '' },
       ton: { instructions: '', exemples: [] },
@@ -1406,9 +1431,9 @@ function nouvelleBase() {
       prochainNumeroRef: 1, seuilInvendusJours: 60,
       derniereOrigine: 'don', dernierDeposantId: '',
       lastExport: 0, remindAfter: 0, accueilFait: false, versionVue: '',
-      journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: []
+      journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: [], sync: nouvelleSync()
     },
-    contenants: [], deposants: [], articles: [], ventes: [], regularisations: [], reglements: []
+    contenants: [], deposants: [], articles: [], ventes: [], regularisations: [], reglements: [], corbeille: []
   };
 }
 
@@ -2419,6 +2444,15 @@ function assainirBase(b, garderTech) {
     N.reservations = (Array.isArray(s.reservations) ? s.reservations : []).filter(x => x && typeof x === 'object');
     N.modelesDispo = versListe(s.modelesDispo, x => versTexte(x, 100));
     N.versionVue = versTexte(s.versionVue, 20);
+    const y = objetSimple(s.sync), ap = objetSimple(y.appareil), cu = objetSimple(y.curseur);
+    N.sync = { actif: versBool(y.actif), projet: versTexte(y.projet, 100), cleWeb: versTexte(y.cleWeb, 100), email: versTexte(y.email, 200),
+      uid: versTexte(y.uid, 128), jetonRenouvellement: versTexte(y.jetonRenouvellement, 2000),
+      appareil: { id: versTexte(ap.id, 40), nom: versTexte(ap.nom, 40) },
+      curseur: cu.maj && cu.nom ? { maj: versTexte(cu.maj, 40), nom: versTexte(cu.nom, 400) } : null,
+      file: versListe(y.file, x => typeof x === 'string' && /^[a-z]+:/.test(x) ? x.slice(0, 80) : null),
+      enPause: versTexte(y.enPause, 200), pauseCode: versTexte(y.pauseCode, 20), pauseLe: versDate(y.pauseLe),
+      majReglages: Math.max(0, versEntier(y.majReglages, 0)), finBloc: Math.max(0, versEntier(y.finBloc, 0)),
+      derniereCopie: versDate(y.derniereCopie), synchroLe: Math.max(0, versEntier(y.synchroLe, 0)) };
   }
   const ident = v => versTexte(v, 40) || uid();
   const objets = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object' && !Array.isArray(x));
@@ -2427,12 +2461,12 @@ function assainirBase(b, garderTech) {
     id: ident(c.id), numero: versTexte(c.numero, 20).trim(), libelle: versTexte(c.libelle, 80),
     tailles: versListe(c.tailles, x => versTexte(x, 60)), type: parmi(c.type, TYPES_CONTENANT, 'Autre'),
     notes: versTexte(c.notes, 500), archive: versBool(c.archive), creeLe: Math.max(0, versEntier(c.creeLe, 0)), demo: versBool(c.demo),
-    couleur: parmi(c.couleur, COULEURS_CONTENANT, '')
+    couleur: parmi(c.couleur, COULEURS_CONTENANT, ''), majLe: Math.max(0, versEntier(c.majLe, versEntier(c.creeLe, 0))), evenementLe: Math.max(0, versEntier(c.evenementLe, 0))
   }));
   base.contenants.forEach((c, i) => { if (!c.couleur) c.couleur = couleurParDefaut(i); });
   base.deposants = objets(b.deposants).map(d => ({
     id: ident(d.id), nom: versTexte(d.nom, 80).trim() || 'Sans nom', taux: borner(versEntier(d.taux, 0), 0, 100),
-    archive: versBool(d.archive), creeLe: Math.max(0, versEntier(d.creeLe, 0)), demo: versBool(d.demo)
+    archive: versBool(d.archive), creeLe: Math.max(0, versEntier(d.creeLe, 0)), demo: versBool(d.demo), majLe: Math.max(0, versEntier(d.majLe, versEntier(d.creeLe, 0))), evenementLe: Math.max(0, versEntier(d.evenementLe, 0))
   }));
   const cent = v => Math.max(0, versEntier(v, 0));
   base.articles = objets(b.articles).map(a => ({
@@ -2454,18 +2488,18 @@ function assainirBase(b, garderTech) {
     venteId: versTexte(a.venteId, 40), venduLe: versDate(a.venduLe), prixVente: cent(a.prixVente),
     montantDu: cent(a.montantDu), reglementId: versTexte(a.reglementId, 40),
     retraitMotif: versTexte(a.retraitMotif, 40), retraitPrecision: versTexte(a.retraitPrecision, 200), retireLe: versDate(a.retireLe),
-    notes: versTexte(a.notes, 1000), demo: versBool(a.demo)
+    notes: versTexte(a.notes, 1000), demo: versBool(a.demo), majLe: Math.max(0, versEntier(a.majLe, versEntier(a.creeLe, 0))), evenementLe: Math.max(0, versEntier(a.evenementLe, 0))
   }));
   base.ventes = objets(b.ventes).map(v => ({
     id: ident(v.id), date: versDate(v.date), creeLe: Math.max(0, versEntier(v.creeLe, 0)), total: cent(v.total),
     articleIds: versListe(v.articleIds, x => versTexte(x, 40)),
     retours: objets(v.retours).map(r => ({ articleId: versTexte(r.articleId, 40), part: cent(r.part), date: versDate(r.date) })),
-    annulee: versBool(v.annulee), demo: versBool(v.demo)
+    annulee: versBool(v.annulee), demo: versBool(v.demo), majLe: Math.max(0, versEntier(v.majLe, versEntier(v.creeLe, 0))), evenementLe: Math.max(0, versEntier(v.evenementLe, 0))
   }));
   base.regularisations = objets(b.regularisations).map(r => ({
     id: ident(r.id), deposantId: versTexte(r.deposantId, 40), date: versDate(r.date),
     montant: Math.min(0, versEntier(r.montant, 0)), articleId: versTexte(r.articleId, 40),
-    venteId: versTexte(r.venteId, 40), reglementId: versTexte(r.reglementId, 40), demo: versBool(r.demo)
+    venteId: versTexte(r.venteId, 40), reglementId: versTexte(r.reglementId, 40), demo: versBool(r.demo), majLe: Math.max(0, versEntier(r.majLe, versEntier(r.creeLe, 0))), evenementLe: Math.max(0, versEntier(r.evenementLe, 0))
   }));
   base.reglements = objets(b.reglements).map(r => ({
     id: ident(r.id), deposantId: versTexte(r.deposantId, 40), date: versDate(r.date),
@@ -2475,12 +2509,27 @@ function assainirBase(b, garderTech) {
     lignes: versListe(r.lignes, l => l && typeof l === 'object' ? { articleId: versTexte(l.articleId, 40), ref: versTexte(l.ref, 12),
       titre: versTexte(l.titre, 60), prixVente: cent(l.prixVente), taux: borner(versEntier(l.taux, 0), 0, 100), montant: cent(l.montant) } : null),
     deductions: versListe(r.deductions, x => x && typeof x === 'object' ? { regularisationId: versTexte(x.regularisationId, 40),
-      ref: versTexte(x.ref, 12), montant: Math.min(0, versEntier(x.montant, 0)) } : null)
+      ref: versTexte(x.ref, 12), montant: Math.min(0, versEntier(x.montant, 0)) } : null),
+    majLe: Math.max(0, versEntier(r.majLe, versEntier(r.creeLe, 0))), evenementLe: Math.max(0, versEntier(r.evenementLe, 0))
   }));
+  /* Corbeille (v5.0) : la fiche gardee est assainie comme les autres, selon son type. */
+  base.corbeille = objets(b.corbeille).map(c => {
+    const type = parmi(c.type, TYPES_REMETTABLES, ''), f = type ? assainirFiche(type, c.fiche) : null;
+    return f ? { id: ident(c.id), type: type, fiche: f, le: Math.max(0, versEntier(c.le, 0)), appareil: versTexte(c.appareil, 40),
+      raison: parmi(c.raison, ['supprimee', 'conflit', 'remplacee'], 'supprimee'), vu: versBool(c.vu), majLe: Math.max(0, versEntier(c.majLe, versEntier(c.le, 0))), evenementLe: Math.max(0, versEntier(c.evenementLe, 0)) } : null;
+  }).filter(Boolean);
   /* Une reference manquante est attribuee depuis le compteur, jamais reutilisee. */
   N.prochainNumeroRef = compteurApresImport(N.prochainNumeroRef, 1, base.articles.map(a => a.ref));
   base.articles.forEach(a => { if (!a.ref) a.ref = formaterReference(N.prochainNumeroRef++); });
   return { base: base, exporteLe: Math.max(0, versEntier(b.exporteLe, 0)) };
+}
+/* Une fiche recue (synchronisation) ou remise de la corbeille passe par le meme controle qu'un
+   import. null si ce n'est pas un objet. */
+function assainirFiche(type, f) {
+  if (!f || typeof f !== 'object' || Array.isArray(f) || TYPES_REMETTABLES.indexOf(type) < 0) return null;
+  const b = { settings: { prochainNumeroRef: 1e7 } };
+  b[type] = [f];
+  return assainirBase(b, false).base[type][0] || null;
 }
 /* Contenants (DA v4.1) : couleur d'aplat choisie par Neela, par defaut la palette dans
    l'ordre de creation ; numero affiche sur deux chiffres (« 4 » devient « 04 »). */
@@ -2560,6 +2609,178 @@ function prixAvecComparables(prix, comp) {
   if (!comp || !prix) return prix;
   return Object.assign({}, prix, { ia: prix.suggere, suggere: comp.mediane, comparables: comp });
 }
+/* ---- Synchronisation iPad <-> iPhone (v5.0, spec 15). Fonctions pures : la partie reseau,
+   chiffrement et ecrans est en section 7. Une « fiche » est un enregistrement d'un des types
+   ci-dessous, plus un document « reglages » ; sa cle est « type:id ». */
+const TYPES_SYNC = ['contenants', 'deposants', 'articles', 'ventes', 'regularisations', 'reglements', 'corbeille'];
+const TYPES_REMETTABLES = ['contenants', 'deposants', 'articles', 'ventes', 'regularisations', 'reglements'];
+/* Champs dont le changement est un evenement (vente, reglement, annulation, retrait) : la version
+   qui porte l'evenement le plus recent gagne toujours un conflit (regle 4.0, spec 15.7). */
+const CHAMPS_EVENEMENT = ['statut', 'venteId', 'venduLe', 'prixVente', 'montantDu', 'reglementId', 'retraitMotif', 'retireLe',
+  'dejaVendu', 'retours', 'annulee', 'articleIds', 'regularisationIds'];
+/* Reglages partages entre appareils ; tout le reste (cle Groq, modeles, rappel de sauvegarde,
+   compteur de references, dernier choix d'origine…) reste propre a chaque appareil. */
+const REGLAGES_SYNC = ['listes', 'seuilInvendusJours', 'ton'];
+const SEUIL_GARDE_FOU = 20, MIN_GARDE_FOU = 5, BLOC_REFS = 10, JOURS_CORBEILLE = 30, TAILLE_MORCEAU = 800000;
+
+function cleFiche(type, id) { return type + ':' + id; }
+function decomposerCle(k) { const p = String(k).indexOf(':'); return { type: k.slice(0, p), id: k.slice(p + 1) }; }
+function reglagesSync(s) {
+  const r = {};
+  REGLAGES_SYNC.forEach(k => { r[k] = s[k]; });
+  r.majLe = (s.sync && s.sync.majReglages) || 0;
+  return r;
+}
+/* Toutes les fiches a synchroniser, cle -> { type, id, fiche }. Les donnees de demonstration
+   ne partent jamais. */
+function fichesSync(base) {
+  const m = {};
+  TYPES_SYNC.forEach(t => (base[t] || []).forEach(f => { if (f && !f.demo) m[cleFiche(t, f.id)] = { type: t, id: f.id, fiche: f }; }));
+  m['reglages:reglages'] = { type: 'reglages', id: 'reglages', fiche: reglagesSync(base.settings) };
+  return m;
+}
+/* Etat connu : cle -> texte JSON de la fiche. */
+function instantaneSync(base) {
+  const m = fichesSync(base), r = {};
+  Object.keys(m).forEach(k => { r[k] = JSON.stringify(m[k].fiche); });
+  return r;
+}
+function trouverFiche(base, type, id) {
+  if (type === 'reglages') return reglagesSync(base.settings);
+  return (base[type] || []).find(f => f.id === id) || null;
+}
+function memeValeur(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); }
+/* Compare la base a l'etat connu (memo, mis a jour ici) : pose majLe (et evenementLe si un champ
+   d'evenement a change) sur les fiches modifiees, met dans la corbeille celles qui ont disparu,
+   et renvoie les cles a envoyer. Appelee par save(), seul point d'ecriture. */
+function detecterChangements(base, memo, maintenant, appareil) {
+  const actuel = fichesSync(base), changes = [];
+  Object.keys(memo).forEach(k => {
+    if (actuel[k]) return;
+    const d = decomposerCle(k);
+    if (TYPES_REMETTABLES.indexOf(d.type) >= 0) {
+      const c = { id: uid(), type: d.type, fiche: JSON.parse(memo[k]), le: maintenant, appareil: appareil || '', raison: 'supprimee', vu: true };
+      base.corbeille.push(c);
+      actuel[cleFiche('corbeille', c.id)] = { type: 'corbeille', id: c.id, fiche: c };
+    }
+    delete memo[k];
+    changes.push(k);
+  });
+  Object.keys(actuel).forEach(k => {
+    const x = actuel[k];
+    if (memo[k] === JSON.stringify(x.fiche)) return;
+    const ancien = memo[k] ? JSON.parse(memo[k]) : null;
+    if (x.type === 'reglages') base.settings.sync.majReglages = maintenant;
+    x.fiche.majLe = maintenant;
+    if (x.type !== 'reglages' && (!ancien || CHAMPS_EVENEMENT.some(c => !memeValeur(ancien[c], x.fiche[c])))) x.fiche.evenementLe = maintenant;
+    memo[k] = JSON.stringify(x.type === 'reglages' ? reglagesSync(base.settings) : x.fiche);
+    changes.push(k);
+  });
+  return changes;
+}
+/* Conflit (spec 15.7) : l'evenement le plus recent gagne, puis la modification la plus recente,
+   puis l'identifiant d'appareil le plus grand. Renvoie 'locale' ou 'distante'. */
+function versionGagnante(locale, distante) {
+  const l = locale || {}, d = distante || {};
+  if ((l.evenementLe || 0) !== (d.evenementLe || 0)) return (l.evenementLe || 0) > (d.evenementLe || 0) ? 'locale' : 'distante';
+  if ((l.majLe || 0) !== (d.majLe || 0)) return (l.majLe || 0) > (d.majLe || 0) ? 'locale' : 'distante';
+  return String(l.appareil || '') >= String(d.appareil || '') ? 'locale' : 'distante';
+}
+/* Applique des fiches recues (dechiffrees et assainies) : { type, id, majLe, evenementLe,
+   appareil, nomAppareil, supprime, fiche }. enAttente : cles encore dans la file d'envoi (modifiees
+   ici depuis le dernier envoi) ; une fiche recue sur l'une d'elles est un conflit. La version
+   ecartee va dans la corbeille, a voir sur l'accueil. Met a jour la base et le memo ; renvoie
+   { appliquees, conflits, retirer (cles a retirer de la file), cles (cles changees ici) }. */
+function appliquerRecues(base, memo, recues, enAttente, monAppareil, maintenant, monNom) {
+  const res = { appliquees: 0, conflits: 0, retirer: [], cles: [] };
+  (recues || []).forEach(r => {
+    if (!r || r.appareil === monAppareil) return;
+    const k = cleFiche(r.type, r.id);
+    const locale = trouverFiche(base, r.type, r.id);
+    if (enAttente[k]) {
+      const meta = locale ? { majLe: locale.majLe, evenementLe: locale.evenementLe, appareil: monAppareil }
+        : { majLe: maintenant, evenementLe: 0, appareil: monAppareil, supprime: true };
+      if (versionGagnante(meta, r) === 'locale') {
+        if (!r.supprime && TYPES_REMETTABLES.indexOf(r.type) >= 0) {
+          base.corbeille.push({ id: uid(), type: r.type, fiche: r.fiche, le: maintenant, appareil: r.nomAppareil || '', raison: 'conflit', vu: false });
+          res.conflits++;
+        }
+        return;
+      }
+      if (locale && TYPES_REMETTABLES.indexOf(r.type) >= 0) {
+        base.corbeille.push({ id: uid(), type: r.type, fiche: locale, le: maintenant, appareil: monNom || '', raison: 'conflit', vu: false });
+        res.conflits++;
+      }
+      res.retirer.push(k);
+    }
+    if (r.type === 'reglages') {
+      if (!r.supprime && r.fiche) {
+        REGLAGES_SYNC.forEach(c => { if (r.fiche[c] !== undefined) base.settings[c] = r.fiche[c]; });
+        base.settings.sync.majReglages = r.majLe || 0;
+        memo[k] = JSON.stringify(reglagesSync(base.settings));
+      }
+    } else if (r.supprime) {
+      if (locale) base[r.type] = base[r.type].filter(f => f.id !== r.id);
+      delete memo[k];
+    } else {
+      const l = base[r.type], i = l.findIndex(f => f.id === r.id);
+      if (i >= 0) l[i] = r.fiche; else l.push(r.fiche);
+      memo[k] = JSON.stringify(r.fiche);
+    }
+    res.appliquees++;
+    res.cles.push(k);
+  });
+  return res;
+}
+/* Garde-fou (spec 15.8) : un envoi qui supprimerait plus de 20 fiches, ou plus de 10 % de la
+   base, attend l'accord de Neela. Sous 5 suppressions, jamais (une petite base ne bloque pas). */
+function gardeFou(nbSupp, total) {
+  return nbSupp > SEUIL_GARDE_FOU || (nbSupp >= MIN_GARDE_FOU && nbSupp * 10 > total);
+}
+/* References portees par plusieurs articles (deux appareils hors ligne le meme jour) :
+   [{ ref, ids }], jamais renumerotees sans Neela. */
+function referencesEnDouble(articles) {
+  const g = {};
+  (articles || []).forEach(a => { const k = cleReference(a.ref); if (k !== null) (g[k] = g[k] || []).push(a); });
+  return Object.keys(g).filter(k => g[k].length > 1).map(k => ({ ref: g[k][0].ref, ids: g[k].map(a => a.id) }))
+    .sort((a, b) => a.ref.localeCompare(b.ref));
+}
+/* Bloc de references (spec 15.7, ecart v5.0) : chaque appareil reserve 10 numeros d'avance dans
+   le compteur en ligne, pour en attribuer hors ligne sans doublon. distant : compteur en ligne ;
+   local : prochain numero de l'appareil ; finBloc : fin (exclue) de son bloc. Si personne n'a
+   reserve depuis (distant = finBloc), le bloc s'allonge ; sinon un nouveau bloc commence apres
+   le plus grand des deux. Le compteur ne recule jamais. Renvoie { prochain, fin }. */
+function besoinBloc(local, finBloc) { return finBloc - local < 3; }
+function reserverBloc(distant, local, finBloc, taille) {
+  const n = taille || BLOC_REFS;
+  if (distant === finBloc && finBloc > 0) return { prochain: local, fin: Math.max(local, finBloc) + n };
+  const p = Math.max(local, distant || 0);
+  return { prochain: p, fin: p + n };
+}
+function decouper(texte, taille) {
+  const l = [];
+  for (let i = 0; i < texte.length; i += taille) l.push(texte.slice(i, i + taille));
+  return l.length ? l : [''];
+}
+/* Jour (AAAA-MM-JJ) decale de n jours, sans passer par l'heure locale. */
+function jourDecale(jour, n) {
+  const p = jour.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+  return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+}
+/* Entrees de corbeille de plus de 30 jours, a retirer. */
+function corbeillePerimee(corbeille, maintenant) {
+  return (corbeille || []).filter(c => maintenant - (c.le || 0) > JOURS_CORBEILLE * 86400000).map(c => c.id);
+}
+/* Libelle d'une fiche dans la corbeille : titre et prix, nom, numero ou date. */
+function libelleFiche(type, f) {
+  f = f || {};
+  if (type === 'articles') return (f.titre || 'Réf. ' + (f.ref || '?')) + (f.prixAffiche ? ', prix ' + euros(f.prixAffiche) : '');
+  if (type === 'contenants') return 'Contenant ' + (f.numero || '?') + (f.libelle ? ' · ' + f.libelle : '');
+  if (type === 'deposants') return 'Déposant ' + (f.nom || '?');
+  if (type === 'ventes') return 'Vente du ' + (f.date || '?') + (f.total ? ', ' + euros(f.total) : '');
+  if (type === 'reglements') return 'Règlement du ' + (f.date || '?') + (f.montant ? ', ' + euros(f.montant) : '');
+  return 'Régularisation du ' + (f.date || '?');
+}
 /* </METIER> */
 
 /* =========================================================================
@@ -2579,6 +2800,7 @@ function rendreVues() {
   ({ accueil: rendreAccueil, inventaire: rendreInventaire, ventes: rendreVentes, depot: rendreDepot })[ONGLET]();
   $$('[data-act=onglet]').forEach(b => { if (b.dataset.x === ONGLET) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   majBandeau();
+  majLigneSync();
   $$('.vue').forEach(v => v.classList.toggle('hidden', v.id !== 'v-' + ONGLET));
   marquerPanneau();
   majHauteurColonnes();
@@ -2660,6 +2882,13 @@ function rendreAccueil() {
      (reverser aux deposants, ranger), toujours sur fond peche ; puis la sauvegarde (peche seulement
      si 30 jours ou jamais faite) ; puis les invendus a relancer. */
   const faire = [];
+  /* Synchronisation (v5.0) : ce qui demande Neela d'abord (pause, conflit, reference en double). */
+  const sy = etatSync();
+  if (sy && sy.urgent) faire.push('<a href="#" class="cn-urgent" data-act="reglages">' + esc(sy.texte) + '</a>');
+  const ecartees = DB.corbeille.filter(c => c.raison === 'conflit' && !c.vu);
+  if (ecartees.length === 1) faire.push('<a href="#" class="cn-urgent" data-act="syncCorbeille">' + esc('Une modification ' + deLAppareil(ecartees[0].appareil) + ' n’a pas été gardée : ' + libelleFiche(ecartees[0].type, ecartees[0].fiche) + '. Voir') + '</a>');
+  else if (ecartees.length) faire.push('<a href="#" class="cn-urgent" data-act="syncCorbeille">' + ecartees.length + ' modifications n’ont pas été gardées. Voir</a>');
+  referencesEnDouble(DB.articles).forEach(d => faire.push('<a href="#" class="cn-urgent" data-act="refDoublon" data-x="' + esc(d.ref) + '">' + d.ids.length + ' articles ont la même référence ' + esc(d.ref) + '</a>'));
   if (dus.length) faire.push('<a href="#" class="cn-urgent" data-act="onglet" data-x="depot">' + esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à reverser à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</a>');
   if (aRanger) faire.push('<a href="#" class="cn-urgent" data-act="onglet" data-x="inventaire" data-sel="' + RANGER + '">' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</a>');
   if (rap) faire.push('<a href="#" data-act="exporter"' + (!S().lastExport || rap.jours >= 30 ? ' class="cn-urgent"' : '') + '>' +
@@ -3225,6 +3454,9 @@ FEUILLES.fiche = {
     else if (a.statut === 'vendu') h += '<div class="fi-liens">' + '<button class="cn-btn-lien" data-act="venteDetail" data-id="' + esc(a.venteId) + '">Voir la vente</button>' +
       lien('copierAnnonce', 'Copier l’annonce') + lien('modifier', 'Modifier') + '</div>';
     else h += '<div class="fi-liens">' + lien('modifier', 'Modifier') + (a.dejaVendu ? '' : lien('supprimer', 'Supprimer')) + '</div>';
+    /* Reference en double (v5.0, spec 15.7) : jamais renumerotee sans Neela. */
+    if (referencesEnDouble(DB.articles).some(d => d.ids.indexOf(a.id) >= 0)) h += '<div class="erreur">Un autre article porte la même référence ' + esc(a.ref) + '. Donne une nouvelle référence à l’un des deux, puis corrige-la dans son annonce Vinted.</div>' +
+      '<div class="fi-liens">' + lien('nouvelleRef', 'Donner une nouvelle référence') + '</div>';
     return '<div class="fiche"><div class="cn-contenant-hero fi-hero" style="background:var(--cn-' + (c ? couleurC(c) : 'peche') + ')">' + g + '</div>' +
       '<div class="fi-d">' + h + '</div></div>';
   },
@@ -3894,7 +4126,7 @@ FEUILLES.saisieRapide = {
 
 /* ---- Import : apercu puis confirmation (spec 8.2) */
 FEUILLES.importer = {
-  titre: () => 'Importer une sauvegarde',
+  titre: e => e.copie ? 'Restaurer une copie' : 'Importer une sauvegarde',
   corps: e => {
     const b = e.res.base;
     const plusRecentLocal = DB.articles.reduce((m, a) => Math.max(m, a.creeLe), 0);
@@ -3903,7 +4135,8 @@ FEUILLES.importer = {
       '<div>Sauvegarde du ' + esc(e.res.exporteLe ? dateLisible(dateLocale(e.res.exporteLe)) : 'date inconnue') + '</div>' +
       '<div>' + b.articles.length + ' articles · ' + b.contenants.length + ' contenants · ' + b.deposants.length + ' déposants · ' + b.ventes.length + ' ventes</div></div>';
     if (ancien) h += '<div class="erreur">Ce fichier est plus ancien que les données actuelles. Ce qui a été saisi depuis sera perdu.</div>';
-    h += '<div class="note">Toutes les données actuelles seront remplacées par celles du fichier. La clé Groq de cet appareil est conservée, et les références déjà attribuées ne seront jamais réutilisées.</div>' +
+    if (SYN().actif) h += '<div class="erreur">La synchronisation est active : les données de <b>tous tes appareils</b> seront remplacées.</div>';
+    h += '<div class="note">Toutes les données actuelles seront remplacées par celles ' + (e.copie ? 'de cette copie' : 'du fichier') + '. La clé Groq de cet appareil est conservée, et les références déjà attribuées ne seront jamais réutilisées.</div>' +
       erreurHtml(e.erreur) + '<button class="btn danger large" data-act="importConfirmer">Remplacer toutes les données</button>';
     return h;
   }
@@ -3920,7 +4153,9 @@ FEUILLES.reglages = {
   init: e => {
     Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), modeleVision: modeleDe('vision'),
       tailles: S().listes.tailles.join('\n'), categories: S().listes.categories.join('\n'), genres: S().listes.genres.join('\n'),
-      seuil: String(S().seuilInvendusJours), message: '', enCours: false });
+      seuil: String(S().seuilInvendusJours), message: '', enCours: false,
+      nomAppareil: SYN().appareil.nom || nomAppareilDefaut(), fbProjet: SYN().projet, fbCle: SYN().cleWeb, copiesLocales: [] });
+    copiesLocales().then(l => { e.copiesLocales = l; const s = haut(); if (l.length && s && s.etat === e) redessiner(); });
   },
   corps: (e, s) => {
     const modeles = dedoublonner([e.modeleTexte].concat(S().modelesDispo));
@@ -3928,6 +4163,8 @@ FEUILLES.reglages = {
     let h = '<div class="rg">';
     h += '<div class="rg-haut">' + (s && s.page ? '<button class="cn-btn-icone rg-retour" data-act="fermer" aria-label="Fermer les réglages">' + ico('retour') + '</button>' : '') +
       '<div class="cn-logo rg-logo">' + esc(NOM_BOUTIQUE) + '</div>' + (s && s.page ? '<h1 class="cn-titre-page rg-titre">Réglages</h1>' : '') + '</div>';
+    const et = etatSync();
+    if (et) h += '<div class="cn-mini rg-etatsync' + (et.urgent ? ' sync-urgent' : '') + '" id="rgEtatSync">' + esc(et.texte) + (et.progres ? '<div class="cn-chargement"></div>' : '') + '</div>';
     h += rgSection('Assistant IA',
       '<label class="cn-champ"><span>Clé Groq</span>' + entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"') + '</label>' +
       '<div class="cn-mini rg-aide">Ne communique jamais cette clé, à personne. Elle reste sur cet iPad et n’est jamais dans les sauvegardes.</div>' +
@@ -3957,6 +4194,7 @@ FEUILLES.reglages = {
     h += rgSection('Invendus',
       '<div class="rg-ligne"><label class="cn-champ"><span>Un article est ancien après (jours)</span>' + entree('seuil', e.seuil, 'inputmode="numeric"') + '</label>' +
       '<button class="cn-btn-secondaire" data-act="seuilEnregistrer">Enregistrer</button></div>');
+    h += rgSection('Synchronisation', rgSync(e));
     h += rgSection('Sauvegarde',
       '<div class="rg-boutons"><button class="cn-btn-principal" data-act="exporter">Sauvegarder</button><button class="cn-btn-secondaire" data-act="importer">Importer</button></div>' +
       '<div class="cn-mini rg-aide">' + esc(S().lastExport ? 'Dernière sauvegarde : ' + dateLisible(dateLocale(S().lastExport)) + '.' : 'Aucune sauvegarde pour l’instant.') +
@@ -3964,7 +4202,7 @@ FEUILLES.reglages = {
     const demo = DB.articles.some(a => a.demo) || DB.contenants.some(c => c.demo);
     h += rgSection('Données de démonstration',
       '<div class="cn-mini rg-aide">Pour essayer l’appli sans vraies données. Possible seulement quand l’appli ne contient aucun article.</div>' +
-      '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="demoGenerer"' + (DB.articles.length ? ' disabled' : '') + '>Générer</button>' +
+      '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="demoGenerer"' + (DB.articles.length || SYN().actif ? ' disabled' : '') + '>Générer</button>' +
       '<button class="cn-btn-secondaire rg-danger" data-act="demoVider"' + (demo ? '' : ' disabled') + '>Vider</button></div>');
     h += rgSection('À propos', '<div class="rg-version">' + esc(NOM_BOUTIQUE) + ' v' + VERSION + '</div>');
     return h + '</div>';
@@ -4007,6 +4245,776 @@ FEUILLES.bienvenue = {
     return h;
   },
   ferme: () => { S().accueilFait = true; save(); }
+};
+
+/* =========================================================================
+   7. Synchronisation iPad <-> iPhone (v5.0, spec 15)
+   =========================================================================
+   Firebase par ses API web (REST), sans bibliotheque. Tout part chiffre (AES-GCM) avec une cle
+   tiree de la phrase secrete de Neela et gardee NON EXTRACTIBLE dans IndexedDB ; les documents
+   sont nommes par une empreinte (HMAC), si bien que Firebase ne voit ni texte, ni prix, ni type de
+   fiche. La logique pure (changements, conflits, garde-fou, references) est dans le bloc METIER ;
+   ici : reseau, chiffrement, file d'envoi, ecrans. Le projet et la cle web sont saisis par Guy
+   dans les Reglages, jamais ecrits dans ce fichier. Mot de passe et phrase secrete ne sont jamais
+   gardes : seuls le jeton de renouvellement (localStorage, hors sauvegarde) et la cle (IndexedDB). */
+const FB_AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';
+const FB_JETON = 'https://securetoken.googleapis.com/v1/token';
+const FB_DONNEES = 'https://firestore.googleapis.com/v1/projects/';
+const ITERATIONS = 600000, TEMOIN = 'chez-nini', LOT_ENVOI = 200, LOT_LECTURE = 300, DELAI_ENVOI = 3000;
+const SY = { jeton: '', jetonFin: 0, cles: null, memo: null, minuterie: 0, enCours: null, encore: false,
+  horsLigne: false, progres: null, empreintes: {}, supprAutorisees: false, sig: '' };
+const SYN = () => S().sync;
+const ENC = new TextEncoder(), DEC = new TextDecoder();
+
+/* ---- IndexedDB : la cle (magasin « cles ») et les copies d'avant remplacement (« copies »). */
+function coffreLocal() {
+  return new Promise((ok, ko) => {
+    if (!window.indexedDB) { ko(new Error('IndexedDB')); return; }
+    const r = indexedDB.open('chez-nini-coffre', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('cles'); r.result.createObjectStore('copies'); };
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+}
+async function coffreFaire(magasin, mode, f) {
+  const d = await coffreLocal();
+  return new Promise((ok, ko) => {
+    const t = d.transaction(magasin, mode), req = f(t.objectStore(magasin));
+    t.oncomplete = () => { d.close(); ok(req ? req.result : undefined); };
+    t.onerror = t.onabort = () => { d.close(); ko(t.error); };
+  });
+}
+const coffreLire = (m, k) => coffreFaire(m, 'readonly', o => o.get(k));
+const coffreEcrire = (m, k, v) => coffreFaire(m, 'readwrite', o => o.put(v, k));
+const coffreEffacer = (m, k) => coffreFaire(m, 'readwrite', o => o.delete(k));
+const coffreToutes = m => coffreFaire(m, 'readonly', o => o.getAllKeys());
+
+/* ---- Chiffrement. PBKDF2 (600 000 tours) donne 256 bits, aussitot remis a HKDF qui en tire
+   deux cles non extractibles : AES-GCM pour chiffrer, HMAC pour nommer les documents. Chaque
+   envoi a son vecteur aleatoire ; le nom du document est lie au chiffre (donnees associees), on
+   ne peut donc pas echanger deux documents. */
+function versB64(buf) {
+  const b = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function depuisB64(t) { const s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; }
+function cryptoDispo() { return !!(window.crypto && crypto.subtle && window.isSecureContext !== false); }
+async function tirerCles(phrase, sel, iterations) {
+  const base = await crypto.subtle.importKey('raw', ENC.encode(String(phrase).normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sel, iterations: iterations }, base, 256);
+  const hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+  const info = t => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: ENC.encode('chez-nini/' + t) });
+  const chiffrement = await crypto.subtle.deriveKey(info('chiffrement'), hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const empreinte = await crypto.subtle.deriveKey(info('empreinte'), hk, { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign']);
+  return { chiffrement: chiffrement, empreinte: empreinte };
+}
+async function chiffrer(texte, aad, cles) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: ENC.encode(aad) }, (cles || SY.cles).chiffrement, ENC.encode(texte));
+  const out = new Uint8Array(12 + ct.byteLength); out.set(iv); out.set(new Uint8Array(ct), 12);
+  return versB64(out);
+}
+async function dechiffrer(b64, aad, cles) {
+  const b = depuisB64(String(b64 || ''));
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: ENC.encode(aad) }, (cles || SY.cles).chiffrement, b.subarray(12));
+  return DEC.decode(pt);
+}
+async function empreinteDe(k) {
+  if (SY.empreintes[k]) return SY.empreintes[k];
+  const s = new Uint8Array(await crypto.subtle.sign('HMAC', SY.cles.empreinte, ENC.encode(k)));
+  return (SY.empreintes[k] = Array.prototype.map.call(s, x => ('0' + x.toString(16)).slice(-2)).join(''));
+}
+async function garderCles(cles) {
+  SY.cles = cles; SY.empreintes = {};
+  try { await coffreEcrire('cles', 'compte', { uid: SYN().uid, chiffrement: cles.chiffrement, empreinte: cles.empreinte }); } catch (e) {}
+}
+async function chargerCles() {
+  try {
+    const c = await coffreLire('cles', 'compte');
+    if (c && c.uid === SYN().uid && c.chiffrement && c.empreinte) { SY.cles = { chiffrement: c.chiffrement, empreinte: c.empreinte }; return true; }
+  } catch (e) {}
+  mettreEnPause('cles', 'reconnecte-toi');
+  return false;
+}
+
+/* ---- Appels a Firebase. Chaque echec devient un code : reseau (on reessaiera), reconnexion,
+   quota, refus, config, absent, precondition, identifiants, essais, autre. */
+function erreurSync(code, detail) { const e = new Error(detail || code); e.code = code; return e; }
+async function reponseFb(promesse, auth) {
+  let r;
+  try { r = await promesse; } catch (e) { throw erreurSync('reseau'); }
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (r.ok) return j;
+  const er = (j && (j.error || (Array.isArray(j) && j[0] && j[0].error))) || {};
+  const m = String(er.message || '') + ' ' + String(er.status || '');
+  if (r.status >= 500) throw erreurSync('reseau', m);
+  if (auth) {
+    if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL|MISSING_PASSWORD/.test(m)) throw erreurSync('identifiants', m);
+    if (/TOO_MANY_ATTEMPTS/.test(m)) throw erreurSync('essais', m);
+    if (/USER_DISABLED|TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|INVALID_ID_TOKEN|INVALID_GRANT_TYPE/.test(m)) throw erreurSync('reconnexion', m);
+    if (/API.?KEY|CONFIGURATION_NOT_FOUND|PROJECT_NOT_FOUND|OPERATION_NOT_ALLOWED/i.test(m)) throw erreurSync('config', m);
+    throw erreurSync('autre', m);
+  }
+  if (r.status === 401) throw erreurSync('jeton', m);
+  if (r.status === 429 || /RESOURCE_EXHAUSTED/.test(m)) throw erreurSync('quota', m);
+  if (r.status === 409 || /FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED/.test(m)) throw erreurSync('precondition', m);
+  if (r.status === 404) throw erreurSync(/database|project/i.test(m) ? 'config' : 'absent', m);
+  if (r.status === 403) throw erreurSync(/has not been used|is disabled|API_KEY/i.test(m) ? 'config' : 'refus', m);
+  throw erreurSync('autre', m);
+}
+function fbAuth(op, corps) {
+  return reponseFb(fetch(FB_AUTH + op + '?key=' + encodeURIComponent(SYN().cleWeb),
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps), cache: 'no-store' }), true);
+}
+function poserJeton(jeton, duree, renouvellement) {
+  SY.jeton = jeton || '';
+  SY.jetonFin = Date.now() + (parseInt(duree, 10) || 3600) * 1000 - 120000;
+  if (renouvellement && renouvellement !== SYN().jetonRenouvellement) { SYN().jetonRenouvellement = renouvellement; save(true); }
+}
+async function jetonValide() {
+  if (SY.jeton && Date.now() < SY.jetonFin) return;
+  if (!SYN().jetonRenouvellement) throw erreurSync('reconnexion');
+  const j = await reponseFb(fetch(FB_JETON + '?key=' + encodeURIComponent(SYN().cleWeb),
+    { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, cache: 'no-store',
+      body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(SYN().jetonRenouvellement) }), true);
+  poserJeton(j.id_token, j.expires_in, j.refresh_token);
+}
+/* chemin : apres « .../documents » (« /comptes/… », « :commit »). Un jeton refuse est renouvele une fois. */
+async function fbDonnees(chemin, corps) {
+  for (let essai = 0; ; essai++) {
+    await jetonValide();
+    try {
+      return await reponseFb(fetch(FB_DONNEES + encodeURIComponent(SYN().projet) + '/databases/(default)/documents' + chemin,
+        { method: corps ? 'POST' : 'GET', cache: 'no-store', body: corps ? JSON.stringify(corps) : undefined,
+          headers: { 'Authorization': 'Bearer ' + SY.jeton, 'Content-Type': 'application/json' } }), false);
+    } catch (e) {
+      if (e.code !== 'jeton') throw e;
+      SY.jeton = '';
+      if (essai) throw erreurSync('reconnexion');
+    }
+  }
+}
+const cheminCompte = () => '/comptes/' + encodeURIComponent(SYN().uid);
+const nomDoc = chemin => 'projects/' + SYN().projet + '/databases/(default)/documents' + cheminCompte() + chemin;
+function lireChampFb(doc, k) {
+  const v = doc && doc.fields && doc.fields[k];
+  if (!v) return undefined;
+  if ('stringValue' in v) return v.stringValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return +v.integerValue;
+  if ('timestampValue' in v) return v.timestampValue;
+  return undefined;
+}
+const fbTexte = v => ({ stringValue: String(v) }), fbEntier = v => ({ integerValue: String(v) });
+const heureServeur = champ => [{ fieldPath: champ, setToServerValue: 'REQUEST_TIME' }];
+
+/* ---- Envoi (spec 15.5) : la file (cles « type:id ») part par lots de 200 ; une cle n'en sort que
+   si la fiche n'a pas encore change depuis qu'elle a ete lue pour l'envoi. */
+function suppressionsEnAttente() {
+  return SYN().file.filter(k => { const d = decomposerCle(k); return TYPES_REMETTABLES.indexOf(d.type) >= 0 && !trouverFiche(DB, d.type, d.id); }).length;
+}
+async function ecritureFiche(k) {
+  const d = decomposerCle(k), f = trouverFiche(DB, d.type, d.id), h = await empreinteDe(k);
+  const charge = { type: d.type, id: d.id, appareil: SYN().appareil.id, nomAppareil: SYN().appareil.nom,
+    majLe: f ? f.majLe || 0 : Date.now(), evenementLe: f ? f.evenementLe || 0 : 0 };
+  if (f && !f.demo) charge.fiche = f; else charge.supprime = true;
+  const donnees = await chiffrer(JSON.stringify(charge), h);
+  return { memo: SY.memo[k], ecriture: { update: { name: nomDoc('/fiches/' + h),
+    fields: { supprime: { booleanValue: !charge.fiche }, taille: fbEntier(donnees.length), donnees: fbTexte(donnees) } },
+    updateTransforms: heureServeur('maj') } };
+}
+async function envoyer() {
+  const file = SYN().file.slice();
+  if (!file.length) return;
+  const supp = suppressionsEnAttente(), total = TYPES_REMETTABLES.reduce((t, k) => t + DB[k].length, 0) + supp;
+  if (!SY.supprAutorisees && gardeFou(supp, total)) { mettreEnPause('gardeFou', supp + ' suppressions à confirmer'); return; }
+  SY.progres = file.length > LOT_ENVOI ? { mot: 'Envoi', fait: 0, total: file.length } : null;
+  for (let i = 0; i < file.length; i += LOT_ENVOI) {
+    const lot = file.slice(i, i + LOT_ENVOI), ecr = [];
+    for (let j = 0; j < lot.length; j++) ecr.push(await ecritureFiche(lot[j]));
+    await fbDonnees(':commit', { writes: ecr.map(x => x.ecriture) });
+    const partis = {};
+    lot.forEach((k, j) => { if (SY.memo[k] === ecr[j].memo) partis[k] = 1; });
+    SYN().file = SYN().file.filter(k => !partis[k]);
+    if (SY.progres) SY.progres.fait = i + lot.length;
+    save(true); majEtatSync();
+  }
+  SY.progres = null; SY.supprAutorisees = false;
+}
+
+/* ---- Reception : les documents modifies apres le dernier recu, dans l'ordre de l'heure du
+   serveur (puis du nom, pour ne jamais en sauter un quand un lot porte la meme heure). */
+function requeteFiches(curseur) {
+  const q = { from: [{ collectionId: 'fiches' }], limit: LOT_LECTURE,
+    orderBy: [{ field: { fieldPath: 'maj' }, direction: 'ASCENDING' }, { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }] };
+  if (curseur) q.startAt = { values: [{ timestampValue: curseur.maj }, { referenceValue: curseur.nom }], before: false };
+  return fbDonnees(cheminCompte() + ':runQuery', { structuredQuery: q }).then(r => (r || []).map(x => x.document).filter(Boolean));
+}
+async function lireFiche(doc, cles) {
+  const h = doc.name.slice(doc.name.lastIndexOf('/') + 1);
+  let c;
+  try { c = JSON.parse(await dechiffrer(lireChampFb(doc, 'donnees'), h, cles)); } catch (e) { return null; }
+  if (!c || typeof c !== 'object' || (c.type !== 'reglages' && TYPES_SYNC.indexOf(c.type) < 0)) return null;
+  const r = { type: c.type, id: versTexte(c.id, 40), majLe: Math.max(0, versEntier(c.majLe, 0)), evenementLe: Math.max(0, versEntier(c.evenementLe, 0)),
+    appareil: versTexte(c.appareil, 40), nomAppareil: versTexte(c.nomAppareil, 40), supprime: c.supprime === true };
+  if (r.supprime) return r;
+  if (c.type === 'reglages') r.fiche = reglagesSync(assainirBase({ settings: c.fiche }, false).base.settings);
+  else if (c.type === 'corbeille') r.fiche = assainirBase({ corbeille: [c.fiche] }, false).base.corbeille[0] || null;
+  else r.fiche = assainirFiche(c.type, c.fiche);
+  if (!r.fiche || (c.type !== 'reglages' && r.fiche.id !== r.id)) return null;
+  return r;
+}
+async function recuperer() {
+  const bilan = { n: 0, conflits: 0, ids: {} };
+  for (;;) {
+    const docs = await requeteFiches(SYN().curseur);
+    if (!docs.length) break;
+    const recues = [];
+    for (let i = 0; i < docs.length; i++) { const r = await lireFiche(docs[i]); if (r) recues.push(r); }
+    const attente = {};
+    SYN().file.forEach(k => { attente[k] = 1; });
+    const res = appliquerRecues(DB, SY.memo, recues, attente, SYN().appareil.id, Date.now(), SYN().appareil.nom);
+    if (res.retirer.length) SYN().file = SYN().file.filter(k => res.retirer.indexOf(k) < 0);
+    const der = docs[docs.length - 1];
+    SYN().curseur = { maj: lireChampFb(der, 'maj'), nom: der.name };
+    save(true);
+    bilan.n += res.appliquees; bilan.conflits += res.conflits;
+    res.cles.forEach(k => { bilan.ids[decomposerCle(k).id] = 1; });
+    if (docs.length < LOT_LECTURE) break;
+  }
+  return bilan;
+}
+/* Fiches recues : la vue se redessine, sauf la saisie en cours, jamais touchee (spec 15.5). */
+function apresReception(bilan) {
+  if (!bilan.n) return;
+  rafraichirVues();
+  if (PILE.length && PILE.every(s => FEUILLES_SANS_SAISIE.indexOf(s.type) >= 0)) redessiner();
+  else if (PILE.some(s => s.etat && bilan.ids[s.etat.id])) toast('Ce que tu as ouvert vient d’être modifié sur ton autre appareil. Vérifie-le après l’avoir enregistré.', 5000);
+}
+
+/* ---- Compteur de references : un bloc de 10 numeros reserve d'avance (metier : reserverBloc).
+   L'ecriture est conditionnee a l'heure de mise a jour lue : si un autre appareil a reserve
+   entre-temps, on relit et on recommence. Sans compteur en ligne : apres la plus grande ref. */
+async function assurerBloc() {
+  if (!besoinBloc(S().prochainNumeroRef, SYN().finBloc)) return;
+  for (let essai = 0; essai < 3; essai++) {
+    let doc = null, distant = 0;
+    try { doc = await fbDonnees(cheminCompte() + '/compteur/references'); } catch (e) { if (e.code !== 'absent') throw e; }
+    if (doc) { try { distant = versEntier(JSON.parse(await dechiffrer(lireChampFb(doc, 'donnees'), 'compteur')).prochain, 0); } catch (e) { distant = 0; } }
+    else distant = compteurApresImport(1, 1, DB.articles.map(a => a.ref));
+    const b = reserverBloc(distant, S().prochainNumeroRef, SYN().finBloc);
+    const donnees = await chiffrer(JSON.stringify({ prochain: b.fin }), 'compteur');
+    try {
+      await fbDonnees(':commit', { writes: [{ update: { name: nomDoc('/compteur/references'), fields: { donnees: fbTexte(donnees) } },
+        currentDocument: doc ? { updateTime: doc.updateTime } : { exists: false }, updateTransforms: heureServeur('maj') }] });
+    } catch (e) { if (e.code === 'precondition') continue; throw e; }
+    S().prochainNumeroRef = Math.max(S().prochainNumeroRef, b.prochain);
+    SYN().finBloc = b.fin;
+    save(true);
+    return;
+  }
+}
+
+/* ---- Copie quotidienne (spec 15.8) : sauvegarde complete chiffree, en morceaux de 800 Ko,
+   que les regles Firestore interdisent de modifier ou d'effacer pendant 30 jours. Celle du jour
+   existe deja (autre appareil) : la creation est refusee, c'est fait. Puis on efface les copies
+   de 31 a 60 jours. */
+function copieExport() {
+  const copie = JSON.parse(JSON.stringify(DB));
+  CLES_TECHNIQUES.forEach(k => { delete copie.settings[k]; });
+  TYPES_SYNC.forEach(t => { copie[t] = copie[t].filter(x => !x.demo); });
+  copie.exporteLe = Date.now();
+  return copie;
+}
+async function copieDuJour() {
+  const jour = aujourdhui();
+  if (SYN().derniereCopie === jour) return;
+  const morceaux = decouper(await chiffrer(JSON.stringify(copieExport()), 'copie/' + jour), TAILLE_MORCEAU);
+  try {
+    await fbDonnees(':commit', { writes: morceaux.map((m, n) => ({ update: { name: nomDoc('/copies/' + jour + '/morceaux/' + n),
+      fields: { n: fbEntier(n), total: fbEntier(morceaux.length), donnees: fbTexte(m) } }, currentDocument: { exists: false }, updateTransforms: heureServeur('creeLe') })) });
+  } catch (e) { if (e.code !== 'precondition' && e.code !== 'refus') throw e; }
+  SYN().derniereCopie = jour; save(true);
+  for (let j = 31; j <= 60; j++) {
+    try {
+      const l = await fbDonnees(cheminCompte() + '/copies/' + jourDecale(jour, -j) + '/morceaux?mask.fieldPaths=n');
+      const docs = (l && l.documents) || [];
+      if (docs.length) await fbDonnees(':commit', { writes: docs.map(x => ({ delete: x.name })) });
+    } catch (e) { if (e.code === 'reseau') throw e; }
+  }
+}
+async function listerCopies() {
+  const auj = aujourdhui(), jours = [];
+  for (let j = 0; j < JOURS_CORBEILLE; j++) jours.push(jourDecale(auj, -j));
+  const l = await Promise.all(jours.map(async d => {
+    const r = await fbDonnees(cheminCompte() + '/copies/' + d + '/morceaux?mask.fieldPaths=n&mask.fieldPaths=total');
+    const docs = (r && r.documents) || [];
+    return docs.length ? { jour: d, complete: docs.length === lireChampFb(docs[0], 'total') } : null;
+  }));
+  return l.filter(Boolean);
+}
+async function lireCopie(jour) {
+  const r = await fbDonnees(cheminCompte() + '/copies/' + jour + '/morceaux?pageSize=100');
+  const docs = ((r && r.documents) || []).sort((a, b) => lireChampFb(a, 'n') - lireChampFb(b, 'n'));
+  if (!docs.length || docs.length !== lireChampFb(docs[0], 'total')) throw erreurSync('autre', 'copie incomplete');
+  const brut = JSON.parse(await dechiffrer(docs.map(d => lireChampFb(d, 'donnees')).join(''), 'copie/' + jour));
+  return assainirBase(brut, false);
+}
+
+/* ---- Etat, pause, file. */
+function mettreEnPause(code, raison) {
+  SYN().pauseCode = code; SYN().enPause = raison; SYN().pauseLe = aujourdhui();
+  save(true); majEtatSync();
+}
+function leverPause() { SYN().pauseCode = ''; SYN().enPause = ''; SYN().pauseLe = ''; save(true); majEtatSync(); }
+function traiterErreurSync(e) {
+  const c = e && e.code;
+  if (c === 'reconnexion') mettreEnPause('reconnexion', 'reconnecte-toi');
+  else if (c === 'quota') mettreEnPause('quota', 'limite du jour atteinte chez Firebase, reprise demain');
+  else if (c === 'refus') mettreEnPause('refus', 'Firebase refuse l’accès, préviens Guy');
+  else if (c === 'config') mettreEnPause('config', 'réglage du projet à vérifier, préviens Guy');
+  else { SY.horsLigne = true; if (c !== 'reseau') console.error(e); }
+}
+function programmerEnvoi(ms) {
+  clearTimeout(SY.minuterie);
+  SY.minuterie = setTimeout(() => { synchroniser(); }, ms);
+}
+/* Appelee par save() avant l'ecriture : repere ce qui a change et le met dans la file. */
+function noterChangements() {
+  if (!SYN().actif || !SY.memo) return;
+  const ch = detecterChangements(DB, SY.memo, Date.now(), SYN().appareil.nom);
+  if (!ch.length) return;
+  const f = SYN().file, dans = {};
+  f.forEach(k => { dans[k] = 1; });
+  ch.forEach(k => { if (!dans[k]) { f.push(k); dans[k] = 1; } });
+  programmerEnvoi(DELAI_ENVOI);
+}
+function purgerCorbeille() {
+  const ids = corbeillePerimee(DB.corbeille, Date.now());
+  if (ids.length) { DB.corbeille = DB.corbeille.filter(c => ids.indexOf(c.id) < 0); save(true); }
+}
+/* Un seul passage a la fois ; une demande pendant un passage en relance un juste apres. */
+function synchroniser() {
+  if (SY.enCours) { SY.encore = true; return SY.enCours; }
+  if (!SYN().actif) return Promise.resolve();
+  clearTimeout(SY.minuterie);
+  /* Le passage demarre au tour suivant (then) : meme s'il s'arrete tout de suite (pause), son
+     finally passe APRES l'affectation de SY.enCours, qui ne reste jamais bloque. */
+  SY.enCours = Promise.resolve().then(async () => {
+    try {
+      if (!SY.cles && !(await chargerCles())) return;
+      if (SYN().pauseCode === 'quota' && SYN().pauseLe !== aujourdhui()) leverPause();
+      if (SYN().pauseCode) return;
+      majEtatSync();
+      purgerCorbeille();
+      /* Recevoir AVANT d'envoyer : une fiche changee ailleurs et ici est un conflit, tranche avec
+         la file en main (la vente gagne). Envoyer d'abord ecraserait la version de l'autre appareil. */
+      const bilan = await recuperer();
+      await envoyer();
+      if (SYN().pauseCode) return;
+      await assurerBloc();
+      await copieDuJour();
+      SY.horsLigne = false; SYN().synchroLe = Date.now(); save(true);
+      apresReception(bilan);
+    } catch (e) { traiterErreurSync(e); }
+    finally {
+      SY.enCours = null; SY.progres = null; majEtatSync();
+      if (SY.encore) { SY.encore = false; programmerEnvoi(500); }
+    }
+  });
+  return SY.enCours;
+}
+/* Avant un rechargement (v4.17, v4.25) : la file part d'abord, 6 secondes au plus. Sans reseau
+   elle reste dans localStorage et partira au prochain lancement. */
+function avantDepart() {
+  if (!SYN().actif || !SYN().file.length) return Promise.resolve();
+  return Promise.race([synchroniser(), new Promise(r => setTimeout(r, 6000))]);
+}
+function nombreFr(n) { return Number(n || 0).toLocaleString('fr-FR'); }
+function heureFr(ms) { const d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function etatSync() {
+  const y = SYN();
+  if (!y.actif) return null;
+  const n = y.file.length, mods = n + ' modification' + (n > 1 ? 's' : '');
+  if (y.pauseCode) return { texte: 'Synchronisation en pause : ' + y.enPause, urgent: y.pauseCode !== 'quota' };
+  if (SY.progres) return { texte: SY.progres.mot + ' : ' + nombreFr(SY.progres.fait) + ' fiches sur ' + nombreFr(SY.progres.total), progres: true };
+  if (SY.horsLigne) return { texte: 'Hors ligne' + (n ? ' : ' + mods + ' en attente' : '') };
+  if (n) return { texte: mods + ' à envoyer' };
+  if (y.synchroLe) return { texte: 'Synchronisé ' + (dateLocale(y.synchroLe) === aujourdhui() ? '' : 'le ' + dateLisible(dateLocale(y.synchroLe)) + ' ') + 'à ' + heureFr(y.synchroLe) };
+  return { texte: 'Synchronisation…' };
+}
+/* Redessine les vues ; un champ de recherche en cours de frappe garde le focus et le curseur. Un
+   autre champ sans identifiant (filtres) : on attend le prochain redessin. */
+function rafraichirVues() {
+  const a = document.activeElement, champ = a && a.closest && a.closest('.vue') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if (champ && !a.id) return;
+  const id = champ ? a.id : '', pos = champ && typeof a.selectionStart === 'number' ? a.selectionStart : null;
+  rendreVues();
+  const n = id && document.getElementById(id);
+  if (n) { n.focus(); if (pos !== null) { try { n.setSelectionRange(pos, pos); } catch (e) {} } }
+}
+/* Ligne d'etat sous le logo (barre laterale) et en tete des Reglages ; l'accueil et les Reglages
+   se redessinent quand une pause ou un conflit apparait ou disparait. */
+function majLigneSync() {
+  const et = etatSync();
+  ['#latSync', '#rgEtatSync'].forEach(sel => {
+    const el = $(sel);
+    if (!el) return;
+    el.classList.toggle('hidden', !et);
+    el.classList.toggle('sync-urgent', !!(et && et.urgent));
+    el.innerHTML = et ? esc(et.texte) + (et.progres ? '<div class="cn-chargement"></div>' : '') : '';
+  });
+}
+function majEtatSync() {
+  majLigneSync();
+  const sig = SYN().actif + '|' + SYN().pauseCode + '|' + DB.corbeille.filter(c => !c.vu).length;
+  if (sig === SY.sig) return;
+  SY.sig = sig;
+  rafraichirVues();
+  const s = haut();
+  if (s && s.type === 'reglages') redessiner();
+}
+function deLAppareil(nom) { return /^[aeiouyhéAEIOUYHÉ]/.test(nom || '') ? 'de l’' + nom : 'de ' + (nom || 'l’autre appareil'); }
+function nomAppareilDefaut() {
+  if (/iPhone/.test(navigator.userAgent)) return 'iPhone';
+  if (/iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'iPad';
+  return 'Ordinateur';
+}
+function aDesDonnees() { return TYPES_REMETTABLES.some(k => DB[k].some(x => !x.demo)); }
+function aDesDemos() { return TYPES_REMETTABLES.some(k => DB[k].some(x => x.demo)); }
+
+/* ---- Activation (spec 15.4). */
+function activer() {
+  const y = SYN();
+  y.actif = true;
+  if (!y.appareil.id) y.appareil.id = uid();
+  if (!y.appareil.nom) y.appareil.nom = nomAppareilDefaut();
+  y.pauseCode = ''; y.enPause = ''; y.pauseLe = '';
+}
+async function syncConnecter(email, mdp) {
+  const j = await fbAuth('signInWithPassword', { email: email, password: mdp, returnSecureToken: true });
+  if (SYN().actif && SYN().uid && SYN().uid !== j.localId) throw erreurSync('autreCompte');
+  SYN().email = versTexte(j.email || email, 200); SYN().uid = versTexte(j.localId, 128);
+  poserJeton(j.idToken, j.expiresIn, j.refreshToken);
+  save(true);
+  try { return await fbDonnees(cheminCompte() + '/coffre/cle'); }
+  catch (e) { if (e.code === 'absent') return null; throw e; }
+}
+/* Premier appareil : nouveau coffre (sel, temoin), puis tout est envoye. */
+async function syncCreerCoffre(phrase) {
+  const sel = crypto.getRandomValues(new Uint8Array(16));
+  const cles = await tirerCles(phrase, sel, ITERATIONS);
+  const temoin = await chiffrer(TEMOIN, 'temoin', cles);
+  await fbDonnees(':commit', { writes: [{ update: { name: nomDoc('/coffre/cle'),
+    fields: { sel: fbTexte(versB64(sel)), iterations: fbEntier(ITERATIONS), temoin: fbTexte(temoin), format: fbEntier(1) } }, currentDocument: { exists: false } }] });
+  await garderCles(cles);
+  activer();
+  SY.memo = instantaneSync(DB);
+  SYN().file = Object.keys(SY.memo); SYN().curseur = null; SYN().finBloc = 0;
+  save(true);
+  synchroniser();
+}
+/* Phrase verifiee par le temoin ; fausse : rien n'est touche. */
+async function syncOuvrirCoffre(coffre, phrase) {
+  const cles = await tirerCles(phrase, depuisB64(lireChampFb(coffre, 'sel') || ''), lireChampFb(coffre, 'iterations') || ITERATIONS);
+  let ok = false;
+  try { ok = (await dechiffrer(lireChampFb(coffre, 'temoin'), 'temoin', cles)) === TEMOIN; } catch (e) { ok = false; }
+  if (!ok) throw erreurSync('phrase');
+  return cles;
+}
+async function compterFiches() {
+  try {
+    const r = await fbDonnees(cheminCompte() + ':runAggregationQuery', { structuredAggregationQuery: {
+      structuredQuery: { from: [{ collectionId: 'fiches' }], where: { fieldFilter: { field: { fieldPath: 'supprime' }, op: 'EQUAL', value: { booleanValue: false } } } },
+      aggregations: [{ alias: 'n', count: {} }] } });
+    return versEntier(r[0].result.aggregateFields.n.integerValue, null);
+  } catch (e) { return null; }
+}
+/* Second appareil (ou annulation du garde-fou) : la base de l'appareil est remplacee par celle du
+   compte ; l'ancienne est gardee 30 jours dans IndexedDB. Rien ne change si la reception echoue. */
+async function recupererTout(cles, total) {
+  if (aDesDonnees()) {
+    const copie = JSON.parse(JSON.stringify(DB));
+    CLES_TECHNIQUES.forEach(k => { delete copie.settings[k]; });
+    try { await coffreEcrire('copies', Date.now(), JSON.stringify(copie)); } catch (e) {}
+  }
+  const nb = nouvelleBase(), memo = {};
+  Object.keys(S()).forEach(k => { if (REGLAGES_SYNC.indexOf(k) < 0) nb.settings[k] = S()[k]; });
+  nb.settings.accueilFait = true;
+  let curseur = null, fait = 0;
+  SY.progres = { mot: 'Réception', fait: 0, total: total || 0 };
+  majEtatSync();
+  try {
+    for (;;) {
+      const docs = await requeteFiches(curseur);
+      if (!docs.length) break;
+      const recues = [];
+      for (let i = 0; i < docs.length; i++) { const r = await lireFiche(docs[i], cles); if (r) recues.push(r); }
+      appliquerRecues(nb, memo, recues, {}, '\u0000', Date.now(), '');
+      const der = docs[docs.length - 1];
+      curseur = { maj: lireChampFb(der, 'maj'), nom: der.name };
+      fait += docs.length;
+      SY.progres.fait = fait; if (SY.progres.total < fait) SY.progres.total = fait;
+      majEtatSync();
+      if (docs.length < LOT_LECTURE) break;
+    }
+  } finally { SY.progres = null; }
+  nb.corbeille = nb.corbeille.filter(c => c.fiche);
+  DB = nb;
+  SY.memo = instantaneSync(DB);
+  SYN().file = []; SYN().curseur = curseur; SYN().finBloc = 0;
+  save(true);
+  return fait;
+}
+async function activerDepuisCompte(cles, total) {
+  await garderCles(cles);
+  try { await recupererTout(cles, total); }
+  catch (e) { SY.cles = null; try { await coffreEffacer('cles', 'compte'); } catch (e2) {} throw e; }
+  activer(); save(true);
+  rendreVues();
+  synchroniser();
+}
+async function copiesLocales() {
+  try {
+    const l = (await coffreToutes('copies')).map(Number).filter(k => k > 0);
+    const vieilles = l.filter(k => Date.now() - k > JOURS_CORBEILLE * 86400000);
+    for (let i = 0; i < vieilles.length; i++) await coffreEffacer('copies', vieilles[i]);
+    return l.filter(k => vieilles.indexOf(k) < 0).sort((a, b) => b - a);
+  } catch (e) { return []; }
+}
+async function syncDeconnecter() {
+  const n = SYN().file.length;
+  if (!confirm((n ? n + ' modification' + (n > 1 ? 's' : '') + ' n’' + (n > 1 ? 'ont' : 'a') + ' pas encore été envoyée' + (n > 1 ? 's' : '') + ' : elle' + (n > 1 ? 's' : '') + ' ne resteront que sur cet appareil.\n\n' : '') +
+    'Se déconnecter de cet appareil ? Tes données restent sur cet appareil, elles ne seront plus synchronisées.')) return;
+  const y = SYN();
+  Object.assign(y, { actif: false, uid: '', jetonRenouvellement: '', file: [], curseur: null, finBloc: 0, enPause: '', pauseCode: '', pauseLe: '', synchroLe: 0, derniereCopie: '' });
+  SY.jeton = ''; SY.cles = null; SY.memo = null; SY.empreintes = {};
+  clearTimeout(SY.minuterie);
+  try { await coffreEffacer('cles', 'compte'); } catch (e) {}
+  save(); majEtatSync(); redessiner(); toast('Cet appareil n’est plus synchronisé');
+}
+function messageErreurSync(err) {
+  const c = err && err.code;
+  return ({
+    identifiants: 'E-mail ou mot de passe incorrect.',
+    essais: 'Trop d’essais : attends quelques minutes avant de réessayer.',
+    phrase: 'Ce n’est pas la bonne phrase secrète.',
+    reseau: 'Pas de connexion à internet. Réessaie quand le réseau sera revenu.',
+    config: 'Le réglage du projet est incorrect. Préviens Guy.',
+    refus: 'Firebase refuse l’accès. Préviens Guy.',
+    quota: 'La limite du jour de Firebase est atteinte. Réessaie demain.',
+    reconnexion: 'Ta connexion a expiré : reconnecte-toi.',
+    autreCompte: 'Cet appareil est relié à un autre compte. Déconnecte-le d’abord dans les réglages.',
+    saisie: err && err.message
+  })[c] || 'La synchronisation n’a pas marché. Réessaie, puis préviens Guy si cela continue.';
+}
+/* Remettre une fiche : la version en place va a son tour dans la corbeille. Jamais par-dessus une
+   vente, un reglement ou un retrait enregistres depuis (regle 4.0) : refus explique. */
+function remettreDeCorbeille(id) {
+  const c = DB.corbeille.find(x => x.id === id), f = c && assainirFiche(c.type, c.fiche);
+  if (!f) return false;
+  const l = DB[c.type], i = l.findIndex(x => x.id === f.id);
+  if (i >= 0 && (l[i].evenementLe || 0) > (f.evenementLe || 0)) {
+    toast('Impossible : depuis, ' + (c.type === 'articles' ? 'cet article a été vendu, réglé ou retiré' : 'cette fiche a été liée à une vente ou un règlement') + '. Fais la modification directement sur la fiche.', 5000);
+    return false;
+  }
+  if (i >= 0) { DB.corbeille.push({ id: uid(), type: c.type, fiche: l[i], le: Date.now(), appareil: SYN().appareil.nom, raison: 'remplacee', vu: true }); l[i] = f; }
+  else l.push(f);
+  DB.corbeille = DB.corbeille.filter(x => x.id !== id);
+  return save();
+}
+
+/* ---- Ecrans */
+const RAISONS_CORBEILLE = { supprimee: 'supprimé', conflit: 'modification non gardée', remplacee: 'remplacé' };
+function rgSync(e) {
+  const y = SYN(), configure = !!(y.projet && y.cleWeb);
+  let h = '';
+  if (!y.actif) {
+    h += '<div class="cn-mini rg-aide">Ce que tu saisis sur l’iPad se retrouve sur l’iPhone, et inversement, sans rien faire. Tes données sont chiffrées sur l’appareil avant de partir : personne d’autre que toi ne peut les lire, pas même Guy.</div>';
+    if (aDesDemos()) h += '<div class="note">Retire d’abord les données de démonstration (plus bas) pour activer la synchronisation : elles ne doivent jamais partir.</div>';
+    else if (!configure) h += '<div class="note">Guy doit d’abord indiquer le projet ci-dessous.</div>';
+    h += '<div class="rg-boutons"><button class="cn-btn-principal" data-act="syncActiver"' + (configure && !aDesDemos() ? '' : ' disabled') + '>Activer</button></div>';
+  } else {
+    if (y.pauseCode === 'gardeFou') {
+      const n = suppressionsEnAttente();
+      h += '<div class="erreur">Cet appareil va supprimer ' + nombreFr(n) + ' fiches. Par prudence, rien n’est parti : confirme si c’est bien voulu.</div>' +
+        '<div class="rg-boutons"><button class="cn-btn-secondaire rg-danger" data-act="syncConfirmerSuppr">Supprimer ' + nombreFr(n) + ' fiches sur tous tes appareils</button>' +
+        '<button class="cn-btn-secondaire" data-act="syncAnnulerSuppr">Annuler les suppressions</button></div>';
+    }
+    if (['reconnexion', 'cles'].indexOf(y.pauseCode) >= 0) h += '<div class="rg-boutons"><button class="cn-btn-principal" data-act="syncActiver">Me reconnecter</button></div>';
+    h += '<div class="cn-mini rg-aide">Compte : ' + esc(y.email) + '</div>' +
+      '<div class="rg-ligne"><label class="cn-champ"><span>Nom de cet appareil</span>' + entree('nomAppareil', e.nomAppareil, 'maxlength="40"') + '</label>' +
+      '<button class="cn-btn-secondaire" data-act="syncNom">Enregistrer</button></div>' +
+      '<div class="rg-boutons"><button class="cn-btn-lien" data-act="syncMaintenant">Synchroniser maintenant</button>' +
+      '<button class="cn-btn-lien" data-act="syncCorbeille">Corbeille</button><button class="cn-btn-lien" data-act="syncCopies">Restaurer une copie</button></div>' +
+      '<div class="rg-boutons"><button class="cn-btn-lien" data-act="syncDeconnecter">Se déconnecter de cet appareil</button></div>';
+  }
+  if (e.copiesLocales && e.copiesLocales.length) h += '<div class="cn-mini rg-aide">Données de cet appareil d’avant la synchronisation, gardées 30 jours :</div><div class="rg-boutons">' +
+    e.copiesLocales.map(k => '<button class="cn-btn-lien" data-act="syncCopieLocale" data-x="' + k + '">' + esc(dateLisible(dateLocale(k)) + ' à ' + heureFr(k)) + '</button>').join('') + '</div>';
+  if (!y.actif) h += '<details class="rg-details"' + (configure ? '' : ' open') + '><summary class="cn-mini">Réglage du projet (Guy)</summary>' +
+    '<label class="cn-champ"><span>Identifiant du projet Firebase</span>' + entree('fbProjet', e.fbProjet, 'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"') + '</label>' +
+    '<label class="cn-champ"><span>Clé web du projet</span>' + entree('fbCle', e.fbCle, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false"') + '</label>' +
+    '<div class="cn-mini rg-aide">Gardés sur cet appareil seulement, jamais dans les sauvegardes.</div>' +
+    '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="syncConfig">Enregistrer le projet</button></div></details>';
+  return h;
+}
+FEUILLES.sync = {
+  titre: () => 'Synchronisation',
+  init: e => Object.assign(e, { etape: 'compte', email: SYN().email, mdp: '', phrase: '', phrase2: '', note: false, erreur: '', enCours: false, coffre: null, cles: null, nb: null }),
+  corps: e => {
+    const ap = SYN().appareil.nom || nomAppareilDefaut(), att = e.enCours ? ' disabled' : '';
+    const champ2 = (lib, html) => '<label class="cn-champ"><span>' + lib + '</span>' + html + '</label>';
+    let h = '';
+    if (e.etape === 'compte') {
+      h += '<div class="cn-petit sy-intro">' + (SYN().actif ? 'Reconnecte-toi avec ton compte.' : 'Connecte-toi avec le compte que Guy a créé pour toi.') + '</div>' +
+        champ2('E-mail', entree('email', e.email, 'type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"')) +
+        champ2('Mot de passe', entree('mdp', e.mdp, 'type="password" autocomplete="current-password"')) +
+        '<button class="btn grand" data-act="syncContinuer"' + att + '>Continuer</button>';
+    } else if (e.etape === 'nouveau') {
+      h += '<div class="cn-petit sy-intro">Choisis ta <b>phrase secrète</b> : elle chiffre tes données avant qu’elles partent. Une petite phrase facile à retenir, par exemple quatre mots.</div>' +
+        champ2('Phrase secrète (12 caractères au moins)', entree('phrase', e.phrase, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false"')) +
+        champ2('La même, une seconde fois', entree('phrase2', e.phrase2, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false"')) +
+        '<div class="erreur">Sans elle, personne ne pourra relire tes données en ligne, pas même Guy. Tes données restent sur cet ' + esc(ap) + '.</div>' +
+        '<label class="cn-ligne fi-coche"><span>J’ai noté ma phrase secrète dans un endroit sûr</span><input type="checkbox" data-k="note"' + (e.note ? ' checked' : '') + '></label>' +
+        '<button class="btn grand" data-act="syncContinuer"' + att + '>Activer la synchronisation</button>';
+    } else if (e.etape === 'phrase') {
+      h += '<div class="cn-petit sy-intro">Ton compte est déjà protégé par une phrase secrète. Tape-la pour relire tes données.</div>' +
+        champ2('Phrase secrète', entree('phrase', e.phrase, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false"')) +
+        '<button class="btn grand" data-act="syncContinuer"' + att + '>Continuer</button>';
+    } else if (e.etape === 'remplacer') {
+      h += '<div class="erreur">Les données de cet ' + esc(ap) + ' vont être remplacées par celles de ton compte' + (e.nb !== null ? ' (' + nombreFr(e.nb) + ' fiches)' : '') + '. Une copie de cet ' + esc(ap) + ' est gardée 30 jours.</div>' +
+        '<button class="btn danger large" data-act="syncContinuer"' + att + '>Remplacer les données de cet ' + esc(ap) + '</button>';
+    }
+    if (e.enCours) h += '<div class="cn-chargement"></div><div class="cn-mini">' + (e.etape === 'remplacer' ? 'Réception de tes données…' : e.etape === 'compte' ? 'Connexion…' : 'Vérification de la phrase, quelques secondes…') + '</div>';
+    return h + erreurHtml(e.erreur);
+  }
+};
+FEUILLES.corbeille = {
+  titre: () => 'Corbeille',
+  init: () => { let ch = false; DB.corbeille.forEach(c => { if (!c.vu) { c.vu = true; ch = true; } }); if (ch) { save(); majEtatSync(); } },
+  corps: () => {
+    const l = DB.corbeille.slice().sort((a, b) => b.le - a.le);
+    let h = '<div class="cn-mini rg-aide">Ce qui a été supprimé, ou écarté parce que modifié sur deux appareils à la fois, reste ici 30 jours.</div>';
+    if (!l.length) return h + videDA('La corbeille est vide', 'Rien n’a été supprimé ces 30 derniers jours.');
+    return h + '<ul class="liste">' + l.map(c => '<li><div class="grow"><div class="trunc">' + esc(libelleFiche(c.type, c.fiche)) + '</div>' +
+      '<div class="cn-mini">' + esc(dateLisible(dateLocale(c.le)) + ' · ' + (c.appareil || 'appareil inconnu') + ' · ' + RAISONS_CORBEILLE[c.raison]) + '</div></div>' +
+      '<button class="cn-btn-lien" data-act="syncRemettre" data-id="' + esc(c.id) + '">Remettre</button></li>').join('') + '</ul>';
+  }
+};
+FEUILLES.copies = {
+  titre: () => 'Restaurer une copie',
+  init: e => {
+    Object.assign(e, { liste: null, erreur: '', enCours: false });
+    const maj = () => { const s = haut(); if (s && s.etat === e) redessiner(); };
+    listerCopies().then(l => { e.liste = l; maj(); }).catch(err => { e.liste = []; e.erreur = messageErreurSync(err); maj(); });
+  },
+  corps: e => {
+    if (!e.liste) return '<div class="cn-chargement"></div><div class="cn-mini">Recherche des copies…</div>';
+    let h = '<div class="cn-mini rg-aide">Chaque jour, une copie complète de tes données est gardée 30 jours, sans que personne puisse l’effacer. Choisis une date pour voir ce qu’elle contient.</div>';
+    if (!e.liste.length && !e.erreur) h += videDA('Aucune copie pour l’instant', 'La première sera faite à la prochaine synchronisation.');
+    else h += '<ul class="liste">' + e.liste.map(c => '<li data-act="syncCopie" data-x="' + esc(c.jour) + '"><div class="grow">' + esc(dateLisible(c.jour)) + (c.complete ? '' : ' (incomplète)') + '</div>' + ico('droite', 'chevron') + '</li>').join('') + '</ul>';
+    if (e.enCours) h += '<div class="cn-chargement"></div>';
+    return h + erreurHtml(e.erreur);
+  }
+};
+const ACTIONS_SYNC = {
+  syncActiver: () => {
+    if (!cryptoDispo()) { toast('Cet appareil ne permet pas le chiffrement. Préviens Guy.', 4000); return; }
+    ouvrir('sync');
+  },
+  syncConfig: () => {
+    const e = haut().etat, p = String(e.fbProjet || '').trim(), c = String(e.fbCle || '').trim();
+    if (p && !/^[a-z0-9-]{4,40}$/.test(p)) { toast('Identifiant du projet : lettres minuscules, chiffres et tirets'); return; }
+    SYN().projet = p; SYN().cleWeb = c; save(); redessiner(); toast(p && c ? 'Projet enregistré' : 'Projet retiré');
+  },
+  syncContinuer: async () => {
+    const s = haut(), e = s.etat;
+    if (e.enCours) return;
+    e.erreur = ''; e.enCours = true; redessiner();
+    const fini = msg => { if (PILE.indexOf(s) >= 0) fermer(PILE.length - PILE.indexOf(s)); toast(msg, 4000); };
+    try {
+      if (e.etape === 'compte') {
+        if (!/^\S+@\S+\.\S+$/.test(String(e.email || '').trim()) || !e.mdp) throw erreurSync('saisie', 'Indique ton e-mail et ton mot de passe.');
+        const coffre = await syncConnecter(String(e.email).trim(), e.mdp);
+        e.mdp = '';
+        if (SYN().actif && (SY.cles || await chargerCles())) { leverPause(); synchroniser(); return fini('Synchronisation reprise'); }
+        if (SYN().actif && !coffre) throw erreurSync('autre');
+        e.coffre = coffre; e.etape = coffre ? 'phrase' : 'nouveau';
+      } else if (e.etape === 'nouveau') {
+        const p = String(e.phrase || '');
+        if (p.length < 12) throw erreurSync('saisie', 'La phrase secrète doit faire au moins 12 caractères.');
+        if (p !== e.phrase2) throw erreurSync('saisie', 'Les deux phrases ne sont pas identiques.');
+        if (!e.note) throw erreurSync('saisie', 'Coche la case pour confirmer que tu as noté ta phrase secrète.');
+        if (aDesDemos()) throw erreurSync('saisie', 'Retire d’abord les données de démonstration.');
+        await syncCreerCoffre(p);
+        e.phrase = e.phrase2 = '';
+        return fini('Synchronisation activée : tes fiches partent, tu peux continuer à utiliser l’appli');
+      } else if (e.etape === 'phrase') {
+        const cles = await syncOuvrirCoffre(e.coffre, e.phrase);
+        e.phrase = '';
+        if (SYN().actif) { await garderCles(cles); leverPause(); synchroniser(); return fini('Synchronisation reprise'); }
+        e.cles = cles;
+        if (aDesDonnees() || aDesDemos()) { e.nb = await compterFiches(); e.etape = 'remplacer'; }
+        else { await activerDepuisCompte(cles, await compterFiches()); return fini('Synchronisation activée : tes données sont arrivées'); }
+      } else if (e.etape === 'remplacer') {
+        await activerDepuisCompte(e.cles, e.nb);
+        return fini('Synchronisation activée : tes données sont arrivées');
+      }
+    } catch (err) { e.erreur = messageErreurSync(err); }
+    e.enCours = false;
+    if (haut() === s) redessiner();
+  },
+  syncNom: () => {
+    const n = String(haut().etat.nomAppareil || '').trim().slice(0, 40);
+    if (!n) { toast('Donne un nom à cet appareil'); return; }
+    SYN().appareil.nom = n; save(); toast('Nom enregistré');
+  },
+  syncMaintenant: () => { SY.horsLigne = false; synchroniser().then(() => toast(SYN().pauseCode ? etatSync().texte : SY.horsLigne ? 'Pas de connexion : réessaie plus tard' : 'Synchronisé')); },
+  syncCorbeille: () => ouvrir('corbeille'),
+  syncRemettre: el => { if (remettreDeCorbeille(el.dataset.id)) { redessiner(); toast('Remis en place'); } },
+  syncCopies: () => ouvrir('copies'),
+  syncCopie: async el => {
+    const s = haut(), e = s.etat, jour = el.dataset.x;
+    if (e.enCours) return;
+    e.enCours = true; e.erreur = ''; redessiner();
+    try { const res = await lireCopie(jour); e.enCours = false; if (haut() === s) ouvrir('importer', { nom: 'Copie du ' + dateLisible(jour), res: res, copie: true }); return; }
+    catch (err) { e.erreur = err.code ? messageErreurSync(err) : 'Cette copie est illisible.'; }
+    e.enCours = false; if (haut() === s) redessiner();
+  },
+  syncCopieLocale: async el => {
+    let brut = null;
+    try { brut = JSON.parse(await coffreLire('copies', Number(el.dataset.x))); } catch (e) { brut = null; }
+    if (!brut) { toast('Cette copie est illisible'); return; }
+    ouvrir('importer', { nom: 'Données de cet appareil du ' + dateLisible(dateLocale(Number(el.dataset.x))), res: assainirBase(brut, false), copie: true });
+  },
+  syncDeconnecter: () => { syncDeconnecter(); },
+  syncConfirmerSuppr: () => {
+    const n = suppressionsEnAttente();
+    if (!confirm('Supprimer ' + nombreFr(n) + ' fiches sur tous tes appareils ? Elles restent 30 jours dans la corbeille.')) return;
+    SY.supprAutorisees = true; leverPause(); synchroniser();
+  },
+  syncAnnulerSuppr: async () => {
+    if (!confirm('Annuler ces suppressions ? Les données de cet appareil seront rechargées depuis ton compte (une copie de cet appareil est gardée 30 jours).')) return;
+    leverPause();
+    try { await recupererTout(SY.cles, await compterFiches()); toast('Données rechargées depuis ton compte'); synchroniser(); }
+    catch (err) { traiterErreurSync(err); toast(messageErreurSync(err), 4000); }
+    rendreVues(); if (haut() && haut().type === 'reglages') redessiner();
+  },
+  refDoublon: el => {
+    ONGLET = 'accueil'; fermerTout(); RECH.q = el.dataset.x; RECH.mode = 'txt';
+    rendreVues(); afficherResultats(false); enHaut();
+  },
+  nouvelleRef: el => {
+    const a = articleDe(el.dataset.id);
+    if (!a) return;
+    const ref = formaterReference(S().prochainNumeroRef);
+    if (!confirm('Donner la référence ' + ref + ' à « ' + (a.titre || 'cet article') + ' » ? Pense ensuite à corriger la référence dans l’annonce Vinted.')) return;
+    S().prochainNumeroRef++;
+    a.ref = ref; a.refDansVinted = false; save(); redessiner(); rendreVues();
+    toast('Nouvelle référence ' + ref + ' : corrige-la dans l’annonce Vinted', 5000);
+  }
 };
 
 /* =========================================================================
@@ -4503,9 +5511,11 @@ const ACTIONS = {
     /* Le stockage n'est remplace que si l'ecriture reussit : sinon l'ancienne base y est
        intacte, on la remet aussi en memoire, et rien n'a change pour Neela. */
     const ancien = DB, e = haut().etat;
+    /* Synchronisation : l'import remplace les donnees de tous les appareils, deja confirme ici. */
+    if (SYN().actif) SY.supprAutorisees = true;
     DB = nb;
     if (!save(true)) {
-      DB = ancien;
+      DB = ancien; SY.supprAutorisees = false;
       const mo = Math.max(0.1, Math.ceil(JSON.stringify(nb).length * 2 / 1e5) / 10).toFixed(1).replace('.', ',');
       e.erreur = STORAGE_OK
         ? 'Import impossible : ce fichier (environ ' + mo + ' Mo une fois chargé) ne tient pas dans le stockage de cet appareil. Rien n’a été changé, tes données actuelles sont intactes. Préviens Guy.'
@@ -4514,7 +5524,7 @@ const ACTIONS = {
     }
     fermerTout(); toast('Données importées');
   },
-  demoGenerer: () => { genererDemo(); redessiner(); },
+  demoGenerer: () => { if (SYN().actif) { toast('Impossible pendant la synchronisation : les données de démonstration ne doivent jamais partir.', 4000); return; } genererDemo(); redessiner(); },
   demoVider: () => { if (confirm('Retirer toutes les données de démonstration ?')) { viderDemo(); redessiner(); } },
 
   /* Premier lancement */
@@ -4669,6 +5679,8 @@ function ajouterRapide() {
   redessiner();
 }
 
+Object.assign(ACTIONS, ACTIONS_SYNC);
+
 /* ---- Aiguillage des evenements ---- */
 document.addEventListener('click', ev => {
   const t = ev.target.closest('[data-act]');
@@ -4744,6 +5756,11 @@ $('#fichierPhoto').addEventListener('change', async ev => {
 
 /* ---- Demarrage ---- */
 DB = chargerBase();
+/* Synchronisation : l'etat connu part de la base enregistree (tout changement anterieur est deja
+   dans la file). Le premier passage a lieu a l'ouverture ; puis au retour dans l'appli, au retour
+   du reseau, et 3 s apres chaque changement. */
+if (SYN().actif) SY.memo = instantaneSync(DB);
+window.addEventListener('online', () => { SY.horsLigne = false; synchroniser(); });
 
 /* Manifeste genere a la volee (Android et Chrome ; iOS lit les balises apple-*). */
 try {
@@ -4784,7 +5801,7 @@ if (EST_IOS && !INSTALLEE) {
 /* Apres une heure ou plus en arriere-plan (v4.17), l'appli se recharge pour prendre la derniere
    version mise en ligne : l'iPad la garde parfois en veille des jours sans la redemarrer. Tout est
    deja enregistre ; on attend seulement qu'aucune saisie ne soit en cours. */
-const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes'];
+const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes', 'corbeille', 'copies'];
 let cacheeLe = 0;
 /* Nouvelle version en ligne (v4.25) : location.reload() seul ne suffit pas, iOS peut resservir sa
    copie de la page pendant des jours. On lit le debut de la page publiee sans cache (2 Ko : le
@@ -4807,18 +5824,23 @@ async function verifierMaj() {
   const enLigne = versionDansPage(html), deja = new URLSearchParams(location.search).get('maj') || '';
   if (!majADemander(enLigne, VERSION, deja)) return;
   if (!PILE.every(s => FEUILLES_SANS_SAISIE.indexOf(s.type) >= 0)) { majVerifieeLe = 0; return; }
+  await avantDepart();
   location.replace(location.pathname + '?maj=' + encodeURIComponent(enLigne) + location.hash);
 }
 function auRetour() {
-  if (rechargerAuRetour(cacheeLe, Date.now(), PILE.map(s => s.type), FEUILLES_SANS_SAISIE) && $('#gate').classList.contains('hidden')) { location.reload(); return; }
+  if (rechargerAuRetour(cacheeLe, Date.now(), PILE.map(s => s.type), FEUILLES_SANS_SAISIE) && $('#gate').classList.contains('hidden')) { avantDepart().then(() => location.reload()); return; }
   cacheeLe = 0;
   verifierMaj();
+  synchroniser();
   if (!PILE.length && $('#gate').classList.contains('hidden')) rendreVues();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!cacheeLe) cacheeLe = Date.now(); } else auRetour(); });
+/* En quittant l'appli, ce qui attend part tout de suite (iOS laisse quelques secondes). */
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!cacheeLe) cacheeLe = Date.now(); if (SYN().file.length) synchroniser(); } else auRetour(); });
 window.addEventListener('pagehide', () => { if (!cacheeLe) cacheeLe = Date.now(); });
 window.addEventListener('pageshow', ev => { if (ev.persisted) auRetour(); });
 verifierMaj();
+majEtatSync();
+synchroniser();
 </script>
 </body>
 </html>
