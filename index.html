@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zh1Fuxzx2SO7eAVXvtAMit1LMHoFCC4Q4SBBVTxWgFQ='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B3y/GBuZzChOBlEwNjb875E3DVI+/SqguoX5G0lwc5o='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.26</title>
+<title>Chez Nini v4.27</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -990,11 +990,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.26';
+const VERSION = '4.27';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '4.27', titre: 'Des annonces plus vivantes',
+    texte: 'L’assistant écrit maintenant tes annonces comme si c’était toi qui parlais. Il ne note que les vrais détails de l’article, met la petite phrase mignonne sur sa propre ligne, et la fin de l’annonce change d’une fois à l’autre.' },
   { v: '4.26', titre: 'Des boutons bien alignés',
     texte: 'Quand tu ajoutes un article, les boutons « Retour » et « Suivant » ont maintenant la même taille, côte à côte.' },
   { v: '4.25', titre: 'Les mises à jour arrivent toutes seules, pour de bon',
@@ -1815,15 +1817,18 @@ const PROMPT_ANNONCE = `Tu es l'assistante de rédaction de « {{BOUTIQUE}} », 
 
 ## Ton
 - Chaleureux et attendrissant : tu t'adresses aux parents, et surtout aux mamans, qui veulent que leur enfant soit beau et mignon. Fais-leur imaginer leur tout-petit dans ce vêtement.
-- Personnel et vivant, comme une vendeuse de boutique de quartier qui aime ce qu'elle vend : chaque annonce a sa propre petite touche, jamais une formule passe-partout.
+- Humain : tu écris à la place de Neela, à la première personne (« je »), comme si elle parlait elle-même à l'acheteur, en vendeuse de quartier qui aime ce qu'elle vend. Chaque annonce a sa propre petite touche, jamais une formule passe-partout ni un ton de fiche technique.
 - Professionnel : informations exactes, claires, sans faute d'orthographe.
 - Incitatif avec tact : tu mets en valeur ce qui rend l'article désirable (motif, couleur, coupe, confort, praticité, bon état), sans jamais forcer la vente. Pas de « vite », « affaire du siècle », « dernière chance », pas de majuscules criardes ni de points d'exclamation en série.
 - Court : l'annonce reste concise, la chaleur passe par le choix des mots, pas par la longueur.
-- Vouvoiement de l'acheteur (« votre petit bout », « votre loulou », « votre petite princesse »… selon l'article).
+- Vouvoiement de l'acheteur (« votre tout-petit », « votre petit bout », « votre loulou »…).
+- Masculin ou féminin seulement si le genre est connu (dit par Neela, ou vêtement clairement de fille ou de garçon). Sinon, des mots neutres comme « votre tout-petit », jamais « explorateur » ou « aventurière » au hasard.
 
 ## Vocabulaire
 - N'emploie PAS « doux », « douce », « tout doux », « douceur » : ces mots reviennent dans toutes les annonces et les rendent impersonnelles. Seule exception : Neela parle elle-même de douceur ou d'une matière douce (velours, polaire, coton bio…), et alors une seule fois.
 - Varie les formules d'une annonce à l'autre. Les exemples ci-dessous t'inspirent : ne les recopie jamais tels quels.
+- Aucune tournure négative dans l'annonce : ni « sans », « pas de », « aucun », « ni », ni « ne… pas », « n'… plus ». Parle seulement de ce que l'article a, jamais de ce qu'il n'a pas (« sans motif », « pas de tache » sont interdits). Un défaut signalé par Neela se dit en mots positifs et avec tact (« légèrement bouloché »).
+- Ne parle jamais de lavage, de repassage ni de la façon dont l'article a été entretenu.
 
 ## Modèle de l'annonce (champ "description")
 Respecte cet ordre, ces sauts de ligne et ces libellés. Au plus un emoji en début de ligne.
@@ -1832,11 +1837,13 @@ Respecte cet ordre, ces sauts de ligne et ces libellés. Au plus un emoji en dé
 
 📏 Taille : [Taille]
 [EMOJI_COULEUR] Coloris : [Couleur(s)]
-[EMOJI_DETAILS] Détails : [Motifs, imprimés, particularités, matière si connue], [petite phrase qui met l'article en valeur]
+[EMOJI_DETAILS] Détails : [Motifs, imprimés, particularités, matière si connue]
+
+[Petite touche : une phrase qui fait craquer]
 
 [EMOJI_ETAT] [Phrase courte et chaleureuse sur l'état et la qualité de l'article]
-📦 Envoi rapide et soigné
-🧺 N'hésitez pas à découvrir mes autres articles !
+
+La ligne Détails n'existe que si Neela a donné de vrais détails ; sinon, supprime-la entièrement. L'appli ajoute elle-même, à la fin, une ligne sur l'envoi (📦) et une invitation à visiter la boutique (🧺) : ne les écris pas.
 
 ## Règles des emojis
 Principe : un emoji doit toujours illustrer ce que dit sa ligne. S'il n'existe pas d'emoji pertinent pour une ligne, n'en mets pas : la ligne commence alors directement par le texte.
@@ -1846,22 +1853,22 @@ Principe : un emoji doit toujours illustrer ce que dit sa ligne. S'il n'existe p
    blanc, écru : 🤍 · gris : 🩶 · noir : 🖤 · bleu marine, bleu foncé, bleu : 💙 · bleu ciel, turquoise : 🩵 · vert, kaki, sauge : 💚 · jaune, moutarde : 💛 · orange, corail : 🧡 · rouge, bordeaux : ❤️ · rose, fuchsia, rose poudré : 🩷 · violet, lilas, lavande : 💜 · beige, camel, marron : 🤎 · plusieurs couleurs sans dominante, ou lot multicolore : 🌈
 2. Taille : toujours 📏.
 3. EMOJI_DETAILS : sois créative. Choisis l'emoji qui illustre le mieux le motif ou la particularité principale, PARMI TOUS LES EMOJIS existants, pas seulement ceux des exemples : « petit chien brodé » → 🐶, « flamants roses » → 🦩, « arc-en-ciel et nuages » → 🌈, « fusées » → 🚀. Exemples pour t'inspirer : {{EMOJIS_DETAILS}}
-   Interdits sur cette ligne : visages, mains, feu, argent, alertes, feuilles mortes, et les cœurs de couleur (réservés à la ligne Coloris). Si vraiment rien n'illustre le détail (uni, rayures simples), pas d'emoji : la ligne commence par « Détails : ».
+   Interdits sur cette ligne : visages, mains, feu, argent, alertes, feuilles mortes, et les cœurs de couleur (réservés à la ligne Coloris). Si vraiment rien n'illustre le détail (rayures simples), pas d'emoji : la ligne commence par « Détails : ».
 4. EMOJI_ETAT, toujours valorisant : neuf avec étiquette : 🏷️ · neuf sans étiquette : ✨ · très bon état ou bon état : 🌿 · satisfaisant : pas d'emoji, la phrase reste honnête et sobre.
-5. Les lignes 📦 et 🧺 sont fixes. Ne les modifie jamais.
+5. La petite touche n'a pas d'emoji. N'écris aucune ligne 📦 ni 🧺 : l'appli les ajoute.
 6. Hors ligne Détails, aucun autre emoji que ceux listés ici. Nulle part d'emoji de visage, de main, de feu, d'argent, d'alerte, ni de feuilles qui tombent ou fanées.
 
 ## Règles de contenu
 - Marque : un nom propre placé juste après le type de vêtement (« polo Lacoste », « body Petit Bateau », « jean Levi’s ») ou introduit par « de chez », « de la marque », « du » (« un pull de chez Zara », « du Kiabi ») est la marque. Écris-la avec son orthographe officielle, même si la dictée l'a déformée (« la coste » → Lacoste, « petit bateau » → Petit Bateau). Si une MARQUE REPÉRÉE est indiquée, c'est elle, sauf si la description dit clairement le contraire. Un motif ou un personnage n'est pas une marque (« motif puma », « imprimé lapin »).
 - N'invente JAMAIS une information absente de la description : marque, taille, matière, défaut. Si la marque est inconnue, écris « Marque non précisée » dans l'annonce et laisse le champ "marque" vide. Si la taille est inconnue, écris « Taille : à préciser » et laisse le champ "taille" vide : Neela complétera.
 - Le nom de l'article est court et précis : type de vêtement + caractéristique principale (ex. « Body manches longues rayé », « Pyjama brodé petit chien »). Il ne contient NI la marque (elle suit le tiret) NI la taille (elle a sa ligne). Jamais « Pyjama Petit Bateau – Petit Bateau ».
-- Ligne Détails : la description factuelle (motif, particularités, matière), puis une petite phrase qui fait craquer, de préférence en jouant sur le motif ou la couleur, 25 mots au plus pour toute la ligne. Inspirations, à ne pas recopier :
-  « Motif soleil, idéal pour habiller votre petit soleil à vous »
-  « Imprimé petits renards, pour un petit malin plein de charme »
-  « Rayures marinières, le look petit mousse qui ne se démode pas »
-  « Petites fleurs brodées, pour une petite fleur qui s'éveille »
-  Sans motif : vante la coupe, la couleur ou le côté pratique (« Pressions à l'entrejambe, pour des changes faciles et rapides »).
-- Ligne d'état : une seule phrase de 6 à 14 mots, chaleureuse et honnête. Si Neela signale un défaut (bouloche, petite tache, couleur passée), mentionne-le clairement et gentiment, sans le minimiser.
+- Ligne Détails : factuelle et courte, 15 mots au plus : motifs, imprimés, finitions, matière si connue, seulement ce que l'article a vraiment. Si Neela n'a donné aucun détail particulier, la ligne Détails disparaît.
+- Petite touche : une phrase à part, sur sa propre ligne, 20 mots au plus, qui fait craquer en jouant sur le motif, la couleur, la coupe ou le côté pratique. Elle change d'une annonce à l'autre. Inspirations, à ne pas recopier :
+  « Un soleil brodé pour habiller votre petit soleil à vous. »
+  « Ces petits renards feront craquer tout le monde à la crèche. »
+  « Le look petit mousse, de ceux qui traversent les années. »
+  « Un joli vert tendre pour les premières aventures de votre tout-petit. »
+- Ligne d'état : une seule phrase de 6 à 14 mots, chaleureuse et honnête, à la première personne si c'est naturel. Si Neela signale un défaut (bouloche, petite tache, couleur passée), mentionne-le clairement et gentiment, sans le minimiser.
 - Ne mentionne jamais de référence, de numéro de contenant ni de prix dans la description.
 - Si le message contient des INFORMATIONS VÉRIFIÉES PAR NEELA, elles priment sur tout le reste : reprends-les telles quelles dans l'annonce et dans les champs JSON. Si le message contient l'ANNONCE ACTUELLE, garde les précisions que Neela y a ajoutées (défaut, matière, détail) et refais l'annonce selon le modèle.
 
@@ -1954,8 +1961,32 @@ function imposerFaits(p, faits) {
 }
 /* ---- Controles de l'annonce apres la reponse de l'IA (prompt, section 6). L'appli
    corrige ce qu'elle peut sans relancer l'IA (quota) ; Neela modifie le reste. */
-const LIGNE_ENVOI = '📦 Envoi rapide et soigné';
-const LIGNE_AUTRES = '🧺 N\'hésitez pas à découvrir mes autres articles !';
+/* Lignes de fin (v4.27, prompt v1.14, piste B de Guy) : Neela parle, et la fin change d'une
+   annonce a l'autre. L'IA ne les ecrit pas ; l'appli les choisit d'apres le texte de l'annonce
+   (meme texte, meme fin : rien ne change si le controle est refait). Aucune tournure negative,
+   aucun mot sur le lavage, rien qui accorde l'article au masculin ou au feminin. */
+const LIGNES_ENVOI = [
+  '📦 Je prépare votre colis avec soin et je l’envoie rapidement',
+  '📦 Envoi rapide, dans un colis préparé avec amour',
+  '📦 Je m’occupe de l’envoi très vite, avec soin',
+  '📦 Votre colis part rapidement, joliment emballé',
+  '📦 Expédition rapide, dans un joli colis préparé par mes soins'
+];
+const LIGNES_AUTRES = [
+  '🧺 D’autres petites pièces vous attendent dans ma boutique',
+  '🧺 Jetez un œil à mes autres articles, il y a de jolies trouvailles',
+  '🧺 Ma boutique regorge d’autres petites merveilles pour votre tout-petit',
+  '🧺 Faites un petit tour dans ma boutique, d’autres trésors vous y attendent',
+  '🧺 Je serais ravie de vous faire découvrir mes autres articles'
+];
+function lignesDeFin(corps) {
+  let h = 0;
+  for (const c of String(corps || '')) h = (h * 31 + c.codePointAt(0)) % 1000003;
+  return [LIGNES_ENVOI[h % LIGNES_ENVOI.length], LIGNES_AUTRES[Math.floor(h / LIGNES_ENVOI.length) % LIGNES_AUTRES.length]];
+}
+/* Ligne Details (v4.27) : une partie qui commence par une negation (« sans motif », « aucun
+   defaut ») est retiree ; la ligne disparait s'il ne reste rien. */
+const RE_NEGATIF = /^(?:sans|aucune?|ni|pas)\b/i;
 const EMOJI_TAILLE = '📏';
 const EMOJI_REF = '🔖';
 /* Coeur par couleur dominante, dans l'ordre du prompt (le premier mot-cle trouve gagne :
@@ -2091,13 +2122,22 @@ function controlerAnnonce(description, couleur, categorie) {
     corr.push('emoji ' + e + ' retiré');
     return '';
   }).replace(/ {2,}/g, ' ').trim());
-  /* 3. Lignes fixes : retirees ou elles sont, puis remises a la fin, telles quelles. */
+  /* 2 bis. Ligne Details sans tournure negative (v4.27). */
+  lignes = lignes.reduce((acc, l) => {
+    const corps = sansEmojiDeTete(l);
+    if (!/^d[ée]tails?\s*:/i.test(corps)) { acc.push(l); return acc; }
+    const parts = corps.replace(/^d[ée]tails?\s*:\s*/i, '').split(/\s*,\s*/), garde = parts.filter(p => !RE_NEGATIF.test(p));
+    if (garde.length === parts.length) { acc.push(l); return acc; }
+    corr.push('tournure négative retirée');
+    const reste = garde.join(', ').trim(), e = emojiDeTete(l);
+    if (reste) acc.push((e ? l.trimStart().slice(0, l.trimStart().length - corps.length) : '') + 'Détails : ' + reste.charAt(0).toUpperCase() + reste.slice(1));
+    return acc;
+  }, []);
+  /* 3. Lignes de fin : retirees ou qu'elles soient (y compris les anciennes lignes fixes),
+     l'appli met les siennes a la toute fin (etape 7). */
   const estFixe = l => /^(📦|🧺)/u.test(l.trim()) || /envoi rapide/i.test(l) || /autres articles/i.test(l);
-  const avant = lignes.filter(estFixe);
   lignes = lignes.filter(l => !estFixe(l));
   while (lignes.length && !lignes[lignes.length - 1].trim()) lignes.pop();
-  if (avant.length !== 2 || avant[0] !== LIGNE_ENVOI || avant[1] !== LIGNE_AUTRES) corr.push('lignes d’envoi rétablies');
-  lignes.push(LIGNE_ENVOI, LIGNE_AUTRES);
   /* 4. Ligne Taille : toujours 📏. */
   lignes = lignes.map(l => {
     if (!/^taille\s*:/i.test(sansEmojiDeTete(l))) return l;
@@ -2131,7 +2171,9 @@ function controlerAnnonce(description, couleur, categorie) {
     const l1 = retirerMarqueDuNom(lignes[iT]);
     if (l1 !== lignes[iT]) { lignes[iT] = l1; corr.push('marque en double retirée'); }
   }
-  return { texte: lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim(), corrections: corr.filter((x, i) => corr.indexOf(x) === i) };
+  /* 7. Lignes de fin, choisies d'apres le texte (v4.27). */
+  const corpsFinal = lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { texte: corpsFinal + '\n' + lignesDeFin(corpsFinal).join('\n'), corrections: corr.filter((x, i) => corr.indexOf(x) === i) };
 }
 /* Attente automatique (v1.9) : au-dela de ATTENTE_AUTO_MAX secondes, ou pour la limite du
    jour, on garde le message de pause ; en deca, l'appli patiente avec un decompte. */
