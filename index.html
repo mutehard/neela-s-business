@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y12SSnDDRubgYMXCrgYQvV0WjjaYYDCM2zUrQyDfrEQ='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zh1Fuxzx2SO7eAVXvtAMit1LMHoFCC4Q4SBBVTxWgFQ='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v4.25</title>
+<title>Chez Nini v4.26</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -342,7 +342,9 @@ body.sans-nav .cn-onglets, body.sans-nav .cn-laterale { display: none !important
 .bv-et { font-size: 17px; font-weight: 600; margin: 4px 0 2px; }
 .bv-bas { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
 .bv-bas .cn-btn-lien { align-self: center; }
-.bv-nav { flex-direction: row; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bv-nav { flex-direction: row; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+
+.bv-nav > button { height: 58px; }
 .bv-tete { display: flex; align-items: baseline; gap: 12px; border-bottom: var(--cn-filet); padding-bottom: 12px; }
 .bv-titre { flex: 1; margin: 0; }
 .bv-n { white-space: nowrap; }
@@ -361,7 +363,8 @@ body.sans-nav .cn-onglets, body.sans-nav .cn-laterale { display: none !important
 .rg-st { margin-bottom: 2px; }
 .rg-aide { color: var(--cn-encre-2); }
 .rg-boutons { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
-.rg-boutons .cn-btn-principal { height: 48px; }
+
+.rg-boutons .cn-btn-principal, .rg-boutons .cn-btn-secondaire { height: 48px; }
 .rg-boutons button:disabled { opacity: 0.4; }
 .rg-raccourcis { display: flex; flex-wrap: wrap; gap: 10px; }
 .rg-raccourcis .cn-btn-secondaire { padding: 0 14px; white-space: nowrap; flex: 1 1 auto; }
@@ -499,7 +502,8 @@ details.dep-bloc summary { cursor: pointer; min-height: 44px; display: flex; ali
 .nv-large { width: 100%; }
 .nv-fin { order: 5; display: flex; flex-direction: column; gap: 10px; padding: 10px 0 18px; }
 .nv-fin .cn-btn-principal:disabled, .nv-fin .cn-btn-secondaire:disabled { opacity: 0.4; }
-.nv-nav { order: 9; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 0 18px; }
+.nv-nav { order: 9; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 0 18px; align-items: center; }
+.nv-nav > button { height: 58px; }
 .nv-nav .erreur { grid-column: 1 / -1; }
 .nv-copies { display: flex; flex-direction: column; gap: 10px; }
 .nv-copies .cn-btn-secondaire { width: 100%; }
@@ -986,11 +990,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '4.25';
+const VERSION = '4.26';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '4.26', titre: 'Des boutons bien alignés',
+    texte: 'Quand tu ajoutes un article, les boutons « Retour » et « Suivant » ont maintenant la même taille, côte à côte.' },
   { v: '4.25', titre: 'Les mises à jour arrivent toutes seules, pour de bon',
     texte: 'L’appli vérifie maintenant elle-même s’il existe une nouvelle version quand tu l’ouvres. Tu n’as plus jamais besoin de la supprimer et de la réinstaller pour avoir la dernière version.' },
   { v: '4.24', titre: 'L’important d’abord dans « À faire »',
