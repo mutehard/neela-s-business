@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4EfWga/YmhS6xPpZ7c2Q+bTO6Lo2j96jktH8MfjH2Ow='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73Q5i5EZRlr2r7hS3xqUC45/H+5hc35GutQtF72GgKU='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v5.0</title>
+<title>Chez Nini v5.1</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -998,7 +998,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '5.0';
+const VERSION = '5.1';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
@@ -4360,7 +4360,7 @@ async function reponseFb(promesse, auth) {
   if (r.status === 401) throw erreurSync('jeton', m);
   if (r.status === 429 || /RESOURCE_EXHAUSTED/.test(m)) throw erreurSync('quota', m);
   if (r.status === 409 || /FAILED_PRECONDITION|ALREADY_EXISTS|ABORTED/.test(m)) throw erreurSync('precondition', m);
-  if (r.status === 404) throw erreurSync(/database|project/i.test(m) ? 'config' : 'absent', m);
+  if (r.status === 404) throw erreurSync(/does not exist/i.test(m) ? 'config' : 'absent', m);
   if (r.status === 403) throw erreurSync(/has not been used|is disabled|API_KEY/i.test(m) ? 'config' : 'refus', m);
   throw erreurSync('autre', m);
 }
