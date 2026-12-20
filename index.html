@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-73Q5i5EZRlr2r7hS3xqUC45/H+5hc35GutQtF72GgKU='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fXaMqwThV5ScfoF7MP1GtVJofyz0e2210fjTBP/kSXM='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v5.1</title>
+<title>Chez Nini v5.2</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -998,11 +998,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '5.1';
+const VERSION = '5.2';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '5.2', titre: 'Moins d’attente avant l’assistant',
+    texte: 'Quand tu demandes une nouvelle version d’une annonce juste après la première, l’assistant a beaucoup moins souvent besoin de reprendre son souffle : l’appli calcule maintenant au plus juste ce que chaque demande consomme.' },
   { v: '5.0', titre: 'Tes données sur l’iPad et sur l’iPhone',
     texte: 'L’appli peut maintenant garder l’iPad et l’iPhone à jour ensemble : ce que tu saisis sur l’un se retrouve tout seul sur l’autre. Guy t’aidera à l’activer, dans les réglages, avec une phrase secrète que toi seule connais. Tes données sont chiffrées avant de partir : personne d’autre que toi ne peut les lire.' },
   { v: '4.27', titre: 'Des annonces plus vivantes',
@@ -1196,6 +1198,18 @@ const JOURNAL_MAX = 12;
 
 function modeleDe(emploi) { return (S().modeles[emploi] || '').trim() || MODELES_DEFAUT[emploi]; }
 
+/* Appris des vraies reponses (v5.2), par modele, en memoire seulement : rien a exporter ni a
+   synchroniser. Apres un rechargement, la premiere demande reprend les valeurs prudentes, et
+   aucune reservation recente ne la fait attendre. */
+const APPRIS = {};
+function appris(modele) { return APPRIS[modele] || (APPRIS[modele] = { car: 0, reponse: 0 }); }
+function apprendreDe(body, usage) {
+  if (!usage) return;
+  const a = appris(body.model), m = mesureMessages(body.messages);
+  if (!m.images) { const c = carParJetonReel(m.caracteres, usage.prompt_tokens); if (c) a.car = c; }
+  if (usage.completion_tokens > a.reponse) a.reponse = usage.completion_tokens;
+}
+
 function noterEchange(modele, emploi, statut, detail) {
   const l = S().journalGroq;
   l.push({ t: Date.now(), m: String(modele || '').slice(0, 60), e: emploi, s: statut,
@@ -1216,7 +1230,7 @@ function poserVerrou(modele, secondes, parJour) {
 
 /* Reservation dans la minute glissante : prompt estime (environ 3 caracteres par jeton)
    plus la marge de reponse, comme Groq l'oppose a l'admission. */
-function estimerJetons(body) { return jetonsDemande(body.messages, body.max_tokens); }
+function estimerJetons(body) { return jetonsDemande(body.messages, body.max_tokens, appris(body.model).car); }
 function attenteMinute(modele, estim) {
   const t = Date.now();
   S().reservations = S().reservations.filter(x => t - x.t < 60000);
@@ -1261,7 +1275,8 @@ async function groqAppel(body, emploi) {
   let j = null; try { j = JSON.parse(txt); } catch (e) {}
   if (res.ok) {
     if (j && j.usage && j.usage.total_tokens) resa.n = j.usage.total_tokens;
-    noterEchange(body.model, emploi, 200, j && j.usage ? 'jetons ' + j.usage.total_tokens : '');
+    if (j) apprendreDe(body, j.usage);
+    noterEchange(body.model, emploi, 200, detailJetons(j && j.usage));
     save();
     return j;
   }
@@ -1272,7 +1287,7 @@ async function groqAppel(body, emploi) {
   save();
   const e = erreurIA(r.message, r.type, r.secondes);
   e.raw = msg;
-  if (r.type === 'json') e.genRatee = (j && j.error && j.error.failed_generation) || '';
+  if (r.type === 'json') { e.genRatee = (j && j.error && j.error.failed_generation) || ''; appris(body.model).reponse = 0; }
   throw e;
 }
 
@@ -1334,7 +1349,8 @@ function construireDemande(entree) {
   const p = promptAnnonce({ nature: entree.nature, nbPieces: entree.nbPieces, texte: entree.texte,
     listes: S().listes, faits: entree.faits, texteActuel: entree.texteActuel,
     marqueReperee: entree.marqueReperee });
-  return { model: modeleDe('texte'), max_tokens: 2000, temperature: 0.7,
+  const modele = modeleDe('texte');
+  return { model: modele, max_tokens: margeReponse(appris(modele).reponse), temperature: 0.7,
            messages: [{ role: 'system', content: p.systeme }, { role: 'user', content: p.utilisateur }] };
 }
 
@@ -2210,13 +2226,43 @@ const JETONS_PAR_IMAGE = 1900;
 /* Estimation d'une demande : 1 jeton pour 3 caracteres de texte, un forfait par image
    (son data-URI en base64 ferait croire a des dizaines de milliers de jetons), plus la
    marge de reponse. */
-function jetonsDemande(messages, maxTokens) {
+function mesureMessages(messages) {
   let images = 0;
   const texte = JSON.stringify(messages || [], (k, v) => {
     if (v && typeof v === 'object' && v.type === 'image_url') { images++; return ''; }
     return v;
   });
-  return Math.ceil(texte.length / 3) + images * JETONS_PAR_IMAGE + (maxTokens || 0);
+  return { caracteres: texte.length, images: images };
+}
+/* carParJeton (v5.2) : rapport appris sur le dernier prompt reel du modele (carParJetonReel),
+   sinon 3, l'estimation prudente d'origine. */
+function jetonsDemande(messages, maxTokens, carParJeton) {
+  const m = mesureMessages(messages);
+  return Math.ceil(m.caracteres / (carParJeton || CAR_PAR_JETON_MIN)) + m.images * JETONS_PAR_IMAGE + (maxTokens || 0);
+}
+/* Attente avant l'assistant (v5.2). Le budget de Groq (8 000 jetons par minute pour gpt-oss)
+   tenait a peine une annonce et demie : chaque demande reservait le prompt compte a 3 caracteres
+   par jeton (~3 800 pour ~2 900 reels) plus 2 000 de marge de reponse, alors qu'une annonce finie
+   en coute ~3 500 en tout. Une regeneration dans la minute attendait donc presque toujours.
+   Deux corrections, apprises sur les vraies reponses de Groq, jamais en dessous du reel :
+   - le rapport caracteres/jeton du dernier prompt reel, minore de 5 % pour garder de la marge,
+     borne entre 3 (l'ancienne estimation, jamais plus pessimiste) et 5 ;
+   - la marge de reponse : 1,6 fois la plus longue reponse vue, entre 900 et 2 000 ; 2 000 tant
+     que rien n'est appris, et de nouveau 2 000 apres une reponse coupee. */
+const CAR_PAR_JETON_MIN = 3, CAR_PAR_JETON_MAX = 5, MARGE_PROMPT = 1.05;
+const REPONSE_MIN = 900, REPONSE_MAX = 2000, MARGE_REPONSE = 1.6;
+function carParJetonReel(caracteres, jetonsPrompt) {
+  if (!(caracteres > 0 && jetonsPrompt > 0)) return 0;
+  return Math.min(CAR_PAR_JETON_MAX, Math.max(CAR_PAR_JETON_MIN, caracteres / jetonsPrompt / MARGE_PROMPT));
+}
+function margeReponse(plusLongueReponse) {
+  if (!(plusLongueReponse > 0)) return REPONSE_MAX;
+  return Math.min(REPONSE_MAX, Math.max(REPONSE_MIN, Math.ceil(plusLongueReponse * MARGE_REPONSE)));
+}
+function detailJetons(usage) {
+  if (!usage || !usage.total_tokens) return '';
+  const p = usage.prompt_tokens, r = usage.completion_tokens;
+  return 'jetons ' + usage.total_tokens + (p > 0 && r > 0 ? ' (prompt ' + p + ', réponse ' + r + ')' : '');
 }
 const CHAMPS_PHOTO = [['type', 'Type'], ['marque', 'Marque'], ['taille', 'Taille (étiquette)'], ['couleur', 'Couleur'],
   ['matiere', 'Matière'], ['motifs', 'Motifs'], ['etat', 'État'], ['defauts', 'Défauts visibles'], ['details', 'Détails']];
