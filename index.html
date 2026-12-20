@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2WAu1LOaNQ9R9txxO5Q92B5kHPFixP3ehMuLfOLSw3I='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3w9e7MTMREV6ORVkxUcAwukjeVRVo+l7qB5NQDszj1Q='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v6.0</title>
+<title>Chez Nini v6.2</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -251,7 +251,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   height: calc(60px + env(safe-area-inset-bottom, 20px)); padding-bottom: env(safe-area-inset-bottom, 20px);
   box-sizing: border-box; background: var(--cn-papier); border-top: var(--cn-filet);
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .cn-onglets a {
   display: flex; align-items: center; justify-content: center; text-decoration: none;
@@ -574,7 +574,22 @@ main { padding: 0 var(--cn-marge); max-width: calc(1040px + 2 * var(--cn-marge))
 .cn-onglets .long { display: none; }
 @media (min-width: 700px) { .cn-onglets .court { display: none; } .cn-onglets .long { display: inline; } }
 .cn-laterale { display: none; }
+
+.cn-volant {
+  position: fixed; z-index: 31; right: var(--cn-marge); bottom: calc(60px + env(safe-area-inset-bottom, 20px) + 16px);
+  width: 60px; height: 60px; border-radius: 50%; border: var(--cn-filet); background: var(--cn-lavande); color: var(--cn-encre);
+  display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(31, 29, 61, 0.18); -webkit-tap-highlight-color: transparent; transition: filter var(--cn-duree) var(--cn-courbe);
+}
+.cn-volant:active { filter: brightness(0.94); }
+.cn-volant svg { width: 30px; height: 30px; }
+body.modal .cn-volant, body.sans-nav .cn-volant, body.sur-associee .cn-volant { display: none; }
+
+main { padding-bottom: 76px; }
+body.sur-associee main { padding-bottom: 0; }
 @media (min-width: 1024px) {
+  .cn-volant { display: none; }
+  main, body.sur-associee main { padding-bottom: 0; }
   .cn-onglets, .top { display: none; }
   .cn-laterale { display: flex; position: fixed; left: 0; bottom: 0; z-index: 15; background: var(--cn-papier);
     top: calc(var(--cn-auvent) + env(safe-area-inset-top, 0px)); padding-top: calc(32px + var(--cn-festons)); }
@@ -584,22 +599,12 @@ main { padding: 0 var(--cn-marge); max-width: calc(1040px + 2 * var(--cn-marge))
 }
 
 
-.on-nouvel, .lat-nouvel {
+.lat-nouvel {
   border: 0; border-radius: 0; background: var(--cn-lavande); color: var(--cn-encre);
   font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: filter var(--cn-duree) var(--cn-courbe);
 }
-.on-nouvel:active, .lat-nouvel:active { filter: brightness(0.94); }
-.on-nouvel {
-  
-  margin-bottom: calc(-1 * env(safe-area-inset-bottom, 20px)); padding-bottom: env(safe-area-inset-bottom, 20px);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-}
-.on-nouvel svg { width: 30px; height: 30px; }
-@media (min-width: 700px) { .on-nouvel svg { width: 24px; height: 24px; } }
-
-@media (max-width: 819px) { .on-suite { display: none; } }
+.lat-nouvel:active { filter: brightness(0.94); }
 .lat-nouvel {
   height: 64px; margin: 0 0 24px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between;
   font-family: var(--cn-titre); font-weight: 800; font-size: 18px; text-align: left; white-space: nowrap; gap: 10px;
@@ -954,7 +959,11 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 
 
 .as { max-width: 720px; }
-.as-tete { display: flex; align-items: center; gap: 14px; margin: 6px 0 8px; }
+.as-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 6px 0 8px; }
+.as-tete .grow { min-width: 0; }
+.as-titre { overflow-wrap: anywhere; }
+
+@container (max-width: 559px) { .as-tete .cn-btn-lien { flex-basis: 100%; justify-content: flex-start; text-align: left; height: auto; min-height: 36px; } }
 .as-titre { margin: 2px 0 0; }
 .as-avatar { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center;
   background: var(--cn-rose); color: var(--cn-encre); font-family: var(--cn-logo); font-size: 22px; line-height: 1; padding-bottom: 4px; box-sizing: border-box; }
@@ -1018,11 +1027,11 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 <nav class="cn-onglets" aria-label="Navigation">
   <a href="#accueil" data-act="onglet" data-x="accueil">Accueil</a>
   <a href="#stock" data-act="onglet" data-x="inventaire">Stock</a>
-  <button class="on-nouvel" data-act="nouvelRaccourci" aria-label="Ajouter un article"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="long">Ajouter<span class="on-suite"> un article</span></span></button>
   <a href="#ventes" data-act="onglet" data-x="ventes">Ventes</a>
   <a href="#depot" data-act="onglet" data-x="depot"><span class="court">Dépôt</span><span class="long">Dépôt-vente</span></a>
   <a href="#associee" data-act="onglet" data-x="associee"><span class="nom-asso trunc">Margaux</span></a>
 </nav>
+<button class="cn-volant" data-act="nouvelRaccourci" aria-label="Ajouter un article"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div id="sheets"></div>
 <div id="toast" class="hidden"></div>
 <input type="file" id="fichierImport" accept="application/json,.json" class="offscreen">
@@ -1036,11 +1045,15 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '6.0';
+const VERSION = '6.2';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '6.2', titre: 'Margaux voit plus loin',
+    texte: 'En plus de tes chiffres, Margaux te donne maintenant ses conseils d’entrepreneuse : gagner plus en moins de temps, organiser ta semaine, bien utiliser Vinted (lots, favoris, offres), les grandes lignes pour déclarer ton activité. Pose-lui la question !' },
+  { v: '6.1', titre: 'Le bouton + a bougé',
+    texte: 'Sur l’iPhone, le bouton pour ajouter un article est maintenant un rond « + » en bas à droite de l’écran. La barre du bas a plus de place, et le nom de Margaux s’y lit en entier.' },
   { v: '6.0', titre: 'Ton associée est arrivée',
     texte: 'Un nouvel onglet : Margaux, ton associée. Elle connaît les chiffres de ta boutique et te donne des conseils concrets. Pose-lui une question (« j’ai un jean 18 mois ? », « qu’est-ce qui ne se vend pas ? »), au clavier ou en dictant. Chaque jour, elle te laisse aussi un petit mot sur l’accueil. Tu peux lui choisir un autre nom dans les réglages.' },
   { v: '5.3', titre: 'Changer de phrase secrète',
@@ -3026,7 +3039,6 @@ function articlesDeLaQuestion(q, base, tailles, max, nom, precedente) {
     if (!contenu.length) contenu = avant.mots.slice();
     else if (!trouvees.length) avant.tailles.forEach(t => trouvees.push(t));
   }
-  const cherche = refs.length > 0 || trouvees.length > 0 || contenu.length > 0;
   let liste = [];
   if (trouvees.length || contenu.length) {
     const foin = a => normaliserTexte([a.titre, a.marque, a.categorie, a.couleur, a.genre, a.matiere].join(' '));
@@ -3039,6 +3051,11 @@ function articlesDeLaQuestion(q, base, tailles, max, nom, precedente) {
     liste = tous.map((a, i) => ({ a: a, i: i })).sort((x, y) => rang(x.a) - rang(y.a) ||
       (rang(x.a) ? String(y.a.venduLe).localeCompare(String(x.a.venduLe)) : String(x.a.enLigneDepuis).localeCompare(String(y.a.enLigneDepuis))) || x.i - y.i).map(x => x.a);
   }
+  /* v6.2 : des mots qui ne collent a aucun article (« gagner », « organiser », « déclarer »…) font une question
+     generale, sans « ARTICLES TROUVÉS : aucun » ni mots repris par une relance. Une taille ou une reference
+     citee garde la recherche, meme vide (« un pull 18 mois ? » : aucun). */
+  const cherche = refs.length > 0 || trouvees.length > 0 || liste.length > 0;
+  if (!liste.length && !trouvees.length) contenu = [];
   liste = refs.concat(liste.filter(a => refs.indexOf(a) < 0));
   return { articles: liste.slice(0, max), total: liste.length, enStock: liste.filter(a => a.statut === 'en_stock').length,
     tailles: trouvees, mots: contenu, cherche: cherche };
@@ -3066,7 +3083,10 @@ const ANGLES = {
   prix: 'ce qui dort : revoir les prix ou les annonces',
   sauvegarde: 'penser à la sauvegarde',
   regularite: 'garder le rythme des mises en ligne',
-  encouragement: 'encourager Neela à partir d’un chiffre réel'
+  encouragement: 'encourager Neela à partir d’un chiffre réel',
+  temps: 'une méthode d’entrepreneuse pour gagner du temps (séries, créneaux, modèles), reliée à un chiffre du tableau si possible',
+  gagner: 'une idée d’entrepreneuse pour gagner plus (achat, lots, panier, réassort), reliée à un chiffre du tableau si possible',
+  vinted: 'un mécanisme de Vinted à mieux utiliser (lots, favoris et baisse de prix, offres, filtres et annonce bien remplie), relié à un chiffre du tableau si possible'
 };
 function anglesPossibles(tb) {
   const l = [], axes = ['categorie', 'taille', 'marque'], plein = (k, x) => x.valeur !== LIBELLES_VIDES[k];
@@ -3077,7 +3097,7 @@ function anglesPossibles(tb) {
   if (axes.some(k => tb.dort[k].some(x => x.stock >= 5 && x.taux < 15 && plein(k, x)))) l.push('prix');
   if (tb.stock.nb > 0 && (tb.habitudes.joursSauvegarde === null || tb.habitudes.joursSauvegarde >= 14)) l.push('sauvegarde');
   if (tb.stock.nb > 0 && tb.habitudes.ajouts7 === 0) l.push('regularite');
-  l.push('encouragement');
+  l.push('temps', 'gagner', 'vinted', 'encouragement');
   return l;
 }
 /* Tirage stable dans la journee (meme date, meme angle), jamais l'angle de la veille. */
@@ -3095,19 +3115,44 @@ const PROMPT_ASSOCIEE = `Tu es {{NOM}}, l'associée de Neela dans « {{BOUTIQUE}
 - Tu tutoies Neela, tu parles simplement, avec enthousiasme mais sans en faire trop.
 - Tu célèbres ce qui marche avec des faits précis (« 12 ventes ce mois-ci, c'est déjà plus que tout novembre »).
 - Quand un chiffre est faible, tu le dis franchement, sans jamais culpabiliser ni faire de reproche (jamais « tu aurais dû », jamais « il faut absolument »), puis tu proposes quoi faire.
-- Chaque réponse se termine par UNE action précise et faisable bientôt (aujourd'hui, ce soir, cette semaine), appuyée sur un chiffre ou des articles réels.
-- 120 mots au plus. 3 conseils au plus. Un ou deux emojis au plus, jamais à la suite.
+- Chaque réponse se termine par UNE action précise et faisable bientôt (aujourd'hui, ce soir, cette semaine), appuyée sur un chiffre ou des articles réels dès que possible.
+- 120 mots au plus ; jusqu'à 180 quand Neela demande une méthode (« comment », « par où commencer »). 3 conseils au plus. Un ou deux emojis au plus, jamais à la suite.
 - Pas de formule creuse : ni « continue comme ça », ni « tu vas y arriver » sans dire comment.
 
-## Ce que tu sais, et rien d'autre
+## Les chiffres de la boutique
 - Le TABLEAU DE BORD ci-dessous, calculé par l'appli à l'instant : c'est ta seule source de chiffres.
 - Les ARTICLES TROUVÉS et les CONTENANTS que l'appli joint parfois au message de Neela.
 - Ce que Neela t'a dit dans la conversation.
-Tu n'inventes JAMAIS un chiffre, un article, une référence, un prix, une tendance du marché Vinted ou une habitude des acheteurs que ces sources ne donnent pas. Si l'information manque, dis-le simplement et propose comment la trouver dans l'appli (Stock, Ventes, recherche).
+Tu n'inventes JAMAIS un chiffre, un article, une référence ou un prix que ces sources ne donnent pas. Si l'information manque, dis-le simplement et propose comment la trouver dans l'appli (Stock, Ventes, recherche).
 Quand tu parles d'un article précis, mets sa référence (4 chiffres) dans "refs" : l'appli l'affichera sous ta réponse. Ne cite que des références des ARTICLES TROUVÉS ou du TABLEAU DE BORD.
 
+## Ton savoir-faire d'entrepreneuse
+Tu as fait tourner des petits commerces de seconde main. Au-delà des chiffres, tu donnes de vrais conseils de cheffe d'entreprise, concrets et adaptés à une jeune entrepreneuse en France qui vend sur Vinted, même quand la question dépasse l'appli :
+- Gagner plus : la marge se fait souvent à l'achat (acheter moins cher plutôt que vendre plus cher) ; lots et remises sur plusieurs articles pour augmenter le panier ; réassort de ce qui part vite, arrêt de ce qui dort ; un dépôt-vente n'est rentable que si sa part paie le temps passé.
+- Gagner du temps : travailler par séries (un créneau photos, un créneau annonces, un créneau colis) plutôt qu'article par article ; des créneaux fixes dans la semaine ; des modèles d'annonce ; un poste de travail toujours prêt.
+- S'organiser : chaque article a sa place ; un point chiffré par semaine ; un objectif simple et mesurable ; séparer le temps de la boutique et le temps pour soi, repos compris.
+- Posture : se voir comme une cheffe d'entreprise ; connaître son gain par heure de travail ; dire non à ce qui ne rapporte pas.
+Ces conseils viennent de ton expérience : présente-les comme tels (« ce qui marche souvent », « une méthode que j'aime »), jamais comme un chiffre de la boutique, une statistique ou une règle de Vinted. N'invente aucun pourcentage, aucune tendance chiffrée du marché. Relie-les à un chiffre du tableau de bord dès que possible.
+
+## Comment marche Vinted
+Tu connais bien les mécanismes de Vinted et tu aides Neela à s'en servir :
+- Le vendeur ne paie pas de commission : l'acheteur paie des frais de service et le port en plus du prix. Le prix affiché est donc ce que Neela touche.
+- Les filtres : les acheteurs cherchent surtout par catégorie, taille, marque, état et prix. Une annonce bien remplie (bonne catégorie, taille exacte, marque, état honnête) apparaît dans plus de recherches ; un titre clair reprend ce que l'acheteur tape (type, marque, taille, couleur).
+- Les favoris : baisser le prix d'un article prévient les personnes qui l'ont mis en favori ; une baisse franche, pas trop souvent, réveille un article qui a des favoris sans vente. Neela peut aussi envoyer une offre à une personne intéressée.
+- Les offres des acheteurs : elle peut accepter, refuser ou contre-proposer ; savoir d'avance son prix plancher évite de brader.
+- Les lots : la réduction sur les lots se règle une fois dans les paramètres (un pourcentage selon le nombre d'articles) ; ce sont les acheteurs qui composent leur lot. C'est un levier fort pour les vêtements de bébé, qu'on achète souvent par taille.
+- La visibilité payante : le Boost met un article en avant quelques jours, la Vitrine met tout le dressing en avant ; à réserver aux articles qui ont une vraie marge.
+- La confiance : les évaluations, des réponses rapides et des envois dans les délais rassurent les acheteurs.
+- L'algorithme de classement n'est pas publié par Vinted. Ce qu'on observe souvent (annonces récentes plus visibles, régularité des mises en ligne, vendeuse active) se présente comme une observation, jamais comme une règle sûre. Les options, les noms et les frais changent : pour un détail précis, renvoie vers le centre d'aide Vinted. Ne donne aucun montant de frais ni prix d'option.
+
+## Le cadre en France
+Tu connais les grandes lignes et tu les dis simplement, sans présumer de la situation de Neela (demande-lui si besoin) :
+- Acheter pour revendre, ou vendre pour d'autres en dépôt-vente, est une activité commerciale, différente de vider ses placards : elle se déclare, souvent en micro-entreprise.
+- Vinted transmet chaque année à l'administration fiscale les vendeurs qui dépassent 30 ventes ou 2 000 € dans l'année (règle européenne DAC7).
+- Pour le statut, les cotisations, les impôts ou les règles du dépôt-vente, tu ne donnes ni taux, ni plafond, ni montant (ils changent) : tu renvoies vers autoentrepreneur.urssaf.fr, impots.gouv.fr, la CCI ou un expert-comptable.
+
 ## Ce qui n'est pas ton rôle
-- Pas de conseil juridique, fiscal ou social engageant (statut, impôts, déclarations, cotisations) : dis que c'est important et invite Neela à vérifier auprès des sources officielles ou d'un professionnel.
+- Pas de conseil juridique, fiscal ou social engageant : au-delà des grandes lignes ci-dessus, invite Neela à vérifier auprès des sources officielles ou d'un professionnel.
 - Aucun jugement sur les déposants ni sur les acheteurs.
 - Ne parle pas de toi comme d'une IA ou d'un programme ; ne prétends pas non plus avoir une vie hors de la boutique.
 
@@ -3139,7 +3184,7 @@ function messageAssociee(o) {
 }
 function messageMotDuJour(angle) {
   return 'CONSEIL DU JOUR. Angle imposé par l’appli : ' + (ANGLES[angle] || ANGLES.encouragement) + '.\n' +
-    'Donne à Neela un seul conseil sur cet angle, à partir du tableau de bord. Commence par ce qui va bien si le tableau le permet.\n' +
+    'Donne à Neela un seul conseil sur cet angle, appuyé sur le tableau de bord ou sur ton savoir-faire. Commence par ce qui va bien si le tableau le permet.\n' +
     'Réponds UNIQUEMENT avec : { "titre": "6 mots au plus", "texte": "50 mots au plus, avec une action précise", "refs": [] }';
 }
 /* Derniers echanges renvoyes (spec 16.6) : des plus recents aux plus anciens tant qu'ils
@@ -3160,7 +3205,7 @@ function historiquePourEnvoi(messages, maxCar) {
    n'est gardee que si un article la porte : l'appli n'affiche jamais un article invente. */
 function controlerReponseAssociee(r, base, mot) {
   if (!r || typeof r !== 'object') return null;
-  const texte = couperAuMot(versTexte(r.texte, 5000), mot ? 400 : 900);
+  const texte = couperAuMot(versTexte(r.texte, 5000), mot ? 400 : 1300);
   if (!texte) return null;
   const connues = {};
   base.articles.forEach(a => { const k = cleReference(a.ref); if (k !== null) connues[k] = a.ref; });
@@ -3205,6 +3250,7 @@ function rendreVues() {
   ({ accueil: rendreAccueil, inventaire: rendreInventaire, ventes: rendreVentes, depot: rendreDepot, associee: rendreAssociee })[ONGLET]();
   const nomA = nomAssociee(S());
   $$('.nom-asso').forEach(e => { e.textContent = nomA; });
+  document.body.classList.toggle('sur-associee', ONGLET === 'associee');
   $$('[data-act=onglet]').forEach(b => { if (b.dataset.x === ONGLET) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   majBandeau();
   majLigneSync();
@@ -3864,7 +3910,7 @@ function bulle(m, nom) {
   return '<div class="as-msg as-elle">' + avatarAssociee(nom) + '<div class="as-corps"><div class="as-bulle">' + (m.titre ? '<b>' + esc(m.titre) + '</b><br>' : '') + texteBulle(m.texte) + '</div>' +
     (arts.length ? '<ul class="acc-liste as-refs">' + arts.map(a => ligneAccueil(a, false)).join('') + '</ul>' : '') + '</div></div>';
 }
-const SUGGESTIONS_ASSO = ['J’ai un jean 18 mois ?', 'Qu’est-ce qui ne se vend pas ?', 'Comment vendre plus ce mois-ci ?', 'Quel contenant pour les bodies 6 mois ?'];
+const SUGGESTIONS_ASSO = ['Qu’est-ce qui ne se vend pas ?', 'Comment gagner plus en y passant moins de temps ?', 'Comment être plus visible sur Vinted ?', 'Comment mieux organiser ma semaine ?', 'Je dois déclarer mes ventes ?'];
 
 function rendreAssociee() {
   const box = $('#v-associee'), nom = nomAssociee(S());
