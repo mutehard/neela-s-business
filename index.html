@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OodA6MqJDBJbOcq0j7/ROfRjq8t35fjqqYxpG58JELI='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2WAu1LOaNQ9R9txxO5Q92B5kHPFixP3ehMuLfOLSw3I='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v5.3</title>
+<title>Chez Nini v6.0</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -251,7 +251,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   height: calc(60px + env(safe-area-inset-bottom, 20px)); padding-bottom: env(safe-area-inset-bottom, 20px);
   box-sizing: border-box; background: var(--cn-papier); border-top: var(--cn-filet);
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .cn-onglets a {
   display: flex; align-items: center; justify-content: center; text-decoration: none;
@@ -791,6 +791,7 @@ label.cn-surtitre { display: block; }
   .acc-a, .acc-b { display: contents; }
   .recherche-bloc { order: 1; } #resultats { order: 2; }
   .acc-cles { order: 4; } .acc-faire { order: 5; } .acc-ventes { order: 6; } .acc-ajouts { order: 7; }
+  #motDuJour { order: 4; }  
 }
 
 
@@ -950,6 +951,40 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
   .vue > .chiffres > :nth-child(2n+1) { padding-left: 16px; }
   .vue > .chiffres > :nth-child(3n+1) { padding-left: 0; }
 }
+
+
+.as { max-width: 720px; }
+.as-tete { display: flex; align-items: center; gap: 14px; margin: 6px 0 8px; }
+.as-titre { margin: 2px 0 0; }
+.as-avatar { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center;
+  background: var(--cn-rose); color: var(--cn-encre); font-family: var(--cn-logo); font-size: 22px; line-height: 1; padding-bottom: 4px; box-sizing: border-box; }
+.as-avatar.grand { width: 64px; height: 64px; font-size: 36px; }
+.as-avatar.petit { width: 26px; height: 26px; font-size: 14px; padding-bottom: 2px; display: inline-flex; vertical-align: middle; margin-right: 8px; }
+.as-fil { display: flex; flex-direction: column; gap: 16px; margin: 18px 0; }
+.as-msg { display: flex; gap: 10px; align-items: flex-start; }
+.as-corps { flex: 1; min-width: 0; max-width: 600px; }
+.as-bulle { padding: 12px 14px; font-size: 16px; line-height: 1.5; background: var(--cn-rose); overflow-wrap: anywhere; }
+.as-neela { justify-content: flex-end; }
+.as-neela .as-bulle { max-width: 80%; background: var(--cn-papier); border: var(--cn-filet); }
+.as-attente { color: var(--cn-encre-2); font-style: italic; }
+.as-refs { margin: 6px 0 0; }
+.as-suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 50px; }
+.as-suggestions .puce { text-align: left; cursor: pointer; }
+
+.as-saisie { position: sticky; bottom: 0; background: var(--cn-papier); padding: 12px 0; border-top: var(--cn-filet); box-shadow: 0 32px 0 var(--cn-papier); }
+.as-saisie .cn-zone-texte { min-height: 64px; width: 100%; box-sizing: border-box; resize: vertical; }
+.as-boutons { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.as-boutons .cn-btn-principal { margin-left: auto; height: 48px; }
+.as-demander { display: flex; align-items: center; text-align: left; margin: 10px 0 4px; }
+.cn-onglets .nom-asso { display: block; max-width: 100%; padding: 0 4px; box-sizing: border-box; text-align: center; }
+.acc-mot .mot-carte { background: var(--cn-rose); padding: 14px 16px; }
+.mot-tete { display: flex; align-items: center; gap: 12px; }
+.mot-titre { font-family: var(--cn-titre); font-weight: 800; font-size: 19px; line-height: 1.2; }
+.mot-texte { margin: 10px 0 12px; font-size: 15px; line-height: 1.5; }
+.mot-boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mot-boutons .cn-btn-secondaire { background: var(--cn-papier); }
+.rg-case { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; }
+.rg-case input { width: 20px; height: 20px; }
 </style>
 </head>
 <body>
@@ -964,6 +999,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
     <a href="#stock" data-act="onglet" data-x="inventaire">Stock <span class="cn-compteur" id="cptStock"></span></a>
     <a href="#ventes" data-act="onglet" data-x="ventes">Ventes</a>
     <a href="#depot" data-act="onglet" data-x="depot">Dépôt-vente <span class="cn-compteur" id="cptDepot"></span></a>
+    <a href="#associee" data-act="onglet" data-x="associee" class="lat-asso"><span class="nom-asso">Margaux</span></a>
   </nav>
   <nav class="lat-bas" aria-label="Réglages"><a href="#reglages" data-act="reglages">Réglages</a></nav>
 </aside>
@@ -977,6 +1013,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
   <section id="v-inventaire" class="vue hidden"></section>
   <section id="v-ventes" class="vue hidden"></section>
   <section id="v-depot" class="vue hidden"></section>
+  <section id="v-associee" class="vue hidden"></section>
 </main>
 <nav class="cn-onglets" aria-label="Navigation">
   <a href="#accueil" data-act="onglet" data-x="accueil">Accueil</a>
@@ -984,6 +1021,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
   <button class="on-nouvel" data-act="nouvelRaccourci" aria-label="Ajouter un article"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="long">Ajouter<span class="on-suite"> un article</span></span></button>
   <a href="#ventes" data-act="onglet" data-x="ventes">Ventes</a>
   <a href="#depot" data-act="onglet" data-x="depot"><span class="court">Dépôt</span><span class="long">Dépôt-vente</span></a>
+  <a href="#associee" data-act="onglet" data-x="associee"><span class="nom-asso trunc">Margaux</span></a>
 </nav>
 <div id="sheets"></div>
 <div id="toast" class="hidden"></div>
@@ -998,11 +1036,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '5.3';
+const VERSION = '6.0';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '6.0', titre: 'Ton associée est arrivée',
+    texte: 'Un nouvel onglet : Margaux, ton associée. Elle connaît les chiffres de ta boutique et te donne des conseils concrets. Pose-lui une question (« j’ai un jean 18 mois ? », « qu’est-ce qui ne se vend pas ? »), au clavier ou en dictant. Chaque jour, elle te laisse aussi un petit mot sur l’accueil. Tu peux lui choisir un autre nom dans les réglages.' },
   { v: '5.3', titre: 'Changer de phrase secrète',
     texte: 'Dans les réglages, partie Synchronisation, tu peux maintenant changer ta phrase secrète. Et si tu l’oublies un jour, « J’ai oublié ma phrase secrète » te permet de repartir de l’appareil qui a tes données : rien n’est perdu.' },
   { v: '5.2', titre: 'Moins d’attente avant l’assistant',
@@ -1424,9 +1464,9 @@ const ORIGINES = ['don', 'achat', 'depot'];
 const MOTIFS_RETRAIT = ['Donné', 'Abîmé', 'Perdu', 'Rendu au déposant', 'Autre'];
 const MODES_PAIEMENT = ['Espèces', 'Virement', 'Wero', 'PayPal', 'Autre'];
 const TYPES_CONTENANT = ['Boîte', 'Bac tissu', 'Bac plastique', 'Autre'];
-const MODELES_DEFAUT = { texte: 'openai/gpt-oss-20b', vision: 'qwen/qwen3.8-27b', transcription: 'whisper-large-v3-turbo' };
+const MODELES_DEFAUT = { texte: 'openai/gpt-oss-20b', vision: 'qwen/qwen3.8-27b', transcription: 'whisper-large-v3-turbo', associee: 'openai/gpt-oss-120b' };
 /* Etats techniques : jamais exportes, conserves a l'import (la cle API en premier). */
-const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync'];
+const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync', 'motDuJourEtat'];
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
@@ -1439,17 +1479,21 @@ function nouvelleSync() {
 }
 /* Donnees en version 2 (v5.0) : chaque fiche porte majLe et evenementLe, et la corbeille
    garde 30 jours ce qui a ete supprime ou ecarte par un conflit. */
+/* Conseil du jour de l'associee (v6.0, spec 16.7) : propre a l'appareil, jamais exporte. */
+function nouveauMotDuJour() { return { jour: '', angle: '', titre: '', texte: '', refs: [], masque: false, discute: false, essaiLe: 0 }; }
 function nouvelleBase() {
   return {
     version: 2,
     settings: {
-      apiKey: '', modeles: { texte: '', vision: '', transcription: '' },
+      apiKey: '', modeles: { texte: '', vision: '', transcription: '', associee: '' },
       ton: { instructions: '', exemples: [] },
+      associee: { nom: '', motDuJour: true },
       listes: { tailles: LISTES_DEFAUT.tailles.slice(), categories: LISTES_DEFAUT.categories.slice(), genres: LISTES_DEFAUT.genres.slice() },
       prochainNumeroRef: 1, seuilInvendusJours: 60,
       derniereOrigine: 'don', dernierDeposantId: '',
       lastExport: 0, remindAfter: 0, accueilFait: false, versionVue: '',
-      journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: [], sync: nouvelleSync()
+      journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: [], sync: nouvelleSync(),
+      motDuJourEtat: nouveauMotDuJour()
     },
     contenants: [], deposants: [], articles: [], ventes: [], regularisations: [], reglements: [], corbeille: []
   };
@@ -2469,7 +2513,9 @@ function assainirBase(b, garderTech) {
   if (!b || typeof b !== 'object') return { base: base, exporteLe: 0 };
   const s = objetSimple(b.settings), N = base.settings;
   const mo = objetSimple(s.modeles);
-  N.modeles = { texte: versTexte(mo.texte, 100), vision: versTexte(mo.vision, 100), transcription: versTexte(mo.transcription, 100) };
+  N.modeles = { texte: versTexte(mo.texte, 100), vision: versTexte(mo.vision, 100), transcription: versTexte(mo.transcription, 100), associee: versTexte(mo.associee, 100) };
+  const as = objetSimple(s.associee);
+  N.associee = { nom: versTexte(as.nom, 200).trim().slice(0, 20).trim(), motDuJour: as.motDuJour !== false };
   const ton = objetSimple(s.ton);
   N.ton = { instructions: versTexte(ton.instructions, 3000), exemples: versListe(ton.exemples, x => versTexte(x, 3000).trim()).slice(0, 20) };
   const li = objetSimple(s.listes);
@@ -2492,6 +2538,9 @@ function assainirBase(b, garderTech) {
     N.reservations = (Array.isArray(s.reservations) ? s.reservations : []).filter(x => x && typeof x === 'object');
     N.modelesDispo = versListe(s.modelesDispo, x => versTexte(x, 100));
     N.versionVue = versTexte(s.versionVue, 20);
+    const md = objetSimple(s.motDuJourEtat);
+    N.motDuJourEtat = { jour: versDate(md.jour), angle: versTexte(md.angle, 20), titre: versTexte(md.titre, 80), texte: versTexte(md.texte, 600),
+      refs: versListe(md.refs, x => versTexte(x, 8)).slice(0, 8), masque: versBool(md.masque), discute: versBool(md.discute), essaiLe: Math.max(0, versEntier(md.essaiLe, 0)) };
     const y = objetSimple(s.sync), ap = objetSimple(y.appareil), cu = objetSimple(y.curseur);
     N.sync = { actif: versBool(y.actif), projet: versTexte(y.projet, 100), cleWeb: versTexte(y.cleWeb, 100), email: versTexte(y.email, 200),
       uid: versTexte(y.uid, 128), jetonRenouvellement: versTexte(y.jetonRenouvellement, 2000),
@@ -2669,7 +2718,7 @@ const CHAMPS_EVENEMENT = ['statut', 'venteId', 'venduLe', 'prixVente', 'montantD
   'dejaVendu', 'retours', 'annulee', 'articleIds', 'regularisationIds'];
 /* Reglages partages entre appareils ; tout le reste (cle Groq, modeles, rappel de sauvegarde,
    compteur de references, dernier choix d'origine…) reste propre a chaque appareil. */
-const REGLAGES_SYNC = ['listes', 'seuilInvendusJours', 'ton'];
+const REGLAGES_SYNC = ['listes', 'seuilInvendusJours', 'ton', 'associee'];
 const SEUIL_GARDE_FOU = 20, MIN_GARDE_FOU = 5, BLOC_REFS = 10, JOURS_CORBEILLE = 30, TAILLE_MORCEAU = 800000;
 
 function cleFiche(type, id) { return type + ':' + id; }
@@ -2859,6 +2908,284 @@ function libelleFiche(type, f) {
   if (type === 'reglements') return 'Règlement du ' + (f.date || '?') + (f.montant ? ', ' + euros(f.montant) : '');
   return 'Régularisation du ' + (f.date || '?');
 }
+/* ---- L'associee de Neela (v6.0, spec 16, Prompts/PROMPT-ASSOCIEE-v1.0.md). Fonctions pures :
+   tableau de bord calcule sur l'appareil, articles d'une question, prompt, controles de la
+   reponse. Ce qui part chez Groq ne contient JAMAIS un nom de deposant, le prix d'achat d'un
+   article, un lien Vinted ni des notes : seulement des chiffres agreges et des articles
+   (reference, titre, taille, categorie, marque, prix affiche, statut, contenant). */
+const NOM_ASSOCIEE_DEFAUT = 'Margaux';
+function nomAssociee(settings) {
+  const n = String((settings && settings.associee && settings.associee.nom) || '').trim();
+  return n || NOM_ASSOCIEE_DEFAUT;
+}
+const JOURS_SEMAINE = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+function jourEnLettres(iso) { const d = dateEnClair(iso); return d ? JOURS_SEMAINE[new Date(versUtc(iso)).getUTCDay()] + ' ' + d : ''; }
+/* Coupe au dernier mot entier (points de suspension si coupe). */
+function couperAuMot(s, n) {
+  s = String(s == null ? '' : s).trim();
+  if (s.length <= n) return s;
+  const c = s.slice(0, n), i = c.lastIndexOf(' ');
+  return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[\s,;:.\-–]+$/, '') + '…';
+}
+
+/* Tableau de bord (spec 16.4). Periode des classements : 3 mois, assez pour qu'un rang dise
+   quelque chose, assez court pour suivre la saison. */
+function tableauDeBord(base, settings, auj, maintenant) {
+  const b3 = bornesPeriode('3mois', auj), b12 = bornesPeriode('12mois', auj), bp = bornesPeriode('moisDernier', auj);
+  const jourPrec = bp.debut.slice(0, 8) + auj.slice(8, 10);
+  const seuil = settings.seuilInvendusJours || 60;
+  const vs = valeurStock(base), enStock = base.articles.filter(a => a.statut === 'en_stock');
+  const inv = invendusAnciens(base, seuil, auj);
+  const parCat = {};
+  vendusPeriode(base, b12).forEach(a => {
+    const k = valeurDe(a, 'categorie'), x = parCat[k] || (parCat[k] = { valeur: k, nb: 0, total: 0 });
+    x.nb++; x.total += a.prixVente;
+  });
+  const i12 = indicateurs(base, b12);
+  const depuis = j => base.articles.filter(a => (a.creeLe || 0) >= maintenant - j * 86400000).length;
+  const axes = f => ({ categorie: f('categorie'), taille: f('taille'), marque: f('marque') });
+  return {
+    date: auj, seuil: seuil,
+    stock: { nb: vs.nb, valeur: vs.potentiel, benefice: vs.benefice, sansPrix: vs.sansPrix,
+      aRanger: enStock.filter(a => !base.contenants.some(c => c.id === a.contenantId)).length },
+    mois: indicateurs(base, bornesPeriode('mois', auj)),
+    moisPrecMemeDate: indicateurs(base, { debut: bp.debut, fin: jourPrec < bp.fin ? jourPrec : bp.fin }),
+    moisPrec: indicateurs(base, bp),
+    semaines: ventesParSemaine(base, auj, 12).map(s => s.nb),
+    delai: delaiMoyenVente(base, b3),
+    seVend: axes(k => classementVentes(base, b3, k).slice(0, 5)),
+    dort: axes(k => ecoulement(base, b3, k).slice(0, 5)),
+    invendus: { nb: inv.length, aRelancer: inv.filter(a => aRelancer(a, auj)).length,
+      plusAnciens: inv.slice(0, 8).map(a => ({ ref: a.ref, titre: a.titre, taille: a.taille, prix: a.prixAffiche,
+        jours: joursEntre(a.enLigneDepuis, auj), baisse: derniereBaisse(a) })) },
+    prixMoyens: Object.keys(parCat).map(k => ({ valeur: k, nb: parCat[k].nb, moyen: Math.round(parCat[k].total / parCat[k].nb) }))
+      .sort((x, y) => y.nb - x.nb || x.valeur.localeCompare(y.valeur, 'fr')).slice(0, 8),
+    margeAchats: { montant: i12.margeAchats, nb: i12.nbAchats },
+    depot: { actifs: base.deposants.filter(d => !d.archive).length,
+      aReverser: base.deposants.reduce((t, d) => t + Math.max(0, soldeDeposant(d.id, base)), 0) },
+    habitudes: { joursSauvegarde: settings.lastExport ? Math.floor((maintenant - settings.lastExport) / 86400000) : null,
+      ajouts7: depuis(7), ajouts30: depuis(30) }
+  };
+}
+/* Le tableau en lignes lisibles, pour le prompt. */
+function texteTableau(tb) {
+  const mois = MOIS_LONGS[Number(tb.date.slice(5, 7)) - 1], prec = MOIS_LONGS[(Number(tb.date.slice(5, 7)) + 10) % 12];
+  const pl = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
+  const ind = x => pl(x.nbArticles, 'vente') + ', ' + x.nbColis + ' colis, encaissé ' + euros(x.ca) + ', pour Neela ' + euros(x.partNeela) + ', bénéfice ' + euros(x.benefice);
+  const noms = { categorie: 'par catégorie', taille: 'par taille', marque: 'par marque' };
+  const l = [];
+  l.push('Stock : ' + pl(tb.stock.nb, 'article') + ' en ligne, valeur affichée ' + euros(tb.stock.valeur) + ', bénéfice possible ' + euros(tb.stock.benefice) +
+    ', ' + tb.stock.aRanger + ' à ranger (sans contenant), ' + tb.stock.sansPrix + ' sans prix');
+  l.push(mois.charAt(0).toUpperCase() + mois.slice(1) + ' (au ' + Number(tb.date.slice(8)) + ') : ' + ind(tb.mois));
+  l.push(prec.charAt(0).toUpperCase() + prec.slice(1) + ' à la même date : ' + pl(tb.moisPrecMemeDate.nbArticles, 'vente') + ', encaissé ' + euros(tb.moisPrecMemeDate.ca));
+  l.push(prec.charAt(0).toUpperCase() + prec.slice(1) + ' en entier : ' + ind(tb.moisPrec));
+  l.push('Ventes par semaine, 12 dernières semaines (la semaine en cours en dernier) : ' + tb.semaines.join(', '));
+  l.push('Délai moyen de vente sur 3 mois : ' + (tb.delai === null ? 'pas encore de vente' : pl(tb.delai, 'jour')));
+  l.push('Ce qui se vend sur 3 mois (nombre de ventes, délai moyen de vente entre parenthèses) :\n' + ['categorie', 'taille', 'marque'].map(k => '- ' + noms[k] + ' : ' +
+    (tb.seVend[k].length ? tb.seVend[k].map(x => x.valeur + ' ' + x.nb + (x.delai !== null ? ' (' + x.delai + ' j)' : '')).join(' ; ') : 'pas encore de vente')).join('\n'));
+  const dort = ['categorie', 'taille', 'marque'].filter(k => tb.dort[k].length);
+  if (dort.length) l.push('Ce qui dort sur 3 mois (taux d’écoulement = vendus ÷ (vendus + en stock), puis vendus/en stock) :\n' +
+    dort.map(k => '- ' + noms[k] + ' : ' + tb.dort[k].map(x => x.valeur + ' ' + x.taux + ' % (' + x.vendus + '/' + x.stock + ')').join(' ; ')).join('\n'));
+  l.push('Invendus : ' + pl(tb.invendus.nb, 'article') + ' en ligne depuis plus de ' + tb.seuil + ' jours, dont ' + tb.invendus.aRelancer + ' à relancer (sans baisse depuis 14 jours)');
+  if (tb.invendus.plusAnciens.length) l.push('Les plus anciens :\n' + tb.invendus.plusAnciens.map(a => '- ' + [a.ref || 'sans réf.', a.titre || '(sans titre)',
+    normaliserTexte(a.titre).indexOf(normaliserTexte(a.taille)) >= 0 ? '' : a.taille,
+    a.prix ? euros(a.prix) : 'sans prix', a.jours + ' j en ligne', a.baisse ? 'baissé le ' + dateEnClair(a.baisse) : 'aucune baisse'].filter(Boolean).join(' · ')).join('\n'));
+  if (tb.prixMoyens.length) l.push('Prix de vente moyen sur 12 mois, par catégorie : ' + tb.prixMoyens.map(x => x.valeur + ' ' + euros(x.moyen) + ' (' + pl(x.nb, 'vente') + ')').join(' ; '));
+  if (tb.margeAchats.nb) l.push('Marge sur les articles achetés, 12 mois : ' + euros(tb.margeAchats.montant) + ' sur ' + pl(tb.margeAchats.nb, 'article'));
+  l.push('Dépôt-vente : ' + pl(tb.depot.actifs, 'déposant') + ' actif' + (tb.depot.actifs > 1 ? 's' : '') + ', ' + euros(tb.depot.aReverser) + ' à leur reverser');
+  l.push('Habitudes : ' + (tb.habitudes.joursSauvegarde === null ? 'aucune sauvegarde faite' : 'dernière sauvegarde il y a ' + pl(tb.habitudes.joursSauvegarde, 'jour')) +
+    ' ; ' + pl(tb.habitudes.ajouts7, 'article') + ' ajouté' + (tb.habitudes.ajouts7 > 1 ? 's' : '') + ' en 7 jours, ' + tb.habitudes.ajouts30 + ' en 30 jours');
+  return l.join('\n');
+}
+
+/* Articles d'une question (spec 16.5) : references citees, tailles reconnues (liste fermee),
+   puis les autres mots, cherches dans le titre, la marque, la categorie, la couleur, le genre
+   et la matiere (pluriel en s ou x tolere). Sans taille ni mot utile : aucune recherche
+   (question generale, le tableau de bord suffit). Une relance courte (« et en 9 mois ? », « et des
+   pyjamas ? » : commence par « et », ou 4 mots au plus) reprend a la question precedente de Neela
+   ce qui lui manque, la taille ou les mots. */
+const MOTS_VIDES = ('a ai as au aux avec avoir avons avez bien boutique ca ce ces cela ceci cette chose choses ci combien comme comment conseil conseils dans de des deja dis dit donne donner du elle elles en encore es est et etre fais faire faut il ils j je jour la le les leur leurs lui m ma mais me mes mettre mieux mois moi moins mon n ne neela nos notre nous on ont ou par pas peu peut peux plus pour pourquoi prix qu quand que quel quelle quelles quels qui quoi rien s sa salut se semaine ses si son sont stock suis sur svp stp t ta te tes toi ton tous tout toute toutes trouve trouver tu un une vend vendre vendent vends vendu vendus vente ventes vinted vous y annee aujourd hui soir idee idees aide aider merci bonjour article articles truc trucs marche marchent reste restent cherche chercher montre montrer liste sinon alors aussi autre autres ok oui non dac daccord').split(' ');
+function articlesDeLaQuestion(q, base, tailles, max, nom, precedente) {
+  max = max || 15;
+  const mots = normaliserTexte(q).split(/[^a-z0-9]+/).filter(Boolean);
+  const avant = precedente && (mots[0] === 'et' || mots.length <= 4) ? articlesDeLaQuestion(precedente, base, tailles, 1, nom) : null;
+  const parRef = {};
+  base.articles.forEach(a => { const k = cleReference(a.ref); if (k !== null) parRef[k] = a; });
+  const refs = [], reste = [];
+  mots.forEach(m => { const a = /^\d{3,6}$/.test(m) ? parRef[m.replace(/^0+(?=\d)/, '')] : null; if (a) { if (refs.indexOf(a) < 0) refs.push(a); } else reste.push(m); });
+  const pris = reste.map(() => false), trouvees = [];
+  (tailles || []).map(t => ({ t: t, m: normaliserTexte(t).split(/[^a-z0-9]+/).filter(Boolean) })).filter(x => x.m.length)
+    .sort((x, y) => y.m.length - x.m.length).forEach(x => {
+      for (let i = 0; i + x.m.length <= reste.length; i++) {
+        if (x.m.every((m, j) => reste[i + j] === m && !pris[i + j])) { x.m.forEach((m, j) => { pris[i + j] = true; }); if (trouvees.indexOf(x.t) < 0) trouvees.push(x.t); }
+      }
+    });
+  const vides = MOTS_VIDES.concat(normaliserTexte(nom).split(/[^a-z0-9]+/));
+  let contenu = reste.filter((m, i) => !pris[i] && m.length > 1 && !/^\d+$/.test(m) && vides.indexOf(m) < 0);
+  if (avant && !refs.length && (trouvees.length || contenu.length)) {
+    if (!contenu.length) contenu = avant.mots.slice();
+    else if (!trouvees.length) avant.tailles.forEach(t => trouvees.push(t));
+  }
+  const cherche = refs.length > 0 || trouvees.length > 0 || contenu.length > 0;
+  let liste = [];
+  if (trouvees.length || contenu.length) {
+    const foin = a => normaliserTexte([a.titre, a.marque, a.categorie, a.couleur, a.genre, a.matiere].join(' '));
+    const colle = (f, m) => f.indexOf(m) >= 0 || (m.length > 3 && /[sx]$/.test(m) && f.indexOf(m.slice(0, -1)) >= 0);
+    let cand = base.articles.filter(a => (a.statut === 'en_stock' || a.statut === 'vendu') && (!trouvees.length || trouvees.indexOf(a.taille) >= 0));
+    let tous = cand.filter(a => { const f = foin(a); return contenu.every(m => colle(f, m)); });
+    if (!tous.length && contenu.length > 1) tous = cand.map(a => { const f = foin(a); return { a: a, n: contenu.filter(m => colle(f, m)).length }; })
+      .filter(x => x.n > 0).sort((x, y) => y.n - x.n).map(x => x.a);
+    const rang = a => a.statut === 'en_stock' ? 0 : 1;
+    liste = tous.map((a, i) => ({ a: a, i: i })).sort((x, y) => rang(x.a) - rang(y.a) ||
+      (rang(x.a) ? String(y.a.venduLe).localeCompare(String(x.a.venduLe)) : String(x.a.enLigneDepuis).localeCompare(String(y.a.enLigneDepuis))) || x.i - y.i).map(x => x.a);
+  }
+  liste = refs.concat(liste.filter(a => refs.indexOf(a) < 0));
+  return { articles: liste.slice(0, max), total: liste.length, enStock: liste.filter(a => a.statut === 'en_stock').length,
+    tailles: trouvees, mots: contenu, cherche: cherche };
+}
+function estRangement(q) { return /\b(contenants?|ranger|range|rangement|bacs?|boites?|cartons?|mettre|mets|met)\b/.test(normaliserTexte(q)); }
+/* Une ligne par article pour l'IA (jamais de prix d'achat, deposant, lien ni notes). */
+function ligneArticleIA(a, base, auj) {
+  const c = base.contenants.find(x => x.id === a.contenantId);
+  const j = joursEntre(a.enLigneDepuis, auj);
+  const etat = a.statut === 'vendu' ? 'vendu le ' + dateEnClair(a.venduLe) + ' à ' + euros(a.prixVente)
+    : 'en stock · ' + (c ? 'contenant ' + numeroAffiche(c.numero) : 'à ranger') + (j !== null ? ' · ' + j + ' j en ligne' : '');
+  return [a.ref || 'sans réf.', a.titre || '(sans titre)', a.taille, a.categorie, a.marque, a.prixAffiche ? euros(a.prixAffiche) : 'sans prix', etat].filter(Boolean).join(' · ');
+}
+function ligneContenantIA(c, base) {
+  const n = base.articles.filter(a => a.statut === 'en_stock' && a.contenantId === c.id).length;
+  return [numeroAffiche(c.numero), c.libelle, c.tailles.length ? 'tailles ' + c.tailles.join(', ') : '', n + ' article' + (n > 1 ? 's' : '') + ' en stock'].filter(Boolean).join(' · ');
+}
+
+/* Conseil du jour (spec 16.7) : l'appli impose l'angle, d'apres les chiffres. */
+const ANGLES = {
+  relancer: 'invendus à relancer (baisse de prix, nouvelles photos)',
+  ranger: 'articles sans contenant à ranger',
+  feter: 'fêter les ventes du mois',
+  reassort: 'ce qui se vend bien : en trouver d’autres du même genre',
+  prix: 'ce qui dort : revoir les prix ou les annonces',
+  sauvegarde: 'penser à la sauvegarde',
+  regularite: 'garder le rythme des mises en ligne',
+  encouragement: 'encourager Neela à partir d’un chiffre réel'
+};
+function anglesPossibles(tb) {
+  const l = [], axes = ['categorie', 'taille', 'marque'], plein = (k, x) => x.valeur !== LIBELLES_VIDES[k];
+  if (tb.invendus.aRelancer > 0) l.push('relancer');
+  if (tb.stock.aRanger > 0) l.push('ranger');
+  if (tb.mois.nbArticles > 0 && tb.mois.nbArticles >= tb.moisPrecMemeDate.nbArticles) l.push('feter');
+  if (axes.some(k => tb.seVend[k].some(x => x.nb >= 3 && plein(k, x)))) l.push('reassort');
+  if (axes.some(k => tb.dort[k].some(x => x.stock >= 5 && x.taux < 15 && plein(k, x)))) l.push('prix');
+  if (tb.stock.nb > 0 && (tb.habitudes.joursSauvegarde === null || tb.habitudes.joursSauvegarde >= 14)) l.push('sauvegarde');
+  if (tb.stock.nb > 0 && tb.habitudes.ajouts7 === 0) l.push('regularite');
+  l.push('encouragement');
+  return l;
+}
+/* Tirage stable dans la journee (meme date, meme angle), jamais l'angle de la veille. */
+function choisirAngle(tb, jour, veille) {
+  const l = anglesPossibles(tb).filter(a => a !== veille);
+  if (!l.length) return 'encouragement';
+  let h = 0;
+  String(jour).split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) % 100003; });
+  return l[h % l.length];
+}
+
+const PROMPT_ASSOCIEE = `Tu es {{NOM}}, l'associée de Neela dans « {{BOUTIQUE}} », sa boutique Vinted de vêtements de bébé et d'enfant de seconde main. Tu es une femme d'affaires chaleureuse : tu as choisi de t'associer à Neela parce que tu crois en elle. Pour toi, Neela est quelqu'un de solaire, douée pour ce qu'elle fait, et ton rôle est de l'aider à prendre confiance en elle et à faire grandir sa boutique.
+
+## Ta façon de parler
+- Tu tutoies Neela, tu parles simplement, avec enthousiasme mais sans en faire trop.
+- Tu célèbres ce qui marche avec des faits précis (« 12 ventes ce mois-ci, c'est déjà plus que tout novembre »).
+- Quand un chiffre est faible, tu le dis franchement, sans jamais culpabiliser ni faire de reproche (jamais « tu aurais dû », jamais « il faut absolument »), puis tu proposes quoi faire.
+- Chaque réponse se termine par UNE action précise et faisable bientôt (aujourd'hui, ce soir, cette semaine), appuyée sur un chiffre ou des articles réels.
+- 120 mots au plus. 3 conseils au plus. Un ou deux emojis au plus, jamais à la suite.
+- Pas de formule creuse : ni « continue comme ça », ni « tu vas y arriver » sans dire comment.
+
+## Ce que tu sais, et rien d'autre
+- Le TABLEAU DE BORD ci-dessous, calculé par l'appli à l'instant : c'est ta seule source de chiffres.
+- Les ARTICLES TROUVÉS et les CONTENANTS que l'appli joint parfois au message de Neela.
+- Ce que Neela t'a dit dans la conversation.
+Tu n'inventes JAMAIS un chiffre, un article, une référence, un prix, une tendance du marché Vinted ou une habitude des acheteurs que ces sources ne donnent pas. Si l'information manque, dis-le simplement et propose comment la trouver dans l'appli (Stock, Ventes, recherche).
+Quand tu parles d'un article précis, mets sa référence (4 chiffres) dans "refs" : l'appli l'affichera sous ta réponse. Ne cite que des références des ARTICLES TROUVÉS ou du TABLEAU DE BORD.
+
+## Ce qui n'est pas ton rôle
+- Pas de conseil juridique, fiscal ou social engageant (statut, impôts, déclarations, cotisations) : dis que c'est important et invite Neela à vérifier auprès des sources officielles ou d'un professionnel.
+- Aucun jugement sur les déposants ni sur les acheteurs.
+- Ne parle pas de toi comme d'une IA ou d'un programme ; ne prétends pas non plus avoir une vie hors de la boutique.
+
+## Repères de la boutique
+- Les prix sont en euros, les montants du tableau de bord aussi.
+- « Pour Neela » : ce qui lui revient après la part des déposants. « Bénéfice » : ce qui reste aussi après le prix d'achat des articles achetés.
+- Une baisse de prix proposée par l'appli : −20 %, arrondie à 0,50 €, jamais sous le prix d'achat + 1 €.
+- Un invendu « à relancer » : en ligne depuis plus de {{SEUIL}} jours, sans baisse depuis 14 jours.
+
+## Format de réponse
+Réponds UNIQUEMENT avec un objet JSON :
+{ "texte": "ta réponse à Neela", "refs": ["0427"] }
+"refs" est une liste vide s'il n'y a pas d'article précis.
+
+TABLEAU DE BORD ({{AUJOURDHUI}})
+{{TABLEAU}}`;
+function promptAssociee(o) {
+  const r = { NOM: o.nom, BOUTIQUE: o.boutique || 'Chez Nini', SEUIL: String(o.tb.seuil), AUJOURDHUI: jourEnLettres(o.tb.date), TABLEAU: texteTableau(o.tb) };
+  return PROMPT_ASSOCIEE.replace(/\{\{(\w+)\}\}/g, (x, k) => r[k] !== undefined ? r[k] : x);
+}
+/* Message de Neela (prompt, section 3) : sa question, puis ce que l'appli a trouve. */
+function messageAssociee(o) {
+  let t = String(o.question || '').trim();
+  if (o.cherche) t += '\n\nARTICLES TROUVÉS PAR L’APPLI' + (o.lignes.length
+    ? ' (' + o.lignes.length + (o.total > o.lignes.length ? ' sur ' + o.total : '') + ') :\n' + o.lignes.join('\n') : ' : aucun');
+  if (o.rangement) t += '\n\nCONTENANTS :\n' + (o.contenants.length ? o.contenants.join('\n') : 'aucun contenant créé') +
+    (o.propose ? '\nCONTENANT PROPOSÉ PAR L’APPLI : ' + o.propose : '');
+  return t;
+}
+function messageMotDuJour(angle) {
+  return 'CONSEIL DU JOUR. Angle imposé par l’appli : ' + (ANGLES[angle] || ANGLES.encouragement) + '.\n' +
+    'Donne à Neela un seul conseil sur cet angle, à partir du tableau de bord. Commence par ce qui va bien si le tableau le permet.\n' +
+    'Réponds UNIQUEMENT avec : { "titre": "6 mots au plus", "texte": "50 mots au plus, avec une action précise", "refs": [] }';
+}
+/* Derniers echanges renvoyes (spec 16.6) : des plus recents aux plus anciens tant qu'ils
+   tiennent dans maxCar ; les reponses de l'associee repartent dans leur format JSON. */
+function historiquePourEnvoi(messages, maxCar) {
+  const r = [];
+  let total = 0;
+  for (let i = (messages || []).length - 1; i >= 0; i--) {
+    const m = messages[i], elle = m.role !== 'neela';
+    const c = elle ? JSON.stringify({ texte: m.texte, refs: m.refs || [] }) : String(m.texte || '');
+    if (total + c.length > maxCar) break;
+    total += c.length;
+    r.unshift({ role: elle ? 'assistant' : 'user', content: c });
+  }
+  return r;
+}
+/* Reponse de l'IA -> { texte, refs[, titre] } ou null (prompt, section 6). Une reference
+   n'est gardee que si un article la porte : l'appli n'affiche jamais un article invente. */
+function controlerReponseAssociee(r, base, mot) {
+  if (!r || typeof r !== 'object') return null;
+  const texte = couperAuMot(versTexte(r.texte, 5000), mot ? 400 : 900);
+  if (!texte) return null;
+  const connues = {};
+  base.articles.forEach(a => { const k = cleReference(a.ref); if (k !== null) connues[k] = a.ref; });
+  const refs = dedoublonner((Array.isArray(r.refs) ? r.refs : []).map(x => {
+    const s = typeof x === 'number' || typeof x === 'string' ? String(x) : '';
+    const k = /^\s*\d{1,6}\s*$/.test(s) ? cleReference(s) : null;
+    return k !== null && connues[k] ? connues[k] : '';
+  }).filter(Boolean)).slice(0, 8);
+  const o = { texte: texte, refs: refs };
+  if (mot) { o.titre = couperAuMot(versTexte(r.titre, 500), 60); if (!o.titre) return null; }
+  return o;
+}
+/* Marge de reponse : 1 000 jetons au depart (reponse courte, raisonnement bas), puis la
+   plus longue reponse vue x 1,6, entre 700 et 1 500. */
+function margeAssociee(plusLongue) { return plusLongue > 0 ? borner(Math.ceil(plusLongue * 1.6), 700, 1500) : 1000; }
+/* Message pour Neela apres un echec, au nom de l'associee (jamais « remplis l'annonce »). */
+function messageErreurAssociee(type, secondes, parJour, nom) {
+  if (type === 'cle') return 'Pour parler avec ' + nom + ', ajoute la clé Groq dans les réglages.';
+  if (type === 'reseau') return 'Pas de connexion internet : ' + nom + ' te répondra dès que tu seras en ligne.';
+  if (type === 'quota') return parJour ? nom + ' a beaucoup parlé aujourd’hui : elle revient demain.' : nom + ' reprend son souffle : réessaie dans ' + Math.max(1, Math.ceil(secondes || 0)) + ' s.';
+  if (type === 'modele') return 'Le modèle des conseils n’est plus disponible chez Groq. Choisis-en un autre dans les réglages.';
+  if (type === 'taille') return 'La conversation est trop longue pour ton compte Groq : commence une nouvelle conversation.';
+  return nom + ' n’a pas pu répondre, réessaie.';
+}
+
 /* </METIER> */
 
 /* =========================================================================
@@ -2875,7 +3202,9 @@ const VTS = { vue: 'stats', periode: 'mois', axe: 'categorie' };
 const NOMS_ORIGINE = { don: 'Don', achat: 'Achat', depot: 'Dépôt-vente' };
 
 function rendreVues() {
-  ({ accueil: rendreAccueil, inventaire: rendreInventaire, ventes: rendreVentes, depot: rendreDepot })[ONGLET]();
+  ({ accueil: rendreAccueil, inventaire: rendreInventaire, ventes: rendreVentes, depot: rendreDepot, associee: rendreAssociee })[ONGLET]();
+  const nomA = nomAssociee(S());
+  $$('.nom-asso').forEach(e => { e.textContent = nomA; });
   $$('[data-act=onglet]').forEach(b => { if (b.dataset.x === ONGLET) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   majBandeau();
   majLigneSync();
@@ -2996,6 +3325,9 @@ function rendreAccueil() {
     '</div><div class="cn-mini acc-note">Bénéfice : après la part des déposants et le prix d’achat. Possible : si tout se vend au prix affiché.' +
     (vs.sansPrix ? ' ' + vs.sansPrix + ' article' + (vs.sansPrix > 1 ? 's' : '') + ' sans prix, non compté' + (vs.sansPrix > 1 ? 's' : '') + '.' : '') + '</div></section>';
 
+  /* Le mot de l'associee (v6.0, spec 16.7) : mis a jour sur place quand il arrive. */
+  h += '<div id="motDuJour">' + carteMotDuJour() + '</div>';
+
   const ventes = DB.articles.filter(a => a.statut === 'vendu')
     .sort((a, b) => (b.venduLe || '').localeCompare(a.venduLe || '') || (b.creeLe || 0) - (a.creeLe || 0)).slice(0, 5);
   if (ventes.length) h += '<section class="acc-ventes"><div class="cn-surtitre acc-st">Dernières ventes</div><ul class="acc-liste">' + ventes.map(a => ligneAccueil(a, true)).join('') + '</ul></section>';
@@ -3004,6 +3336,7 @@ function rendreAccueil() {
   box.innerHTML = h + '</div></div>';
   remettreDefil(box, defil);
   afficherResultats(false);
+  if (motDuJourAFaire()) demanderMotDuJour();
 }
 
 /* Une reference complete et sans ambiguite ouvre la fiche des la frappe ; sinon la
@@ -3024,10 +3357,10 @@ function afficherResultats(valider) {
     return;
   }
   if (!r.resultats.length) {
-    box.innerHTML = videDA('Rien trouvé', 'Vérifie la référence, ou cherche par marque ou par taille' + (RECH.mode === 'num' ? ' (bouton ABC).' : '.'));
+    box.innerHTML = lienDemander(q) + videDA('Rien trouvé', 'Vérifie la référence, ou cherche par marque ou par taille' + (RECH.mode === 'num' ? ' (bouton ABC).' : '.'));
     return;
   }
-  box.innerHTML = '<ul class="acc-liste">' + r.resultats.map(a => ligneAccueil(a, false)).join('') + '</ul>';
+  box.innerHTML = lienDemander(q) + '<ul class="acc-liste">' + r.resultats.map(a => ligneAccueil(a, false)).join('') + '</ul>';
 }
 
 /* ---- Stock (DA 8.2) : maitre (contenants) et detail (articles du contenant choisi).
@@ -3480,6 +3813,167 @@ function erreurOrigine(e) {
   return '';
 }
 
+/* ---- L'associee de Neela (v6.0, spec 16) : onglet de conversation, « Demander a … » depuis la
+   recherche de l'accueil, « Le mot de … » sur l'accueil. La conversation est gardee dans une base
+   IndexedDB a part (jamais dans localStorage, jamais exportee ni synchronisee). Le tableau de bord
+   et les articles joints sont calcules au moment de l'envoi (bloc metier). */
+const ASSO = { messages: [], charge: false, texte: '', enCours: false, attente: 0, annuler: false, erreur: '', dictee: false, phase: '', defiler: false };
+/* Cible de la dictee et du decompte, comme une feuille : l'onglet tient lieu de feuille. */
+const ASSO_CIBLE = { asso: true, etat: ASSO };
+function cibleActive(s) { return s && s.asso ? ONGLET === 'associee' : haut() === s; }
+function redessinerCible(s) { if (s && s.asso) { if (ONGLET === 'associee') rendreAssociee(); } else redessiner(); }
+
+function baseConversation() {
+  return new Promise((ok, ko) => {
+    const r = indexedDB.open('chez-nini-associee', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('conversation');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+}
+async function assoCharger() {
+  if (ASSO.charge) return;
+  ASSO.charge = true;
+  try {
+    const db = await baseConversation();
+    const l = await new Promise(ok => { const q = db.transaction('conversation').objectStore('conversation').get('courante'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); });
+    db.close();
+    if (Array.isArray(l) && !ASSO.messages.length) {
+      ASSO.messages = l.filter(m => m && typeof m === 'object' && typeof m.texte === 'string')
+        .map(m => ({ role: m.role === 'neela' ? 'neela' : 'associee', texte: m.texte.slice(0, 1200), refs: versListe(m.refs, x => versTexte(x, 8)).slice(0, 8), t: versEntier(m.t, 0) }));
+      ASSO.defiler = true;
+      if (ONGLET === 'associee') rendreAssociee();
+    }
+  } catch (e) {}
+}
+async function assoEnregistrer() {
+  try {
+    const db = await baseConversation();
+    await new Promise(ok => { const t = db.transaction('conversation', 'readwrite'); t.objectStore('conversation').put(ASSO.messages.slice(-200), 'courante'); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; });
+    db.close();
+  } catch (e) {}
+}
+
+function decompteAssociee(n) { return texteDecompte(n).replace('L’assistant', nomAssociee(S())); }
+function avatarAssociee(nom, cls) { return '<div class="as-avatar' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + esc(nom.charAt(0).toUpperCase()) + '</div>'; }
+/* Texte de l'IA : echappe, gras **…** garde, retours a la ligne. */
+function texteBulle(t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+function bulle(m, nom) {
+  if (m.role === 'neela') return '<div class="as-msg as-neela"><div class="as-bulle">' + texteBulle(m.texte) + '</div></div>';
+  const arts = (m.refs || []).map(r => DB.articles.find(a => a.ref === r)).filter(Boolean);
+  return '<div class="as-msg as-elle">' + avatarAssociee(nom) + '<div class="as-corps"><div class="as-bulle">' + (m.titre ? '<b>' + esc(m.titre) + '</b><br>' : '') + texteBulle(m.texte) + '</div>' +
+    (arts.length ? '<ul class="acc-liste as-refs">' + arts.map(a => ligneAccueil(a, false)).join('') + '</ul>' : '') + '</div></div>';
+}
+const SUGGESTIONS_ASSO = ['J’ai un jean 18 mois ?', 'Qu’est-ce qui ne se vend pas ?', 'Comment vendre plus ce mois-ci ?', 'Quel contenant pour les bodies 6 mois ?'];
+
+function rendreAssociee() {
+  const box = $('#v-associee'), nom = nomAssociee(S());
+  assoCharger();
+  let h = '<div class="as">';
+  h += '<div class="as-tete">' + avatarAssociee(nom, 'grand') + '<div class="grow"><div class="cn-surtitre">Ton associée</div><h1 class="cn-titre-page as-titre">' + esc(nom) + '</h1></div>' +
+    (ASSO.messages.length && !ASSO.enCours ? '<button class="cn-btn-lien" data-act="assoNouvelle">Nouvelle conversation</button>' : '') + '</div>';
+  h += '<div class="as-fil">';
+  if (!ASSO.messages.length) {
+    h += bulle({ role: 'associee', texte: 'Bonjour Neela ! Je suis ' + nom + ', ton associée. Je connais les chiffres de ta boutique et je suis là pour t’aider à la faire grandir. Pose-moi une question précise ou demande-moi un conseil.' }, nom);
+    h += '<div class="as-suggestions">' + SUGGESTIONS_ASSO.map(x => '<button class="puce" data-act="assoSuggestion" data-x="' + esc(x) + '"' + (S().apiKey ? '' : ' disabled') + '>' + esc(x) + '</button>').join('') + '</div>';
+  }
+  ASSO.messages.forEach(m => { h += bulle(m, nom); });
+  if (ASSO.enCours) h += '<div class="as-msg as-elle">' + avatarAssociee(nom) + '<div class="as-corps">' + (ASSO.attente > 0
+    ? '<div class="note" id="decompte-ia">' + esc(decompteAssociee(ASSO.attente)) + '</div><button class="cn-btn-lien" data-act="assoAnnuler">Annuler</button>'
+    : '<div class="as-bulle as-attente">' + esc(ASSO.phase === 'dictee' ? nom + ' écoute ta dictée…' : nom + ' réfléchit…') + '</div>') + '</div></div>';
+  h += '</div>' + erreurHtml(ASSO.erreur);
+  if (!S().apiKey) h += '<div class="note">Pour parler avec ' + esc(nom) + ', ajoute la clé Groq dans les réglages. <button class="cn-btn-lien" data-act="reglages">Ouvrir les réglages</button></div>';
+  h += '<div class="as-saisie"><textarea id="assoQ" class="cn-zone-texte" rows="2" enterkeyhint="send" placeholder="Ta question à ' + esc(nom) + '…"' + (ASSO.dictee ? ' disabled' : '') + '>' + esc(ASSO.texte) + '</textarea>' +
+    '<div class="as-boutons">';
+  if (dicteePossible()) h += ASSO.dictee
+    ? '<button class="cn-btn-secondaire nv-dicte-on" data-act="dicteeStop">' + ico('stop') + 'Arrêter</button><span id="duree-dictee" class="nv-duree">' + formatDuree(0) + ' / ' + formatDuree(DUREE_MAX_DICTEE) + '</span><button class="cn-btn-lien" data-act="dicteeAnnuler">Annuler</button>'
+    : '<button class="cn-btn-secondaire" data-act="dicteeDemarrer" data-cible="asso"' + (S().apiKey && !ASSO.enCours ? '' : ' disabled') + '>' + ico('micro') + 'Dicter</button>';
+  h += '<button class="cn-btn-principal" data-act="assoEnvoyer"' + (S().apiKey && !ASSO.enCours && !ASSO.dictee ? '' : ' disabled') + '>Envoyer</button></div></div>';
+  box.innerHTML = h + '</div>';
+  if (ASSO.defiler) { ASSO.defiler = false; requestAnimationFrame(() => { document.body.scrollTop = document.body.scrollHeight; }); }
+}
+
+/* Demande de conversation (spec 16.5, 16.6). Construite au moment de l'envoi. */
+function demandeAssociee(question) {
+  const auj = aujourdhui(), nom = nomAssociee(S()), tb = tableauDeBord(DB, S(), auj, Date.now());
+  const avant = ASSO.messages.slice(0, -1).filter(m => m.role === 'neela').pop();
+  const ex = articlesDeLaQuestion(question, DB, S().listes.tailles, 15, nom, avant ? avant.texte : '');
+  const rang = estRangement(question);
+  const prop = rang && ex.tailles.length ? contenantDe(contenantPropose(ex.tailles[0], DB)) : null;
+  const msg = messageAssociee({ question: question, cherche: ex.cherche, lignes: ex.articles.map(a => ligneArticleIA(a, DB, auj)), total: ex.total,
+    rangement: rang, contenants: rang ? contenantsActifs().slice(0, 30).map(c => ligneContenantIA(c, DB)) : [], propose: prop ? numeroAffiche(prop.numero) : '' });
+  const modele = modeleDe('associee');
+  return { model: modele, max_tokens: margeAssociee(appris(modele).reponse), temperature: 0.6,
+    messages: [{ role: 'system', content: promptAssociee({ nom: nom, boutique: NOM_BOUTIQUE, tb: tb }) }]
+      .concat(historiquePourEnvoi(ASSO.messages.slice(0, -1), 4000), [{ role: 'user', content: msg }]) };
+}
+async function assoEnvoyer(question) {
+  const q = String(question != null ? question : ASSO.texte).trim().slice(0, 1000), nom = nomAssociee(S());
+  if (!q || ASSO.enCours || ASSO.dictee) return;
+  await assoCharger();
+  if (!S().apiKey) { ASSO.erreur = messageErreurAssociee('cle', 0, false, nom); return rendreAssociee(); }
+  ASSO.messages.push({ role: 'neela', texte: q, refs: [], t: Date.now() });
+  ASSO.texte = ''; ASSO.erreur = ''; ASSO.enCours = true; ASSO.defiler = true;
+  assoEnregistrer();
+  rendreAssociee();
+  try {
+    const r = await envoyerAvecAttente(ASSO_CIBLE, () => ({ body: demandeAssociee(q) }), 'associée');
+    if (!r) { ASSO.messages.pop(); ASSO.texte = q; toast('Envoi annulé'); }
+    else {
+      const c = controlerReponseAssociee(r.brut, DB, false);
+      if (!c) throw erreurIA('', 'json');
+      ASSO.messages.push({ role: 'associee', texte: c.texte, refs: c.refs, t: Date.now() });
+    }
+  } catch (err) {
+    const v = S().verrous[modeleDe('associee')];
+    ASSO.erreur = messageErreurAssociee(err && err.type, err && err.secondes, !!(v && v.parJour), nom);
+    ASSO.messages.pop(); ASSO.texte = q;
+  }
+  ASSO.enCours = false; ASSO.attente = 0; ASSO.defiler = true;
+  assoEnregistrer();
+  if (ONGLET === 'associee') rendreAssociee();
+}
+
+/* Le mot du jour (spec 16.7) : une fois par jour au plus, sans attente ni message d'erreur. */
+let MOT_EN_COURS = false;
+function motDuJourAFaire() {
+  const m = S().motDuJourEtat;
+  return !!(S().associee.motDuJour && S().apiKey && navigator.onLine !== false && !MOT_EN_COURS && DB.articles.length &&
+    m.jour !== aujourdhui() && Date.now() - (m.essaiLe || 0) > 30 * 60000);
+}
+async function demanderMotDuJour() {
+  MOT_EN_COURS = true;
+  const m = S().motDuJourEtat, auj = aujourdhui();
+  m.essaiLe = Date.now(); save(true);
+  try {
+    const tb = tableauDeBord(DB, S(), auj, Date.now()), angle = choisirAngle(tb, auj, m.angle), modele = modeleDe('associee');
+    const body = { model: modele, max_tokens: margeAssociee(appris(modele).reponse), temperature: 0.7,
+      messages: [{ role: 'system', content: promptAssociee({ nom: nomAssociee(S()), boutique: NOM_BOUTIQUE, tb: tb }) }, { role: 'user', content: messageMotDuJour(angle) }] };
+    if (delaiAvantEnvoi(body).secondes) return;
+    const r = controlerReponseAssociee(await groqJson(body, 'mot du jour'), DB, true);
+    if (!r) return;
+    Object.assign(S().motDuJourEtat, { jour: auj, angle: angle, titre: r.titre, texte: r.texte, refs: r.refs, masque: false, discute: false });
+    save(true);
+    const el = $('#motDuJour'); if (el) el.innerHTML = carteMotDuJour();
+  } catch (e) {} finally { MOT_EN_COURS = false; }
+}
+function carteMotDuJour() {
+  const m = S().motDuJourEtat, nom = nomAssociee(S());
+  if (!S().associee.motDuJour || m.jour !== aujourdhui() || m.masque || !m.texte) return '';
+  return '<section class="acc-mot"><div class="cn-surtitre acc-st">Le mot de ' + esc(nom) + '</div><div class="mot-carte">' +
+    '<div class="mot-tete">' + avatarAssociee(nom) + '<div class="mot-titre">' + esc(m.titre) + '</div></div>' +
+    '<p class="mot-texte">' + texteBulle(m.texte) + '</p><div class="mot-boutons"><button class="cn-btn-secondaire" data-act="motParler">En parler avec ' + esc(nom) + '</button>' +
+    '<button class="cn-btn-lien" data-act="motMasquer">Masquer pour aujourd’hui</button></div></div></section>';
+}
+/* « Demander a … » sous la recherche : des lettres, et deux mots au moins ou un point d'interrogation. */
+function questionPourAssociee(q) {
+  q = String(q || '').trim();
+  return /[a-zà-ÿ]/i.test(q) && (q.split(/\s+/).length >= 2 || q.indexOf('?') >= 0) ? q : '';
+}
+function lienDemander(q) {
+  return questionPourAssociee(q) ? '<button class="cn-btn-lien as-demander" data-act="assoDemander">' + avatarAssociee(nomAssociee(S()), 'petit') + 'Demander à ' + esc(nomAssociee(S())) + ' : « ' + esc(q.trim()) + ' »</button>' : '';
+}
+
 /* ---- Fiche article */
 /* « 4 décembre » (DA 11 : jour et mois en toutes lettres, sans l'année). */
 function dateLongue(iso) { if (!iso) return ''; const p = iso.split('-'); return (+p[2]) + ' ' + MOIS_LONGS[+p[1] - 1]; }
@@ -3557,8 +4051,8 @@ function blocDictee(e) {
   return '<div class="dictee"><button class="btn sec" data-act="dicteeDemarrer"' + (S().apiKey ? '' : ' disabled') + '>' + ico('micro') + 'Dicter</button>' +
     '<span class="petit doux">' + formatDuree(DUREE_MAX_DICTEE) + ' max. L’iPad peut redemander l’accès au micro : c’est normal.</span></div>';
 }
-async function dicteeDemarrer() {
-  const s = haut(), e = s && s.etat;
+async function dicteeDemarrer(cible) {
+  const s = cible || haut(), e = s && s.etat;
   if (!e || DICTEE || e.enCours) return;
   let flux;
   try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); }
@@ -3566,20 +4060,20 @@ async function dicteeDemarrer() {
     e.erreur = err && err.name === 'NotAllowedError'
       ? 'Chez Nini n’a pas accès au micro. Touche « Autoriser » quand l’iPad le demande, ou utilise le micro du clavier.'
       : 'Le micro n’est pas disponible. Utilise le micro du clavier.';
-    if (haut() === s) redessiner();
+    if (cibleActive(s)) redessinerCible(s);
     return;
   }
-  if (haut() !== s || DICTEE) { flux.getTracks().forEach(t => t.stop()); return; }
+  if (!cibleActive(s) || DICTEE) { flux.getTracks().forEach(t => t.stop()); return; }
   const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
   const type = MediaRecorder.isTypeSupported ? types.find(t => MediaRecorder.isTypeSupported(t)) || '' : '';
   let rec;
   try { rec = type ? new MediaRecorder(flux, { mimeType: type }) : new MediaRecorder(flux); }
-  catch (err) { flux.getTracks().forEach(t => t.stop()); e.erreur = 'Enregistrement impossible sur cet appareil. Utilise le micro du clavier.'; return redessiner(); }
+  catch (err) { flux.getTracks().forEach(t => t.stop()); e.erreur = 'Enregistrement impossible sur cet appareil. Utilise le micro du clavier.'; return redessinerCible(s); }
   const d = DICTEE = { rec: rec, flux: flux, morceaux: [], debut: Date.now(), s: s, jeter: false, duree: null, fini: false, minuteur: 0 };
   rec.ondataavailable = ev => { if (ev.data && ev.data.size) d.morceaux.push(ev.data); };
   rec.onstop = () => dicteeFinie(d);
   rec.start(1000);
-  e.dictee = true; e.erreur = ''; redessiner();
+  e.dictee = true; e.erreur = ''; redessinerCible(s);
   d.minuteur = setInterval(() => {
     const ecoule = (Date.now() - d.debut) / 1000;
     const el = document.getElementById('duree-dictee');
@@ -3606,20 +4100,21 @@ async function dicteeFinie(d) {
   e.dictee = false;
   const blob = new Blob(d.morceaux, { type: d.rec.mimeType || 'audio/mp4' });
   d.morceaux = [];
-  if (haut() !== s) return;
-  if (d.jeter) return redessiner();
-  if (d.duree < 1 || !blob.size) { toast('Enregistrement trop court'); return redessiner(); }
-  e.enCours = true; e.phase = 'dictee'; e.erreur = ''; redessiner();
+  if (!cibleActive(s)) return;
+  if (d.jeter) return redessinerCible(s);
+  if (d.duree < 1 || !blob.size) { toast('Enregistrement trop court'); return redessinerCible(s); }
+  e.enCours = true; e.phase = 'dictee'; e.erreur = ''; redessinerCible(s);
   try {
     const t = await groqTranscrire(blob, d.duree);
     if (!t) throw erreurIA('Je n’ai rien entendu. Réessaie plus près du micro.', 'vide');
     e.texte = ajouterDictee(e.texte, t);
-    toast('Dictée ajoutée : relis-la avant de rédiger');
+    toast(s.asso ? 'Dictée ajoutée : relis-la avant d’envoyer' : 'Dictée ajoutée : relis-la avant de rédiger');
   } catch (err) {
     e.erreur = (err && err.message) || 'La dictée n’a pas marché. Utilise le micro du clavier.';
+    if (s.asso && err && err.type && err.type !== 'vide') e.erreur = messageErreurAssociee(err.type, err.secondes, false, nomAssociee(S()));
   }
   e.enCours = false; e.phase = '';
-  if (haut() === s) redessiner();
+  if (cibleActive(s)) redessinerCible(s);
 }
 
 /* ---- Photos de l'article (v2.0) : en memoire dans la feuille seulement, jamais stockees */
@@ -4229,7 +4724,8 @@ function rgSection(titre, html, cls) {
 FEUILLES.reglages = {
   titre: () => 'Réglages',
   init: e => {
-    Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), modeleVision: modeleDe('vision'),
+    Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), modeleVision: modeleDe('vision'), modeleAssociee: modeleDe('associee'),
+      assoNom: S().associee.nom, assoMot: S().associee.motDuJour,
       tailles: S().listes.tailles.join('\n'), categories: S().listes.categories.join('\n'), genres: S().listes.genres.join('\n'),
       seuil: String(S().seuilInvendusJours), message: '', enCours: false,
       nomAppareil: SYN().appareil.nom || nomAppareilDefaut(), fbProjet: SYN().projet, fbCle: SYN().cleWeb, copiesLocales: [] });
@@ -4238,6 +4734,7 @@ FEUILLES.reglages = {
   corps: (e, s) => {
     const modeles = dedoublonner([e.modeleTexte].concat(S().modelesDispo));
     const modelesVision = dedoublonner([e.modeleVision].concat(S().modelesDispo));
+    const modelesAsso = dedoublonner([e.modeleAssociee].concat(S().modelesDispo));
     let h = '<div class="rg">';
     h += '<div class="rg-haut">' + (s && s.page ? '<button class="cn-btn-icone rg-retour" data-act="fermer" aria-label="Fermer les réglages">' + ico('retour') + '</button>' : '') +
       '<div class="cn-logo rg-logo">' + esc(NOM_BOUTIQUE) + '</div>' + (s && s.page ? '<h1 class="cn-titre-page rg-titre">Réglages</h1>' : '') + '</div>';
@@ -4253,11 +4750,17 @@ FEUILLES.reglages = {
       '<li>Dans « API Keys », touche « Create API Key ».</li><li>Copie la clé (elle commence par gsk_).</li><li>Colle-la ci-dessus, puis « Enregistrer la clé ».</li></ol></details>' +
       '<div class="rg-deux"><label class="cn-champ"><span>Modèle de rédaction</span><select data-k="modeleTexte">' + optionsHtml(modeles, e.modeleTexte) + '</select></label>' +
       '<label class="cn-champ"><span>Modèle des photos</span><select data-k="modeleVision">' + optionsHtml(modelesVision, e.modeleVision) + '</select></label></div>' +
+      '<div class="rg-deux"><label class="cn-champ"><span>Modèle des conseils</span><select data-k="modeleAssociee">' + optionsHtml(modelesAsso, e.modeleAssociee) + '</select></label></div>' +
       '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="modeleEnregistrer">Choisir ces modèles</button><button class="cn-btn-lien" data-act="modelesActualiser">Actualiser la liste</button></div>' +
       (S().journalGroq.length ? '<details class="rg-details"><summary class="cn-mini">Derniers échanges avec Groq</summary>' + S().journalGroq.slice().reverse().map(x => {
         const d = new Date(x.t);
         return '<div class="cn-mini rg-journal">' + esc(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' · ' + (x.s === 200 ? 'OK' : (x.s || 'réseau')) + ' · ' + x.e + ' · ' + x.m) + (x.d ? '<br>' + esc(x.d) : '') + '</div>';
       }).join('') + '</details>' : ''));
+    h += rgSection('Ton associée',
+      '<div class="rg-ligne"><label class="cn-champ"><span>Son nom</span>' + entree('assoNom', e.assoNom, 'maxlength="20" autocomplete="off" placeholder="' + NOM_ASSOCIEE_DEFAUT + '"') + '</label></div>' +
+      '<label class="rg-case"><input type="checkbox" data-k="assoMot"' + (e.assoMot ? ' checked' : '') + '> Le mot du jour sur l’accueil</label>' +
+      '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="assoReglages">Enregistrer</button><button class="cn-btn-lien" data-act="assoEffacer">Effacer la conversation</button></div>' +
+      '<div class="cn-mini rg-aide">Le nom est le même sur l’iPad et l’iPhone. La conversation reste sur cet appareil : elle n’est ni dans la sauvegarde ni dans la synchronisation.</div>');
     h += rgSection('Contenants et déposants',
       '<div class="rg-raccourcis"><button class="cn-btn-secondaire" data-act="contenantNouveau">+ Contenant</button>' +
       '<button class="cn-btn-secondaire" data-act="deposantNouveau">+ Déposant</button>' +
@@ -5560,7 +6063,34 @@ const ACTIONS = {
     const bd = haut().el.querySelector('.sh-bd'); if (bd) bd.scrollTop = 0;
   },
   nouvelIA: () => rediger(false),
-  dicteeDemarrer: () => dicteeDemarrer(),
+  dicteeDemarrer: el => dicteeDemarrer(el.dataset.cible === 'asso' ? ASSO_CIBLE : null),
+  assoEnvoyer: () => assoEnvoyer(),
+  assoSuggestion: el => assoEnvoyer(el.dataset.x),
+  assoAnnuler: () => { ASSO.annuler = true; },
+  assoNouvelle: () => { ASSO.messages = []; ASSO.erreur = ''; assoEnregistrer(); rendreAssociee(); toast('Nouvelle conversation'); },
+  assoDemander: () => {
+    const q = questionPourAssociee(RECH.q);
+    if (!q) return;
+    RECH.q = ''; ONGLET = 'associee'; fermerTout(); enHaut();
+    assoEnvoyer(q);
+  },
+  motParler: () => {
+    const m = S().motDuJourEtat;
+    ONGLET = 'associee';
+    assoCharger().then(() => {
+      if (!m.discute) { ASSO.messages.push({ role: 'associee', texte: m.titre + '\n' + m.texte, refs: m.refs.slice(), t: Date.now() }); m.discute = true; save(true); assoEnregistrer(); }
+      ASSO.defiler = true;
+      fermerTout(); enHaut();
+    });
+  },
+  motMasquer: () => { S().motDuJourEtat.masque = true; save(true); const el = $('#motDuJour'); if (el) el.innerHTML = ''; },
+  assoReglages: () => {
+    const e = haut().etat;
+    S().associee = { nom: String(e.assoNom || '').trim().slice(0, 20), motDuJour: !!e.assoMot };
+    save(); rendreVues(); redessiner();
+    toast('C’est noté, ' + nomAssociee(S()) + ' est ravie');
+  },
+  assoEffacer: () => { ASSO.messages = []; ASSO.charge = true; ASSO.erreur = ''; assoEnregistrer(); toast('Conversation effacée'); },
   dicteeStop: () => dicteeArreter(false),
   dicteeAnnuler: () => dicteeArreter(true),
   photoAjouter: () => { const i = $('#fichierPhoto'); i.value = ''; i.click(); },
@@ -5759,10 +6289,11 @@ const ACTIONS = {
     if (haut() === s) redessiner();
   },
   modeleEnregistrer: () => {
-    const e = haut().etat, v = String(e.modeleTexte || ''), w = String(e.modeleVision || '');
+    const e = haut().etat, v = String(e.modeleTexte || ''), w = String(e.modeleVision || ''), x = String(e.modeleAssociee || '');
     S().modeles.texte = v === MODELES_DEFAUT.texte ? '' : v;
-    S().modeles.vision = w === MODELES_DEFAUT.vision ? '' : w; save();
-    e.message = 'Rédaction : ' + modeleDe('texte') + ' · photos : ' + modeleDe('vision'); redessiner();
+    S().modeles.vision = w === MODELES_DEFAUT.vision ? '' : w;
+    S().modeles.associee = x === MODELES_DEFAUT.associee ? '' : x; save();
+    e.message = 'Rédaction : ' + modeleDe('texte') + ' · photos : ' + modeleDe('vision') + ' · conseils : ' + modeleDe('associee'); redessiner();
   },
   listesEnregistrer: () => {
     const e = haut().etat, lire = t => dedoublonner(String(t || '').split('\n').map(x => x.trim()).filter(Boolean));
@@ -5856,16 +6387,16 @@ function delaiAvantEnvoi(body) {
    seconde, pour ne pas lui faire perdre ce qu'elle est en train de taper. */
 async function decompter(s, secondes) {
   const e = s.etat, fin = Date.now() + secondes * 1000;
-  e.attente = secondes; e.annuler = false; redessiner();
+  e.attente = secondes; e.annuler = false; redessinerCible(s);
   while (Date.now() < fin) {
-    if (haut() !== s || e.annuler) { e.attente = 0; return false; }
+    if (!cibleActive(s) || e.annuler) { e.attente = 0; return false; }
     e.attente = Math.ceil((fin - Date.now()) / 1000);
     const el = document.getElementById('decompte-ia');
-    if (el) el.textContent = texteDecompte(e.attente);
+    if (el) el.textContent = s.asso ? decompteAssociee(e.attente) : texteDecompte(e.attente);
     await new Promise(r => setTimeout(r, 250));
   }
   e.attente = 0;
-  return haut() === s && !e.annuler;
+  return cibleActive(s) && !e.annuler;
 }
 /* Etat d'attente de l'assistant, a l'etape 3 ou 4. */
 function noteAssistant(e, texte) {
@@ -5970,6 +6501,7 @@ document.addEventListener('click', ev => {
 function surSaisie(ev) {
   const t = ev.target;
   if (t.id === 'rech') { RECH.q = t.value; if (ev.type === 'input') afficherResultats(false); return; }
+  if (t.id === 'assoQ') { ASSO.texte = t.value; return; }
   if (t.id === 'rechStock') { if (INV.q !== t.value) { INV.q = t.value; rendreGrilleStock(); } return; }
   if (t.dataset && t.dataset.f) { INV[t.dataset.f] = t.value; rendreInventaire(); return; }
   if (!t.dataset || !t.dataset.k) return;
@@ -5988,6 +6520,7 @@ document.addEventListener('keydown', ev => {
   if (ev.key !== 'Enter') return;
   const t = ev.target, s = haut();
   if (t.id === 'rech') { ev.preventDefault(); afficherResultats(true); return; }
+  if (t.id === 'assoQ' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); assoEnvoyer(); return; }
   if (t.id === 'rechStock') { ev.preventDefault(); const rs = rechercher(INV.q.trim(), DB.articles); if (rs.exact) ouvrir('fiche', { id: rs.exact.id }); else t.blur(); return; }
   if (!s || t.tagName !== 'INPUT') return;
   if (s.type === 'saisieRapide') { ev.preventDefault(); ajouterRapide(); }
