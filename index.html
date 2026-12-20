@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fXaMqwThV5ScfoF7MP1GtVJofyz0e2210fjTBP/kSXM='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OodA6MqJDBJbOcq0j7/ROfRjq8t35fjqqYxpG58JELI='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v5.2</title>
+<title>Chez Nini v5.3</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -998,11 +998,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '5.2';
+const VERSION = '5.3';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '5.3', titre: 'Changer de phrase secrète',
+    texte: 'Dans les réglages, partie Synchronisation, tu peux maintenant changer ta phrase secrète. Et si tu l’oublies un jour, « J’ai oublié ma phrase secrète » te permet de repartir de l’appareil qui a tes données : rien n’est perdu.' },
   { v: '5.2', titre: 'Moins d’attente avant l’assistant',
     texte: 'Quand tu demandes une nouvelle version d’une annonce juste après la première, l’assistant a beaucoup moins souvent besoin de reprendre son souffle : l’appli calcule maintenant au plus juste ce que chaque demande consomme.' },
   { v: '5.0', titre: 'Tes données sur l’iPad et sur l’iPhone',
@@ -1433,7 +1435,7 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 function nouvelleSync() {
   return { actif: false, projet: '', cleWeb: '', email: '', uid: '', jetonRenouvellement: '',
     appareil: { id: '', nom: '' }, curseur: null, file: [], enPause: '', pauseCode: '', pauseLe: '',
-    majReglages: 0, finBloc: 0, derniereCopie: '', synchroLe: 0 };
+    majReglages: 0, finBloc: 0, derniereCopie: '', synchroLe: 0, generation: 1, reconcilier: false, aNettoyer: false };
 }
 /* Donnees en version 2 (v5.0) : chaque fiche porte majLe et evenementLe, et la corbeille
    garde 30 jours ce qui a ete supprime ou ecarte par un conflit. */
@@ -2498,7 +2500,8 @@ function assainirBase(b, garderTech) {
       file: versListe(y.file, x => typeof x === 'string' && /^[a-z]+:/.test(x) ? x.slice(0, 80) : null),
       enPause: versTexte(y.enPause, 200), pauseCode: versTexte(y.pauseCode, 20), pauseLe: versDate(y.pauseLe),
       majReglages: Math.max(0, versEntier(y.majReglages, 0)), finBloc: Math.max(0, versEntier(y.finBloc, 0)),
-      derniereCopie: versDate(y.derniereCopie), synchroLe: Math.max(0, versEntier(y.synchroLe, 0)) };
+      derniereCopie: versDate(y.derniereCopie), synchroLe: Math.max(0, versEntier(y.synchroLe, 0)),
+      generation: generationDe(y.generation), reconcilier: versBool(y.reconcilier), aNettoyer: versBool(y.aNettoyer) };
   }
   const ident = v => versTexte(v, 40) || uid();
   const objets = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object' && !Array.isArray(x));
@@ -2812,6 +2815,35 @@ function decouper(texte, taille) {
 function jourDecale(jour, n) {
   const p = jour.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
   return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+}
+/* Nouvelle phrase secrete (v5.3). Chaque phrase ouvre une « generation » du coffre : 1 pour les
+   coffres d'avant la v5.3 (sans le champ), puis +1 a chaque changement. Un appareil dont la
+   generation differe de celle du coffre en ligne attend la nouvelle phrase. */
+function generationDe(v) { const n = versEntier(v, 1); return n >= 1 ? n : 1; }
+/* Les copies quotidiennes d'une generation ont leur propre nom : celle du jour, deja faite avec
+   l'ancienne phrase, ne peut etre ni reecrite ni effacee (regles 15.9). */
+function cheminCopie(jour, generation) { return generationDe(generation) > 1 ? jour + '-' + generationDe(generation) : jour; }
+/* Apres une nouvelle phrase, l'autre appareil relit tout le compte (fusion habituelle), puis
+   renvoie ce qu'il est seul a avoir : les fiches locales absentes du compte, sauf celles que le
+   compte a mises a la corbeille comme supprimees (elles ne doivent pas revenir).
+   vues : { cles: { cle: 1 }, supprimees: { cle: 1 } } relevees pendant la lecture. */
+function clesARenvoyer(base, vues) {
+  const v = vues || {}, cles = v.cles || {}, supp = v.supprimees || {};
+  return Object.keys(fichesSync(base)).filter(k => !cles[k] && !supp[k]);
+}
+function noterVue(vues, r) {
+  if (!vues || !r) return;
+  vues.cles[cleFiche(r.type, r.id)] = 1;
+  if (r.type === 'corbeille' && r.fiche && r.fiche.raison === 'supprimee' && r.fiche.fiche && r.fiche.fiche.id)
+    vues.supprimees[cleFiche(r.fiche.type, r.fiche.fiche.id)] = 1;
+}
+/* Repartir sans l'ancienne phrase : le compteur en ligne est illisible, l'autre appareil a pu
+   reserver des numeros plus loin. On saute un peu au-dela de ce qu'on connait : un trou dans
+   les references, jamais un doublon (un doublon resterait de toute facon signale, 15.7). */
+const SAUT_REPARTIR = 30;
+function compteurNouvellePhrase(distant, prochainLocal, finBloc, lisible) {
+  const base = Math.max(versEntier(distant, 0), versEntier(prochainLocal, 0), versEntier(finBloc, 0), 1);
+  return lisible ? base : base + SAUT_REPARTIR;
 }
 /* Entrees de corbeille de plus de 30 jours, a retirer. */
 function corbeillePerimee(corbeille, maintenant) {
@@ -4366,10 +4398,13 @@ async function dechiffrer(b64, aad, cles) {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: ENC.encode(aad) }, (cles || SY.cles).chiffrement, b.subarray(12));
   return DEC.decode(pt);
 }
-async function empreinteDe(k) {
-  if (SY.empreintes[k]) return SY.empreintes[k];
-  const s = new Uint8Array(await crypto.subtle.sign('HMAC', SY.cles.empreinte, ENC.encode(k)));
-  return (SY.empreintes[k] = Array.prototype.map.call(s, x => ('0' + x.toString(16)).slice(-2)).join(''));
+/* cles : celles d'une nouvelle phrase (v5.3), sinon celles de l'appareil (empreintes en cache). */
+async function empreinteDe(k, cles) {
+  if (!cles && SY.empreintes[k]) return SY.empreintes[k];
+  const s = new Uint8Array(await crypto.subtle.sign('HMAC', (cles || SY.cles).empreinte, ENC.encode(k)));
+  const h = Array.prototype.map.call(s, x => ('0' + x.toString(16)).slice(-2)).join('');
+  if (!cles) SY.empreintes[k] = h;
+  return h;
 }
 async function garderCles(cles) {
   SY.cles = cles; SY.empreintes = {};
@@ -4461,12 +4496,12 @@ const heureServeur = champ => [{ fieldPath: champ, setToServerValue: 'REQUEST_TI
 function suppressionsEnAttente() {
   return SYN().file.filter(k => { const d = decomposerCle(k); return TYPES_REMETTABLES.indexOf(d.type) >= 0 && !trouverFiche(DB, d.type, d.id); }).length;
 }
-async function ecritureFiche(k) {
-  const d = decomposerCle(k), f = trouverFiche(DB, d.type, d.id), h = await empreinteDe(k);
+async function ecritureFiche(k, cles) {
+  const d = decomposerCle(k), f = trouverFiche(DB, d.type, d.id), h = await empreinteDe(k, cles);
   const charge = { type: d.type, id: d.id, appareil: SYN().appareil.id, nomAppareil: SYN().appareil.nom,
     majLe: f ? f.majLe || 0 : Date.now(), evenementLe: f ? f.evenementLe || 0 : 0 };
   if (f && !f.demo) charge.fiche = f; else charge.supprime = true;
-  const donnees = await chiffrer(JSON.stringify(charge), h);
+  const donnees = await chiffrer(JSON.stringify(charge), h, cles);
   return { memo: SY.memo[k], ecriture: { update: { name: nomDoc('/fiches/' + h),
     fields: { supprime: { booleanValue: !charge.fiche }, taille: fbEntier(donnees.length), donnees: fbTexte(donnees) } },
     updateTransforms: heureServeur('maj') } };
@@ -4512,16 +4547,25 @@ async function lireFiche(doc, cles) {
   if (!r.fiche || (c.type !== 'reglages' && r.fiche.id !== r.id)) return null;
   return r;
 }
+/* Apres une nouvelle phrase tapee ici (v5.3, reconcilier) : tout le compte est relu depuis le
+   debut, puis ce que cet appareil est seul a avoir repart. Un passage interrompu recommence au
+   debut : renvoyer une fiche que la lecture n'a pas vue ecraserait peut-etre une version plus
+   recente. */
 async function recuperer() {
-  const bilan = { n: 0, conflits: 0, ids: {} };
+  const bilan = { n: 0, conflits: 0, ids: {} }, vues = SYN().reconcilier ? { cles: {}, supprimees: {} } : null;
+  if (vues) SYN().curseur = null;
   for (;;) {
     const docs = await requeteFiches(SYN().curseur);
     if (!docs.length) break;
     const recues = [];
-    for (let i = 0; i < docs.length; i++) { const r = await lireFiche(docs[i]); if (r) recues.push(r); }
+    for (let i = 0; i < docs.length; i++) { const r = await lireFiche(docs[i]); if (r) { recues.push(r); noterVue(vues, r); } }
     const attente = {};
     SYN().file.forEach(k => { attente[k] = 1; });
+    const avant = DB.corbeille.length;
     const res = appliquerRecues(DB, SY.memo, recues, attente, SYN().appareil.id, Date.now(), SYN().appareil.nom);
+    /* Pendant la remise a jour, chaque fiche revient, rechiffree mais pas modifiee : une version
+       ecartee reste 30 jours dans la corbeille, sans alerte trompeuse sur l'accueil. */
+    if (vues) DB.corbeille.slice(avant).forEach(c => { c.vu = true; });
     if (res.retirer.length) SYN().file = SYN().file.filter(k => res.retirer.indexOf(k) < 0);
     const der = docs[docs.length - 1];
     SYN().curseur = { maj: lireChampFb(der, 'maj'), nom: der.name };
@@ -4529,6 +4573,12 @@ async function recuperer() {
     bilan.n += res.appliquees; bilan.conflits += res.conflits;
     res.cles.forEach(k => { bilan.ids[decomposerCle(k).id] = 1; });
     if (docs.length < LOT_LECTURE) break;
+  }
+  if (vues) {
+    const f = SYN().file, dans = {};
+    f.forEach(k => { dans[k] = 1; });
+    clesARenvoyer(DB, vues).forEach(k => { if (!dans[k]) f.push(k); });
+    SYN().reconcilier = false; save(true);
   }
   return bilan;
 }
@@ -4575,17 +4625,18 @@ function copieExport() {
   return copie;
 }
 async function copieDuJour() {
-  const jour = aujourdhui();
+  const jour = aujourdhui(), g = SYN().generation, nom = cheminCopie(jour, g);
   if (SYN().derniereCopie === jour) return;
-  const morceaux = decouper(await chiffrer(JSON.stringify(copieExport()), 'copie/' + jour), TAILLE_MORCEAU);
+  const morceaux = decouper(await chiffrer(JSON.stringify(copieExport()), 'copie/' + nom), TAILLE_MORCEAU);
   try {
-    await fbDonnees(':commit', { writes: morceaux.map((m, n) => ({ update: { name: nomDoc('/copies/' + jour + '/morceaux/' + n),
+    await fbDonnees(':commit', { writes: morceaux.map((m, n) => ({ update: { name: nomDoc('/copies/' + nom + '/morceaux/' + n),
       fields: { n: fbEntier(n), total: fbEntier(morceaux.length), donnees: fbTexte(m) } }, currentDocument: { exists: false }, updateTransforms: heureServeur('creeLe') })) });
   } catch (e) { if (e.code !== 'precondition' && e.code !== 'refus') throw e; }
   SYN().derniereCopie = jour; save(true);
-  for (let j = 31; j <= 60; j++) {
+  /* Les copies de la phrase precedente aussi (v5.3) : illisibles, elles partent a 31 jours. */
+  for (let gg = g; gg >= Math.max(1, g - 1); gg--) for (let j = 31; j <= 60; j++) {
     try {
-      const l = await fbDonnees(cheminCompte() + '/copies/' + jourDecale(jour, -j) + '/morceaux?mask.fieldPaths=n');
+      const l = await fbDonnees(cheminCompte() + '/copies/' + cheminCopie(jourDecale(jour, -j), gg) + '/morceaux?mask.fieldPaths=n');
       const docs = (l && l.documents) || [];
       if (docs.length) await fbDonnees(':commit', { writes: docs.map(x => ({ delete: x.name })) });
     } catch (e) { if (e.code === 'reseau') throw e; }
@@ -4595,17 +4646,18 @@ async function listerCopies() {
   const auj = aujourdhui(), jours = [];
   for (let j = 0; j < JOURS_CORBEILLE; j++) jours.push(jourDecale(auj, -j));
   const l = await Promise.all(jours.map(async d => {
-    const r = await fbDonnees(cheminCompte() + '/copies/' + d + '/morceaux?mask.fieldPaths=n&mask.fieldPaths=total');
+    const r = await fbDonnees(cheminCompte() + '/copies/' + cheminCopie(d, SYN().generation) + '/morceaux?mask.fieldPaths=n&mask.fieldPaths=total');
     const docs = (r && r.documents) || [];
     return docs.length ? { jour: d, complete: docs.length === lireChampFb(docs[0], 'total') } : null;
   }));
   return l.filter(Boolean);
 }
 async function lireCopie(jour) {
-  const r = await fbDonnees(cheminCompte() + '/copies/' + jour + '/morceaux?pageSize=100');
+  const nom = cheminCopie(jour, SYN().generation);
+  const r = await fbDonnees(cheminCompte() + '/copies/' + nom + '/morceaux?pageSize=100');
   const docs = ((r && r.documents) || []).sort((a, b) => lireChampFb(a, 'n') - lireChampFb(b, 'n'));
   if (!docs.length || docs.length !== lireChampFb(docs[0], 'total')) throw erreurSync('autre', 'copie incomplete');
-  const brut = JSON.parse(await dechiffrer(docs.map(d => lireChampFb(d, 'donnees')).join(''), 'copie/' + jour));
+  const brut = JSON.parse(await dechiffrer(docs.map(d => lireChampFb(d, 'donnees')).join(''), 'copie/' + nom));
   return assainirBase(brut, false);
 }
 
@@ -4653,6 +4705,7 @@ function synchroniser() {
       if (!SY.cles && !(await chargerCles())) return;
       if (SYN().pauseCode === 'quota' && SYN().pauseLe !== aujourdhui()) leverPause();
       if (SYN().pauseCode) return;
+      if (!(await verifierCoffre())) return;
       majEtatSync();
       purgerCorbeille();
       /* Recevoir AVANT d'envoyer : une fiche changee ailleurs et ici est un conflit, tranche avec
@@ -4661,6 +4714,7 @@ function synchroniser() {
       await envoyer();
       if (SYN().pauseCode) return;
       await assurerBloc();
+      if (SYN().aNettoyer) await nettoyerAncienne();
       await copieDuJour();
       SY.horsLigne = false; SYN().synchroLe = Date.now(); save(true);
       apresReception(bilan);
@@ -4672,6 +4726,105 @@ function synchroniser() {
   });
   return SY.enCours;
 }
+/* ---- Nouvelle phrase secrete (v5.3, spec 15.10). Un seul mecanisme pour « Changer de phrase
+   secrete » (appareil connecte, l'ancienne n'est pas demandee : l'appareil a deja la cle) et
+   « Repartir de cet appareil » (phrase oubliee, a la connexion) : nouveau sel, nouvelles cles,
+   toutes les fiches de l'appareil renvoyees sous leurs nouveaux noms, puis, d'un seul :commit,
+   le compteur et le coffre (generation + 1, ecriture conditionnee a sa version lue). Un echec
+   avant ce commit ne change rien : l'ancienne phrase reste valable, les documents deja ecrits
+   sont illisibles pour tous et ignores. Ensuite les documents de l'ancienne phrase sont vides
+   (nettoyerAncienne) ; l'autre appareil voit la generation changer et demande la nouvelle phrase,
+   puis fusionne (reconcilier). */
+async function verifierCoffre() {
+  let doc = null;
+  try { doc = await fbDonnees(cheminCompte() + '/coffre/cle'); } catch (e) { if (e.code === 'absent') return true; throw e; }
+  if (generationDe(lireChampFb(doc, 'generation')) === SYN().generation) return true;
+  mettreEnPause('phrase', 'ta phrase secrète a changé sur un autre appareil, tape la nouvelle');
+  return false;
+}
+/* Un passage qui exclut tout autre (synchroniser attend son tour, comme pendant un passage). */
+async function passageExclusif(f) {
+  while (SY.enCours) { try { await SY.enCours; } catch (e) {} }
+  clearTimeout(SY.minuterie);
+  let fin = null;
+  SY.enCours = new Promise(r => { fin = r; });
+  try { return await f(); }
+  finally {
+    SY.enCours = null; SY.progres = null; fin(); majEtatSync();
+    if (SY.encore) { SY.encore = false; programmerEnvoi(500); }
+  }
+}
+async function nouvellePhrase(phrase, repartir) {
+  if (!repartir) {
+    SY.horsLigne = false;
+    await synchroniser();
+    if (SYN().pauseCode) throw erreurSync('pause');
+    if (SY.horsLigne) throw erreurSync('reseau');
+  }
+  return passageExclusif(async () => {
+    const coffre = await fbDonnees(cheminCompte() + '/coffre/cle');
+    const g = generationDe(lireChampFb(coffre, 'generation')) + 1;
+    let compteur = null, distant = 0, lisible = true;
+    try { compteur = await fbDonnees(cheminCompte() + '/compteur/references'); } catch (e) { if (e.code !== 'absent') throw e; }
+    if (compteur) {
+      lisible = false;
+      if (!repartir && SY.cles) { try { distant = versEntier(JSON.parse(await dechiffrer(lireChampFb(compteur, 'donnees'), 'compteur')).prochain, 0); lisible = true; } catch (e) {} }
+    }
+    const local = compteurApresImport(S().prochainNumeroRef, 1, DB.articles.map(a => a.ref));
+    const prochain = compteurNouvellePhrase(distant, local, SYN().finBloc, lisible);
+    const sel = crypto.getRandomValues(new Uint8Array(16));
+    const cles = await tirerCles(phrase, sel, ITERATIONS);
+    const temoin = await chiffrer(TEMOIN, 'temoin', cles);
+    const y = SYN();
+    if (!y.appareil.id) y.appareil.id = uid();
+    if (!y.appareil.nom) y.appareil.nom = nomAppareilDefaut();
+    if (!y.actif || !SY.memo) { SY.memo = instantaneSync(DB); y.file = []; y.curseur = null; }
+    const toutes = Object.keys(instantaneSync(DB)), envoye = {};
+    SY.progres = { mot: 'Chiffrement', fait: 0, total: toutes.length };
+    majEtatSync();
+    for (let i = 0; i < toutes.length; i += LOT_ENVOI) {
+      const lot = toutes.slice(i, i + LOT_ENVOI), ecr = [];
+      for (let j = 0; j < lot.length; j++) { const x = await ecritureFiche(lot[j], cles); ecr.push(x); envoye[lot[j]] = x.memo; }
+      await fbDonnees(':commit', { writes: ecr.map(x => x.ecriture) });
+      SY.progres.fait = i + lot.length; majEtatSync();
+    }
+    const dc = await chiffrer(JSON.stringify({ prochain: prochain }), 'compteur', cles);
+    await fbDonnees(':commit', { writes: [
+      { update: { name: nomDoc('/compteur/references'), fields: { donnees: fbTexte(dc) } },
+        currentDocument: compteur ? { updateTime: compteur.updateTime } : { exists: false }, updateTransforms: heureServeur('maj') },
+      { update: { name: nomDoc('/coffre/cle'), fields: { sel: fbTexte(versB64(sel)), iterations: fbEntier(ITERATIONS),
+        temoin: fbTexte(temoin), format: fbEntier(1), generation: fbEntier(g) } }, currentDocument: { updateTime: coffre.updateTime } }] });
+    await garderCles(cles);
+    y.generation = g; y.derniereCopie = ''; y.aNettoyer = true; y.reconcilier = false; y.finBloc = 0;
+    if (!lisible) S().prochainNumeroRef = Math.max(S().prochainNumeroRef, prochain);
+    y.file = y.file.filter(k => !(k in envoye && SY.memo[k] === envoye[k]));
+    activer(); save(true);
+    try { await nettoyerAncienne(); } catch (e) {}
+  }).then(() => { synchroniser(); });
+}
+/* Vide les documents qu'on ne peut pas lire avec la phrase en place : ceux de l'ancienne phrase
+   (ou d'un changement interrompu). Les regles interdisent d'effacer une fiche ; videe, sans
+   « maj », elle sort de toutes les requetes. Appele seulement quand la generation est a jour. */
+async function nettoyerAncienne() {
+  let curseur = null;
+  for (;;) {
+    const docs = await requeteFiches(curseur);
+    if (!docs.length) break;
+    const vider = [];
+    for (let i = 0; i < docs.length; i++) {
+      const d = docs[i], h = d.name.slice(d.name.lastIndexOf('/') + 1);
+      try { await dechiffrer(lireChampFb(d, 'donnees'), h); } catch (e) { vider.push(d.name); }
+    }
+    const der = docs[docs.length - 1];
+    curseur = { maj: lireChampFb(der, 'maj'), nom: der.name };
+    for (let i = 0; i < vider.length; i += LOT_ENVOI)
+      await fbDonnees(':commit', { writes: vider.slice(i, i + LOT_ENVOI).map(nom => ({ update: { name: nom,
+        fields: { supprime: { booleanValue: true }, taille: fbEntier(0), donnees: fbTexte('') } } })) });
+    if (docs.length < LOT_LECTURE) break;
+  }
+  SYN().aNettoyer = false; save(true);
+}
+
 /* Avant un rechargement (v4.17, v4.25) : la file part d'abord, 6 secondes au plus. Sans reseau
    elle reste dans localStorage et partira au prochain lancement. */
 function avantDepart() {
@@ -4754,8 +4907,9 @@ async function syncCreerCoffre(phrase) {
   const cles = await tirerCles(phrase, sel, ITERATIONS);
   const temoin = await chiffrer(TEMOIN, 'temoin', cles);
   await fbDonnees(':commit', { writes: [{ update: { name: nomDoc('/coffre/cle'),
-    fields: { sel: fbTexte(versB64(sel)), iterations: fbEntier(ITERATIONS), temoin: fbTexte(temoin), format: fbEntier(1) } }, currentDocument: { exists: false } }] });
+    fields: { sel: fbTexte(versB64(sel)), iterations: fbEntier(ITERATIONS), temoin: fbTexte(temoin), format: fbEntier(1), generation: fbEntier(1) } }, currentDocument: { exists: false } }] });
   await garderCles(cles);
+  SYN().generation = 1;
   activer();
   SY.memo = instantaneSync(DB);
   SYN().file = Object.keys(SY.memo); SYN().curseur = null; SYN().finBloc = 0;
@@ -4835,7 +4989,7 @@ async function syncDeconnecter() {
   if (!confirm((n ? n + ' modification' + (n > 1 ? 's' : '') + ' n’' + (n > 1 ? 'ont' : 'a') + ' pas encore été envoyée' + (n > 1 ? 's' : '') + ' : elle' + (n > 1 ? 's' : '') + ' ne resteront que sur cet appareil.\n\n' : '') +
     'Se déconnecter de cet appareil ? Tes données restent sur cet appareil, elles ne seront plus synchronisées.')) return;
   const y = SYN();
-  Object.assign(y, { actif: false, uid: '', jetonRenouvellement: '', file: [], curseur: null, finBloc: 0, enPause: '', pauseCode: '', pauseLe: '', synchroLe: 0, derniereCopie: '' });
+  Object.assign(y, { actif: false, uid: '', jetonRenouvellement: '', file: [], curseur: null, finBloc: 0, enPause: '', pauseCode: '', pauseLe: '', synchroLe: 0, derniereCopie: '', generation: 1, reconcilier: false, aNettoyer: false });
   SY.jeton = ''; SY.cles = null; SY.memo = null; SY.empreintes = {};
   clearTimeout(SY.minuterie);
   try { await coffreEffacer('cles', 'compte'); } catch (e) {}
@@ -4853,6 +5007,8 @@ function messageErreurSync(err) {
     quota: 'La limite du jour de Firebase est atteinte. Réessaie demain.',
     reconnexion: 'Ta connexion a expiré : reconnecte-toi.',
     autreCompte: 'Cet appareil est relié à un autre compte. Déconnecte-le d’abord dans les réglages.',
+    pause: 'La synchronisation est en pause : règle d’abord ce qu’elle demande dans les réglages.',
+    precondition: 'Ton autre appareil vient de changer quelque chose en même temps. Réessaie dans un instant.',
     saisie: err && err.message
   })[c] || 'La synchronisation n’a pas marché. Réessaie, puis préviens Guy si cela continue.';
 }
@@ -4889,13 +5045,15 @@ function rgSync(e) {
         '<div class="rg-boutons"><button class="cn-btn-secondaire rg-danger" data-act="syncConfirmerSuppr">Supprimer ' + nombreFr(n) + ' fiches sur tous tes appareils</button>' +
         '<button class="cn-btn-secondaire" data-act="syncAnnulerSuppr">Annuler les suppressions</button></div>';
     }
+    if (y.pauseCode === 'phrase') h += '<div class="rg-boutons"><button class="cn-btn-principal" data-act="syncActiver">Taper la nouvelle phrase</button></div>';
     if (['reconnexion', 'cles'].indexOf(y.pauseCode) >= 0) h += '<div class="rg-boutons"><button class="cn-btn-principal" data-act="syncActiver">Me reconnecter</button></div>';
     h += '<div class="cn-mini rg-aide">Compte : ' + esc(y.email) + '</div>' +
       '<div class="rg-ligne"><label class="cn-champ"><span>Nom de cet appareil</span>' + entree('nomAppareil', e.nomAppareil, 'maxlength="40"') + '</label>' +
       '<button class="cn-btn-secondaire" data-act="syncNom">Enregistrer</button></div>' +
       '<div class="rg-boutons"><button class="cn-btn-lien" data-act="syncMaintenant">Synchroniser maintenant</button>' +
       '<button class="cn-btn-lien" data-act="syncCorbeille">Corbeille</button><button class="cn-btn-lien" data-act="syncCopies">Restaurer une copie</button></div>' +
-      '<div class="rg-boutons"><button class="cn-btn-lien" data-act="syncDeconnecter">Se déconnecter de cet appareil</button></div>';
+      '<div class="rg-boutons">' + (y.pauseCode ? '' : '<button class="cn-btn-lien" data-act="syncPhrase">Changer de phrase secrète</button>') +
+      '<button class="cn-btn-lien" data-act="syncDeconnecter">Se déconnecter de cet appareil</button></div>';
   }
   if (e.copiesLocales && e.copiesLocales.length) h += '<div class="cn-mini rg-aide">Données de cet appareil d’avant la synchronisation, gardées 30 jours :</div><div class="rg-boutons">' +
     e.copiesLocales.map(k => '<button class="cn-btn-lien" data-act="syncCopieLocale" data-x="' + k + '">' + esc(dateLisible(dateLocale(k)) + ' à ' + heureFr(k)) + '</button>').join('') + '</div>';
@@ -4908,7 +5066,8 @@ function rgSync(e) {
 }
 FEUILLES.sync = {
   titre: () => 'Synchronisation',
-  init: e => Object.assign(e, { etape: 'compte', email: SYN().email, mdp: '', phrase: '', phrase2: '', note: false, erreur: '', enCours: false, coffre: null, cles: null, nb: null }),
+  /* Phrase changee sur l'autre appareil (v5.3) : la connexion tient toujours, seule la phrase est demandee. */
+  init: e => Object.assign(e, { etape: SYN().actif && SYN().pauseCode === 'phrase' ? 'phrase' : 'compte', email: SYN().email, mdp: '', phrase: '', phrase2: '', note: false, erreur: '', enCours: false, coffre: null, cles: null, nb: null }),
   corps: e => {
     const ap = SYN().appareil.nom || nomAppareilDefaut(), att = e.enCours ? ' disabled' : '';
     const champ2 = (lib, html) => '<label class="cn-champ"><span>' + lib + '</span>' + html + '</label>';
@@ -4926,14 +5085,39 @@ FEUILLES.sync = {
         '<label class="cn-ligne fi-coche"><span>J’ai noté ma phrase secrète dans un endroit sûr</span><input type="checkbox" data-k="note"' + (e.note ? ' checked' : '') + '></label>' +
         '<button class="btn grand" data-act="syncContinuer"' + att + '>Activer la synchronisation</button>';
     } else if (e.etape === 'phrase') {
-      h += '<div class="cn-petit sy-intro">Ton compte est déjà protégé par une phrase secrète. Tape-la pour relire tes données.</div>' +
+      h += '<div class="cn-petit sy-intro">' + (SYN().pauseCode === 'phrase' ? 'Ta phrase secrète a été changée sur ton autre appareil. Tape la nouvelle pour reprendre la synchronisation.'
+          : 'Ton compte est déjà protégé par une phrase secrète. Tape-la pour relire tes données.') + '</div>' +
         champ2('Phrase secrète', entree('phrase', e.phrase, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false"')) +
-        '<button class="btn grand" data-act="syncContinuer"' + att + '>Continuer</button>';
+        '<button class="btn grand" data-act="syncContinuer"' + att + '>Continuer</button>' +
+        '<div class="rg-boutons"><button class="cn-btn-lien" data-act="syncOublie"' + att + '>J’ai oublié ma phrase secrète</button></div>';
     } else if (e.etape === 'remplacer') {
       h += '<div class="erreur">Les données de cet ' + esc(ap) + ' vont être remplacées par celles de ton compte' + (e.nb !== null ? ' (' + nombreFr(e.nb) + ' fiches)' : '') + '. Une copie de cet ' + esc(ap) + ' est gardée 30 jours.</div>' +
         '<button class="btn danger large" data-act="syncContinuer"' + att + '>Remplacer les données de cet ' + esc(ap) + '</button>';
     }
     if (e.enCours) h += '<div class="cn-chargement"></div><div class="cn-mini">' + (e.etape === 'remplacer' ? 'Réception de tes données…' : e.etape === 'compte' ? 'Connexion…' : 'Vérification de la phrase, quelques secondes…') + '</div>';
+    return h + erreurHtml(e.erreur);
+  }
+};
+/* Nouvelle phrase secrete (v5.3) : « Changer » depuis les Reglages, « Repartir » depuis la
+   connexion quand la phrase est oubliee (etat.repartir). */
+FEUILLES.phrase = {
+  titre: e => e.repartir ? 'Repartir de cet appareil' : 'Changer de phrase secrète',
+  init: e => Object.assign(e, { phrase: '', phrase2: '', note: false, erreur: '', enCours: false }),
+  corps: e => {
+    const ap = esc(SYN().appareil.nom || nomAppareilDefaut()), att = e.enCours ? ' disabled' : '';
+    const champ2 = (lib, html) => '<label class="cn-champ"><span>' + lib + '</span>' + html + '</label>';
+    const ph = 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false"';
+    let h = e.repartir
+      ? '<div class="cn-petit sy-intro">Sans ta phrase, tes données en ligne sont illisibles. Les données de cet ' + ap + ' vont devenir celles de ton compte, protégées par une nouvelle phrase.</div>' +
+        '<div class="note">Sur ton autre appareil, tape ensuite la nouvelle phrase : ce qu’il est seul à avoir sera gardé et renvoyé.</div>'
+      : '<div class="cn-petit sy-intro">Toutes tes fiches vont être chiffrées à nouveau avec ta nouvelle phrase. Garde l’appli ouverte pendant ce temps.</div>' +
+        '<div class="note">Sur ton autre appareil, l’appli te demandera la nouvelle phrase à sa prochaine ouverture.</div>';
+    h += champ2('Nouvelle phrase secrète (12 caractères au moins)', entree('phrase', e.phrase, ph)) +
+      champ2('La même, une seconde fois', entree('phrase2', e.phrase2, ph)) +
+      '<div class="erreur">Sans elle, personne ne pourra relire tes données en ligne, pas même Guy. Les copies des jours précédents ne pourront plus être restaurées.</div>' +
+      '<label class="cn-ligne fi-coche"><span>J’ai noté ma nouvelle phrase secrète dans un endroit sûr</span><input type="checkbox" data-k="note"' + (e.note ? ' checked' : '') + '></label>' +
+      '<button class="btn grand" data-act="phraseValider"' + att + '>' + (e.repartir ? 'Repartir de cet ' + ap : 'Changer de phrase secrète') + '</button>';
+    if (e.enCours) h += '<div class="cn-chargement"></div><div class="cn-mini">Chiffrement de tes fiches, cela peut prendre une minute…</div>';
     return h + erreurHtml(e.erreur);
   }
 };
@@ -4985,7 +5169,7 @@ const ACTIONS_SYNC = {
         if (!/^\S+@\S+\.\S+$/.test(String(e.email || '').trim()) || !e.mdp) throw erreurSync('saisie', 'Indique ton e-mail et ton mot de passe.');
         const coffre = await syncConnecter(String(e.email).trim(), e.mdp);
         e.mdp = '';
-        if (SYN().actif && (SY.cles || await chargerCles())) { leverPause(); synchroniser(); return fini('Synchronisation reprise'); }
+        if (SYN().actif && SYN().pauseCode !== 'phrase' && (SY.cles || await chargerCles())) { leverPause(); synchroniser(); return fini('Synchronisation reprise'); }
         if (SYN().actif && !coffre) throw erreurSync('autre');
         e.coffre = coffre; e.etape = coffre ? 'phrase' : 'nouveau';
       } else if (e.etape === 'nouveau') {
@@ -4998,9 +5182,19 @@ const ACTIONS_SYNC = {
         e.phrase = e.phrase2 = '';
         return fini('Synchronisation activée : tes fiches partent, tu peux continuer à utiliser l’appli');
       } else if (e.etape === 'phrase') {
-        const cles = await syncOuvrirCoffre(e.coffre, e.phrase);
+        if (!e.coffre) {
+          try { e.coffre = await fbDonnees(cheminCompte() + '/coffre/cle'); }
+          catch (err) { if (err.code === 'reconnexion') e.etape = 'compte'; throw err; }
+        }
+        const cles = await syncOuvrirCoffre(e.coffre, e.phrase), g = generationDe(lireChampFb(e.coffre, 'generation'));
         e.phrase = '';
-        if (SYN().actif) { await garderCles(cles); leverPause(); synchroniser(); return fini('Synchronisation reprise'); }
+        if (SYN().actif) {
+          const nouvelle = g !== SYN().generation;
+          if (nouvelle) { SYN().generation = g; SYN().reconcilier = true; SYN().aNettoyer = false; SYN().derniereCopie = ''; }
+          await garderCles(cles); leverPause(); synchroniser();
+          return fini(nouvelle ? 'Nouvelle phrase acceptée : tes données se remettent à jour' : 'Synchronisation reprise');
+        }
+        SYN().generation = g;
         e.cles = cles;
         if (aDesDonnees() || aDesDemos()) { e.nb = await compterFiches(); e.etape = 'remplacer'; }
         else { await activerDepuisCompte(cles, await compterFiches()); return fini('Synchronisation activée : tes données sont arrivées'); }
@@ -5008,6 +5202,40 @@ const ACTIONS_SYNC = {
         await activerDepuisCompte(e.cles, e.nb);
         return fini('Synchronisation activée : tes données sont arrivées');
       }
+    } catch (err) { e.erreur = messageErreurSync(err); }
+    e.enCours = false;
+    if (haut() === s) redessiner();
+  },
+  syncPhrase: () => {
+    if (!cryptoDispo()) { toast('Cet appareil ne permet pas le chiffrement. Préviens Guy.', 4000); return; }
+    ouvrir('phrase', { repartir: false });
+  },
+  syncOublie: () => {
+    const e = haut().etat;
+    if (!aDesDonnees() || aDesDemos()) {
+      e.erreur = 'Sans ta phrase, il faut repartir de l’appareil qui a tes données : dans ses réglages, « Changer de phrase secrète », ou « J’ai oublié ma phrase secrète » à la connexion.';
+      redessiner(); return;
+    }
+    ouvrir('phrase', { repartir: true });
+  },
+  phraseValider: async () => {
+    const s = haut(), e = s.etat, p = String(e.phrase || '');
+    if (e.enCours) return;
+    e.erreur = p.length < 12 ? 'La phrase secrète doit faire au moins 12 caractères.'
+      : p !== e.phrase2 ? 'Les deux phrases ne sont pas identiques.'
+      : !e.note ? 'Coche la case pour confirmer que tu as noté ta nouvelle phrase secrète.'
+      : aDesDemos() ? 'Retire d’abord les données de démonstration.'
+      : e.repartir && !aDesDonnees() ? 'Cet appareil n’a pas de données : repars de celui qui les a.' : '';
+    if (e.erreur) { redessiner(); return; }
+    e.enCours = true; redessiner();
+    try {
+      await nouvellePhrase(p, !!e.repartir);
+      e.phrase = e.phrase2 = '';
+      const i = PILE.findIndex(x => x.type === 'sync' || x.type === 'phrase');
+      if (i >= 0) fermer(PILE.length - i);
+      rendreVues();
+      toast(e.repartir ? 'C’est reparti depuis cet appareil. Sur l’autre, tape la nouvelle phrase.' : 'Nouvelle phrase secrète en place. Tape-la sur ton autre appareil à sa prochaine ouverture.', 5000);
+      return;
     } catch (err) { e.erreur = messageErreurSync(err); }
     e.enCours = false;
     if (haut() === s) redessiner();
