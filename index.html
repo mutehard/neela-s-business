@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3w9e7MTMREV6ORVkxUcAwukjeVRVo+l7qB5NQDszj1Q='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qYNUyrZbAaDe7W6+0Uhu6Ny5DTa7eUiPZLmOt2yRpwE='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v6.2</title>
+<title>Chez Nini v6.3</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -984,6 +984,20 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 .as-saisie .cn-zone-texte { min-height: 64px; width: 100%; box-sizing: border-box; resize: vertical; }
 .as-boutons { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
 .as-boutons .cn-btn-principal { margin-left: auto; height: 48px; }
+
+
+.as-vinted { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 0 0 16px; flex-wrap: wrap; background: var(--cn-papier); }
+.as-vinted .cn-btn-secondaire { height: 44px; }
+.vt-etiquette { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.vt-carte { border: var(--cn-filet); background: var(--cn-papier); padding: 12px 14px; margin-bottom: 8px; }
+.vt-carte .cn-surtitre { margin-bottom: 4px; }
+.vt-st { margin-top: 12px; }
+.vt-chiffres { margin: 0 0 4px; font-size: 16px; }
+.vt-liens { list-style: none; margin: 8px 0 0; padding: 0; }
+.vt-liens li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px solid rgba(31, 29, 61, 0.12); }
+.vt-liens a { flex: 1 1 60%; min-width: 0; color: inherit; overflow-wrap: anywhere; }
+.vt-prix { font-family: var(--cn-titre); font-weight: 900; white-space: nowrap; }
+.vt-gain { margin: 12px 0 0; padding-top: 10px; border-top: var(--cn-filet); font-size: 17px; }
 .as-demander { display: flex; align-items: center; text-align: left; margin: 10px 0 4px; }
 .cn-onglets .nom-asso { display: block; max-width: 100%; padding: 0 4px; box-sizing: border-box; text-align: center; }
 .acc-mot .mot-carte { background: var(--cn-rose); padding: 14px 16px; }
@@ -1045,11 +1059,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '6.2';
+const VERSION = '6.3';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '6.3', titre: 'Margaux regarde sur Vinted',
+    texte: 'Tu hésites à acheter un vêtement ? Décris-le à Margaux (« manteau Okaïdi 4 ans à 3 € ») et touche « Regarder sur Vinted » : elle te montre les prix des annonces, tes propres ventes et ton gain probable. 5 recherches par jour.' },
   { v: '6.2', titre: 'Margaux voit plus loin',
     texte: 'En plus de tes chiffres, Margaux te donne maintenant ses conseils d’entrepreneuse : gagner plus en moins de temps, organiser ta semaine, bien utiliser Vinted (lots, favoris, offres), les grandes lignes pour déclarer ton activité. Pose-lui la question !' },
   { v: '6.1', titre: 'Le bouton + a bougé',
@@ -1225,7 +1241,8 @@ const ICONES = {
   valider: ['M5 12l5 5 9-10', 2], fermer: ['M6 6l12 12M18 6L6 18', 1.8], bas: ['M6 9l6 6 6-6', 2], droite: ['M9 6l6 6-6 6', 2],
   micro: ['<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>', 1.8],
   photo: ['<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', 1.8],
-  stop: ['<rect x="7" y="7" width="10" height="10"/>', 1.8]
+  stop: ['<rect x="7" y="7" width="10" height="10"/>', 1.8],
+  loupe: ['<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', 1.8]
 };
 function ico(nom, cls) {
   const d = ICONES[nom], dessin = d[0].charAt(0) === '<' ? d[0] : '<path d="' + d[0] + '"/>';
@@ -1304,7 +1321,7 @@ function erreurIA(message, type, secondes) {
   const e = new Error(message); e.type = type; e.secondes = secondes || 0; return e;
 }
 
-async function groqAppel(body, emploi) {
+async function groqAppel(body, emploi, opts) {
   const cle = (S().apiKey || '').trim();
   if (!cle) throw erreurIA('Aucune clé Groq : ajoute-la dans les réglages, ou remplis l\'annonce toi-même.', 'cle');
   const reste = verrouRestant(body.model);
@@ -1330,7 +1347,7 @@ async function groqAppel(body, emploi) {
   let j = null; try { j = JSON.parse(txt); } catch (e) {}
   if (res.ok) {
     if (j && j.usage && j.usage.total_tokens) resa.n = j.usage.total_tokens;
-    if (j) apprendreDe(body, j.usage);
+    if (j && !(opts && opts.sansApprendre)) apprendreDe(body, j.usage);
     noterEchange(body.model, emploi, 200, detailJetons(j && j.usage));
     save();
     return j;
@@ -1479,7 +1496,7 @@ const MODES_PAIEMENT = ['Espèces', 'Virement', 'Wero', 'PayPal', 'Autre'];
 const TYPES_CONTENANT = ['Boîte', 'Bac tissu', 'Bac plastique', 'Autre'];
 const MODELES_DEFAUT = { texte: 'openai/gpt-oss-20b', vision: 'qwen/qwen3.8-27b', transcription: 'whisper-large-v3-turbo', associee: 'openai/gpt-oss-120b' };
 /* Etats techniques : jamais exportes, conserves a l'import (la cle API en premier). */
-const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync', 'motDuJourEtat'];
+const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync', 'motDuJourEtat', 'vintedEtat'];
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
@@ -1506,7 +1523,7 @@ function nouvelleBase() {
       derniereOrigine: 'don', dernierDeposantId: '',
       lastExport: 0, remindAfter: 0, accueilFait: false, versionVue: '',
       journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: [], sync: nouvelleSync(),
-      motDuJourEtat: nouveauMotDuJour()
+      motDuJourEtat: nouveauMotDuJour(), vintedEtat: { jour: '', n: 0 }
     },
     contenants: [], deposants: [], articles: [], ventes: [], regularisations: [], reglements: [], corbeille: []
   };
@@ -2554,6 +2571,8 @@ function assainirBase(b, garderTech) {
     const md = objetSimple(s.motDuJourEtat);
     N.motDuJourEtat = { jour: versDate(md.jour), angle: versTexte(md.angle, 20), titre: versTexte(md.titre, 80), texte: versTexte(md.texte, 600),
       refs: versListe(md.refs, x => versTexte(x, 8)).slice(0, 8), masque: versBool(md.masque), discute: versBool(md.discute), essaiLe: Math.max(0, versEntier(md.essaiLe, 0)) };
+    const ve = objetSimple(s.vintedEtat);
+    N.vintedEtat = { jour: versDate(ve.jour), n: Math.max(0, Math.min(99, versEntier(ve.n, 0))) };
     const y = objetSimple(s.sync), ap = objetSimple(y.appareil), cu = objetSimple(y.curseur);
     N.sync = { actif: versBool(y.actif), projet: versTexte(y.projet, 100), cleWeb: versTexte(y.cleWeb, 100), email: versTexte(y.email, 200),
       uid: versTexte(y.uid, 128), jetonRenouvellement: versTexte(y.jetonRenouvellement, 2000),
@@ -3231,6 +3250,144 @@ function messageErreurAssociee(type, secondes, parJour, nom) {
   return nom + ' n’a pas pu répondre, réessaie.';
 }
 
+
+/* ---- Regarder sur Vinted (v6.3, spec 17). Tout ce qui est calcule ici l'est sur l'appareil : le prix
+   d'achat lu dans la phrase, les ventes semblables de Neela, puis, apres la recherche de Groq, les
+   annonces gardees (vrais liens vinted.fr seulement) et les chiffres de la carte. L'IA ne fournit
+   que les lignes ANNONCE et son avis ; aucun chiffre de la carte ne vient d'elle. */
+const VINTED_PAR_JOUR = 5;
+const RE_ANNONCE_VINTED = /^https:\/\/(?:www\.)?vinted\.fr\/items\/(\d{3,15})(?:-[a-z0-9%\-]*)?\/?$/i;
+/* Prix d'achat : « à 3 € », « 3€ », « 2,50 euros », « pour 2,50 ». Jamais une taille (« 4 ans »). */
+function prixAchatDeLaQuestion(q) {
+  const t = String(q || '').replace(/\u00a0/g, ' ');
+  let m = t.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euros?\b|eur\b)/i);
+  if (!m) m = t.match(/(?:^|\s)(?:à|a|pour|payé|paye)\s+(\d{1,3}(?:[.,]\d{1,2})?)(?!\s*(?:[.,]\d|\d|ans?\b|mois\b|cm\b|m\b|%))/i);
+  if (!m) return null;
+  const c = Math.round(parseFloat(m[1].replace(',', '.')) * 100);
+  return c >= 10 && c <= 50000 ? c : null;
+}
+function medianeCentimes(l) {
+  const p = l.slice().sort((x, y) => x - y), m = p.length;
+  if (!m) return null;
+  return m % 2 ? p[(m - 1) / 2] : Math.round((p[m / 2 - 1] + p[m / 2]) / 2);
+}
+/* Ventes semblables : articles vendus qui ont TOUS les mots utiles de la description (et sa taille s'il
+   y en a une) ; au moins un mot, sinon « 4 ans » seul prendrait toute la boutique. */
+function ventesSemblables(q, base, tailles, nom) {
+  const vendus = { contenants: base.contenants || [], articles: base.articles.filter(a => a.statut === 'vendu') };
+  const r = articlesDeLaQuestion(q, vendus, tailles, 1000, nom);
+  if (!r.mots.length) return { n: 0, mediane: null, delai: null, articles: [] };
+  const colle = (f, m) => f.indexOf(m) >= 0 || (m.length > 3 && /[sx]$/.test(m) && f.indexOf(m.slice(0, -1)) >= 0);
+  const l = r.articles.filter(a => { const f = normaliserTexte([a.titre, a.marque, a.categorie, a.couleur, a.genre, a.matiere].join(' ')); return r.mots.every(m => colle(f, m)); })
+    .filter(a => (a.prixVente || a.prixAffiche) > 0)
+    .sort((a, b) => String(b.venduLe).localeCompare(String(a.venduLe)));
+  const prix = l.map(a => a.prixVente || a.prixAffiche);
+  const jours = l.map(a => joursEntre(a.enLigneDepuis, a.venduLe)).filter(x => x !== null && x >= 0);
+  return { n: l.length, mediane: medianeCentimes(prix), delai: jours.length ? Math.round(jours.reduce((x, y) => x + y, 0) / jours.length) : null, articles: l.slice(0, 10) };
+}
+function ligneVenteIA(a) {
+  const j = joursEntre(a.enLigneDepuis, a.venduLe);
+  return [a.titre || '(sans titre)', a.taille, a.marque, 'vendu ' + euros(a.prixVente || a.prixAffiche), j !== null && j >= 0 ? 'en ' + j + ' j' : ''].filter(Boolean).join(' · ');
+}
+/* Lecture de la reponse : lignes « ANNONCE | prix | etat | lien », puis « AVIS ». */
+function lirePrixTexte(v) {
+  const m = String(v || '').replace(/\u00a0/g, ' ').match(/(\d{1,4}(?:[.,]\d{1,2})?)/);
+  return m ? Math.round(parseFloat(m[1].replace(',', '.')) * 100) : null;
+}
+function titreDuLien(lien) {
+  const m = String(lien).match(/\/items\/\d+-([^/?#]+)/);
+  if (!m) return 'Annonce Vinted';
+  let t = m[1];
+  try { t = decodeURIComponent(t); } catch (e) {}
+  t = t.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  return t ? couperAuMot(t.charAt(0).toUpperCase() + t.slice(1), 70) : 'Annonce Vinted';
+}
+function lireReponseVinted(texte) {
+  const lignes = String(texte || '').replace(/\r/g, '').split('\n');
+  const annonces = [], vus = {};
+  let avis = [], dansAvis = false;
+  lignes.forEach(l => {
+    const nette = l.replace(/^[\s>*\-•|]+/, '').trim();
+    if (/^annonce\b/i.test(nette)) {
+      const p = nette.split('|').map(x => x.trim());
+      const lien = (p.slice(1).find(x => /https?:\/\//i.test(x)) || '').replace(/^[<(\[]+|[>)\].,;]+$/g, '').replace(/^http:/i, 'https:').split(/[?#]/)[0];
+      const m = lien.match(RE_ANNONCE_VINTED), prix = lirePrixTexte(p[1]);
+      if (m && prix !== null && prix >= 50 && prix <= 50000 && !vus[m[1]] && annonces.length < 10) {
+        vus[m[1]] = true;
+        const etat = p.slice(2).find(x => x && !/https?:\/\//i.test(x)) || '';
+        annonces.push({ prix: prix, etat: versTexte(etat, 40), lien: lien, titre: titreDuLien(lien) });
+      }
+      return;
+    }
+    if (/^#*\s*\**avis\b\**\s*:?\s*$/i.test(nette)) { dansAvis = true; avis = []; return; }
+    if (/^#*\s*\**avis\s*\**\s*:/i.test(nette)) { dansAvis = true; avis = [nette.replace(/^#*\s*\**avis\s*\**\s*:\s*\**\s*/i, '')]; return; }
+    if (dansAvis) avis.push(l);
+  });
+  let a = avis.join('\n').trim();
+  if (!a) a = lignes.filter(l => !/^[\s>*\-•|]*annonce\b/i.test(l)).join('\n').trim();
+  return { annonces: annonces, avis: couperAuMot(a.replace(/\n{3,}/g, '\n\n'), 900) };
+}
+function statsPrix(annonces) {
+  const p = annonces.map(a => a.prix);
+  return p.length ? { n: p.length, min: Math.min.apply(null, p), max: Math.max.apply(null, p), mediane: medianeCentimes(p) } : { n: 0, min: null, max: null, mediane: null };
+}
+/* Gain probable (spec 17.7) : ses ventes d'abord (3 au moins), sinon les prix demandes sur Vinted. */
+function gainProbable(prixAchat, ventes, stats) {
+  if (prixAchat === null || prixAchat === undefined) return null;
+  const base = ventes && ventes.n >= 3 ? 'ventes' : stats && stats.n ? 'vinted' : '';
+  if (!base) return null;
+  const ref = base === 'ventes' ? ventes.mediane : stats.mediane;
+  return { gain: Math.round((ref - prixAchat) / 50) * 50, base: base, n: base === 'ventes' ? ventes.n : stats.n };
+}
+function recherchesVintedRestantes(etat, auj) {
+  const e = etat || {};
+  return Math.max(0, VINTED_PAR_JOUR - (e.jour === auj ? (e.n || 0) : 0));
+}
+/* Pourquoi le bouton est grise ('' s'il est actif). */
+function raisonVintedImpossible(o) {
+  if (!o.cle) return 'Ajoute la clé Groq dans les réglages.';
+  if (!/gpt-oss/i.test(o.modele || '')) return 'Choisis un modèle gpt-oss pour les conseils : lui seul sait chercher sur le web.';
+  if (o.enLigne === false) return 'Pas de connexion internet.';
+  if (!o.restantes) return 'Les ' + VINTED_PAR_JOUR + ' recherches Vinted du jour sont faites. À demain !';
+  if (!String(o.texte || '').trim()) return 'Décris l’article dans le champ, par exemple « manteau Okaïdi 4 ans à 3 € ».';
+  return '';
+}
+const PROMPT_VINTED = `Tu es {{NOM}}, l'associée de Neela dans « {{BOUTIQUE}} », sa boutique Vinted de vêtements de bébé et d'enfant de seconde main. Tu la tutoies ; tu es chaleureuse, franche et concrète, jamais de reproche.
+
+Neela hésite à acheter un vêtement pour le revendre. Ta mission :
+1. Cherche sur vinted.fr des annonces du même type de vêtement, de la même taille, de préférence de la même marque (requêtes du type site:vinted.fr …). Trois recherches au plus.
+2. Écris ce que tu as trouvé, une annonce par ligne, 10 au plus, exactement sous cette forme :
+ANNONCE | prix affiché | état | lien complet (https://www.vinted.fr/items/…)
+N'invente jamais une annonce, un prix ou un lien : seulement ce que tu as lu. Si tu n'as rien trouvé, n'écris aucune ligne ANNONCE.
+3. Puis une ligne « AVIS », et en dessous ton conseil à Neela (120 mots au plus, un ou deux emojis au plus) : ça vaut le coup ou non, pourquoi, et une action. Appuie-toi d'abord sur SES VENTES (ce qui se vend vraiment chez elle), puis sur les annonces (des prix demandés, pas des prix de vente, parfois anciennes). Si le prix d'achat manque, dis jusqu'à combien elle peut payer pour gagner quelque chose. Ne calcule ni médiane ni moyenne : l'appli les affiche.
+Pas de tableau, pas de titre.
+
+{{VINTED}}`;
+function promptVinted(o) {
+  const i = PROMPT_ASSOCIEE.indexOf('## Comment marche Vinted'), j = PROMPT_ASSOCIEE.indexOf('## Le cadre en France');
+  const r = { NOM: o.nom, BOUTIQUE: o.boutique || 'Chez Nini', VINTED: i >= 0 && j > i ? PROMPT_ASSOCIEE.slice(i, j).trim() : '' };
+  return PROMPT_VINTED.replace(/\{\{(\w+)\}\}/g, (x, k) => r[k] !== undefined ? r[k] : x);
+}
+function messageVinted(o) {
+  const v = o.ventes;
+  return 'ARTICLE QUE NEELA HÉSITE À ACHETER : ' + String(o.description || '').trim() +
+    '\nPRIX D’ACHAT : ' + (o.prixAchat !== null && o.prixAchat !== undefined ? euros(o.prixAchat) : 'non précisé') +
+    '\n\nSES VENTES SEMBLABLES (prix de vente réels) : ' + (v && v.n
+      ? v.n + ' vente' + (v.n > 1 ? 's' : '') + ', médiane ' + euros(v.mediane) + (v.delai !== null ? ', vendu en ' + v.delai + ' j en moyenne' : '') + '\n' + v.articles.map(ligneVenteIA).join('\n')
+      : 'aucune');
+}
+/* Carte gardee dans la conversation : relue depuis IndexedDB, donc assainie comme une donnee importee. */
+function assainirCarteVinted(c) {
+  if (!c || typeof c !== 'object') return null;
+  const cent = (x, max) => { const n = versEntier(x, -1); return n >= 0 && n <= max ? n : null; };
+  const annonces = (Array.isArray(c.annonces) ? c.annonces : []).filter(a => a && typeof a === 'object' && RE_ANNONCE_VINTED.test(String(a.lien || '')) && cent(a.prix, 50000) !== null)
+    .slice(0, 10).map(a => ({ prix: cent(a.prix, 50000), etat: versTexte(a.etat, 40), lien: String(a.lien), titre: versTexte(a.titre, 80) || 'Annonce Vinted' }));
+  const v = c.ventes && typeof c.ventes === 'object' ? c.ventes : {};
+  const g = c.gain && typeof c.gain === 'object' ? c.gain : null;
+  return { annonces: annonces, stats: statsPrix(annonces), prixAchat: cent(c.prixAchat, 50000),
+    ventes: { n: Math.max(0, versEntier(v.n, 0)), mediane: cent(v.mediane, 500000), delai: cent(v.delai, 100000) },
+    gain: g && (g.base === 'ventes' || g.base === 'vinted') ? { gain: versEntier(g.gain, 0), base: g.base, n: Math.max(0, versEntier(g.n, 0)) } : null };
+}
 /* </METIER> */
 
 /* =========================================================================
@@ -3886,7 +4043,13 @@ async function assoCharger() {
     db.close();
     if (Array.isArray(l) && !ASSO.messages.length) {
       ASSO.messages = l.filter(m => m && typeof m === 'object' && typeof m.texte === 'string')
-        .map(m => ({ role: m.role === 'neela' ? 'neela' : 'associee', texte: m.texte.slice(0, 1200), refs: versListe(m.refs, x => versTexte(x, 8)).slice(0, 8), t: versEntier(m.t, 0) }));
+        .map(m => { const o = { role: m.role === 'neela' ? 'neela' : 'associee', texte: m.texte.slice(0, 1200), refs: versListe(m.refs, x => versTexte(x, 8)).slice(0, 8), t: versEntier(m.t, 0) };
+        if (m.role === 'neela' && m.vinted === true) o.vinted = true;
+        if (m.role !== 'neela' && m.vinted) { const c = assainirCarteVinted(m.vinted); if (c) o.vinted = c; }
+        return o; });
+      /* Question restee sans reponse (appli fermee pendant l'attente, v6.3) : elle revient dans le champ. */
+      const fin = ASSO.messages[ASSO.messages.length - 1];
+      if (fin && fin.role === 'neela') { ASSO.messages.pop(); if (!ASSO.texte) ASSO.texte = fin.texte; }
       ASSO.defiler = true;
       if (ONGLET === 'associee') rendreAssociee();
     }
@@ -3904,10 +4067,24 @@ function decompteAssociee(n) { return texteDecompte(n).replace('L’assistant', 
 function avatarAssociee(nom, cls) { return '<div class="as-avatar' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + esc(nom.charAt(0).toUpperCase()) + '</div>'; }
 /* Texte de l'IA : echappe, gras **…** garde, retours a la ligne. */
 function texteBulle(t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
+function carteVinted(c) {
+  const st = c.stats, v = c.ventes;
+  let h = '<div class="vt-carte"><div class="cn-surtitre">Sur Vinted</div>';
+  if (!st.n) h += '<p class="vt-chiffres">Aucune annonce trouvée.</p>';
+  else h += '<p class="vt-chiffres">' + st.n + ' annonce' + (st.n > 1 ? 's' : '') + (st.n > 1 ? ' · de ' + euros(st.min) + ' à ' + euros(st.max) + ' · médiane <b>' + euros(st.mediane) + '</b>' : ' · ' + euros(st.min)) + '</p>' +
+    '<p class="petit doux">' + (st.n < 3 ? 'Trop peu d’annonces pour une fourchette fiable. ' : '') + 'Prix demandés, pas des prix de vente.</p>' +
+    '<ul class="vt-liens">' + c.annonces.map(a => '<li><a href="' + esc(a.lien) + '" target="_blank" rel="noopener noreferrer">' + esc(a.titre) + '</a><span class="vt-prix">' + euros(a.prix) + '</span>' + (a.etat ? '<span class="petit doux">' + esc(a.etat) + '</span>' : '') + '</li>').join('') + '</ul>';
+  h += '<div class="cn-surtitre vt-st">Tes ventes</div><p class="vt-chiffres">' + (v.n
+    ? v.n + ' vente' + (v.n > 1 ? 's' : '') + ' semblable' + (v.n > 1 ? 's' : '') + ' · médiane <b>' + euros(v.mediane) + '</b>' + (v.delai !== null ? ' · vendu en ' + v.delai + ' j en moyenne' : '')
+    : 'Aucune vente semblable pour l’instant.') + '</p>';
+  if (c.gain) h += '<p class="vt-gain">Gain probable : ' + (c.gain.gain < 0 ? 'perte d’environ ' + euros(-c.gain.gain) : 'environ <b>' + euros(c.gain.gain) + '</b>') +
+    ' <span class="petit doux">(acheté ' + euros(c.prixAchat) + ', d’après ' + (c.gain.base === 'ventes' ? 'tes ' + c.gain.n + ' ventes' : 'les prix demandés sur Vinted') + ')</span></p>';
+  return h + '</div>';
+}
 function bulle(m, nom) {
-  if (m.role === 'neela') return '<div class="as-msg as-neela"><div class="as-bulle">' + texteBulle(m.texte) + '</div></div>';
+  if (m.role === 'neela') return '<div class="as-msg as-neela"><div class="as-bulle">' + (m.vinted ? '<span class="vt-etiquette">Regarder sur Vinted</span><br>' : '') + texteBulle(m.texte) + '</div></div>';
   const arts = (m.refs || []).map(r => DB.articles.find(a => a.ref === r)).filter(Boolean);
-  return '<div class="as-msg as-elle">' + avatarAssociee(nom) + '<div class="as-corps"><div class="as-bulle">' + (m.titre ? '<b>' + esc(m.titre) + '</b><br>' : '') + texteBulle(m.texte) + '</div>' +
+  return '<div class="as-msg as-elle">' + avatarAssociee(nom) + '<div class="as-corps">' + (m.vinted ? carteVinted(m.vinted) : '') + '<div class="as-bulle">' + (m.titre ? '<b>' + esc(m.titre) + '</b><br>' : '') + texteBulle(m.texte) + '</div>' +
     (arts.length ? '<ul class="acc-liste as-refs">' + arts.map(a => ligneAccueil(a, false)).join('') + '</ul>' : '') + '</div></div>';
 }
 const SUGGESTIONS_ASSO = ['Qu’est-ce qui ne se vend pas ?', 'Comment gagner plus en y passant moins de temps ?', 'Comment être plus visible sur Vinted ?', 'Comment mieux organiser ma semaine ?', 'Je dois déclarer mes ventes ?'];
@@ -3926,7 +4103,7 @@ function rendreAssociee() {
   ASSO.messages.forEach(m => { h += bulle(m, nom); });
   if (ASSO.enCours) h += '<div class="as-msg as-elle">' + avatarAssociee(nom) + '<div class="as-corps">' + (ASSO.attente > 0
     ? '<div class="note" id="decompte-ia">' + esc(decompteAssociee(ASSO.attente)) + '</div><button class="cn-btn-lien" data-act="assoAnnuler">Annuler</button>'
-    : '<div class="as-bulle as-attente">' + esc(ASSO.phase === 'dictee' ? nom + ' écoute ta dictée…' : nom + ' réfléchit…') + '</div>') + '</div></div>';
+    : '<div class="as-bulle as-attente">' + esc(ASSO.phase === 'dictee' ? nom + ' écoute ta dictée…' : ASSO.phase === 'vinted' ? nom + ' regarde sur Vinted… (une vingtaine de secondes)' : nom + ' réfléchit…') + '</div>') + '</div></div>';
   h += '</div>' + erreurHtml(ASSO.erreur);
   if (!S().apiKey) h += '<div class="note">Pour parler avec ' + esc(nom) + ', ajoute la clé Groq dans les réglages. <button class="cn-btn-lien" data-act="reglages">Ouvrir les réglages</button></div>';
   h += '<div class="as-saisie"><textarea id="assoQ" class="cn-zone-texte" rows="2" enterkeyhint="send" placeholder="Ta question à ' + esc(nom) + '…"' + (ASSO.dictee ? ' disabled' : '') + '>' + esc(ASSO.texte) + '</textarea>' +
@@ -3934,7 +4111,7 @@ function rendreAssociee() {
   if (dicteePossible()) h += ASSO.dictee
     ? '<button class="cn-btn-secondaire nv-dicte-on" data-act="dicteeStop">' + ico('stop') + 'Arrêter</button><span id="duree-dictee" class="nv-duree">' + formatDuree(0) + ' / ' + formatDuree(DUREE_MAX_DICTEE) + '</span><button class="cn-btn-lien" data-act="dicteeAnnuler">Annuler</button>'
     : '<button class="cn-btn-secondaire" data-act="dicteeDemarrer" data-cible="asso"' + (S().apiKey && !ASSO.enCours ? '' : ' disabled') + '>' + ico('micro') + 'Dicter</button>';
-  h += '<button class="cn-btn-principal" data-act="assoEnvoyer"' + (S().apiKey && !ASSO.enCours && !ASSO.dictee ? '' : ' disabled') + '>Envoyer</button></div></div>';
+  h += '<button class="cn-btn-principal" data-act="assoEnvoyer"' + (S().apiKey && !ASSO.enCours && !ASSO.dictee ? '' : ' disabled') + '>Envoyer</button></div></div>' + zoneVinted();
   box.innerHTML = h + '</div>';
   if (ASSO.defiler) { ASSO.defiler = false; requestAnimationFrame(() => { document.body.scrollTop = document.body.scrollHeight; }); }
 }
@@ -3976,6 +4153,64 @@ async function assoEnvoyer(question) {
     ASSO.messages.pop(); ASSO.texte = q;
   }
   ASSO.enCours = false; ASSO.attente = 0; ASSO.defiler = true;
+  assoEnregistrer();
+  if (ONGLET === 'associee') rendreAssociee();
+}
+
+/* Regarder sur Vinted (spec 17) : bouton sous le champ, 5 recherches reussies par jour et par appareil. */
+function etatVinted() {
+  const restantes = recherchesVintedRestantes(S().vintedEtat, aujourdhui());
+  return { restantes: restantes, raison: raisonVintedImpossible({ cle: !!S().apiKey, modele: modeleDe('associee'), enLigne: navigator.onLine, restantes: restantes, texte: ASSO.texte }) };
+}
+function zoneVinted() {
+  const e = etatVinted(), actif = !e.raison && !ASSO.enCours && !ASSO.dictee;
+  return '<div class="as-vinted"><button class="cn-btn-secondaire" data-act="assoVinted"' + (actif ? '' : ' disabled') + '>' + ico('loupe') + 'Regarder sur Vinted</button>' +
+    '<span class="petit doux" id="vintedNote">' + esc(e.raison && e.raison.indexOf('Décris') !== 0 ? e.raison : e.restantes + ' recherche' + (e.restantes > 1 ? 's' : '') + ' Vinted restante' + (e.restantes > 1 ? 's' : '') + ' aujourd’hui') + '</span></div>';
+}
+/* Le champ change sans redessiner : le bouton suit. */
+function majBoutonVinted() {
+  const b = document.querySelector('[data-act="assoVinted"]');
+  if (b) b.disabled = !!etatVinted().raison || ASSO.enCours || ASSO.dictee;
+}
+async function appelVinted(body, emploi) {
+  const j = await groqAppel(body, emploi, { sansApprendre: true });
+  const msg = j && j.choices && j.choices[0] && j.choices[0].message || {};
+  if (!(Array.isArray(msg.executed_tools) && msg.executed_tools.length)) throw erreurIA('', 'pasCherche');
+  return String(msg.content || '');
+}
+function demandeVinted(description, prixAchat, ventes) {
+  return { model: modeleDe('associee'), max_tokens: 2000, temperature: 0.6, reasoning_effort: 'low', tools: [{ type: 'browser_search' }],
+    messages: [{ role: 'system', content: promptVinted({ nom: nomAssociee(S()), boutique: NOM_BOUTIQUE }) },
+      { role: 'user', content: messageVinted({ description: description, prixAchat: prixAchat, ventes: ventes }) }] };
+}
+async function assoVinted() {
+  const q = String(ASSO.texte || '').trim().slice(0, 300), nom = nomAssociee(S());
+  if (ASSO.enCours || ASSO.dictee || etatVinted().raison) return;
+  await assoCharger();
+  const prixAchat = prixAchatDeLaQuestion(q), ventes = ventesSemblables(q, DB, S().listes.tailles, nom);
+  ASSO.messages.push({ role: 'neela', texte: q, refs: [], t: Date.now(), vinted: true });
+  ASSO.texte = ''; ASSO.erreur = ''; ASSO.enCours = true; ASSO.phase = 'vinted'; ASSO.defiler = true;
+  assoEnregistrer();
+  rendreAssociee();
+  try {
+    const r = await envoyerAvecAttente(ASSO_CIBLE, () => ({ body: demandeVinted(q, prixAchat, ventes) }), 'associée, Vinted', appelVinted);
+    if (!r) { ASSO.messages.pop(); ASSO.texte = q; toast('Recherche annulée'); }
+    else {
+      const lu = lireReponseVinted(r.brut), stats = statsPrix(lu.annonces);
+      const ve = S().vintedEtat, auj = aujourdhui();
+      if (ve.jour !== auj) { ve.jour = auj; ve.n = 0; }
+      ve.n++; save(true);
+      const carte = { annonces: lu.annonces, stats: stats, prixAchat: prixAchat,
+        ventes: { n: ventes.n, mediane: ventes.mediane, delai: ventes.delai }, gain: gainProbable(prixAchat, ventes, stats) };
+      ASSO.messages.push({ role: 'associee', texte: lu.avis || (stats.n ? 'Voici ce que j’ai trouvé sur Vinted.' : 'Je n’ai trouvé aucune annonce semblable sur Vinted.'), refs: [], t: Date.now(), vinted: carte });
+    }
+  } catch (err) {
+    const v = S().verrous[modeleDe('associee')];
+    ASSO.erreur = err && err.type === 'pasCherche' ? nom + ' n’a pas pu regarder sur Vinted, réessaie.'
+      : messageErreurAssociee(err && err.type, err && err.secondes, !!(v && v.parJour), nom);
+    ASSO.messages.pop(); ASSO.texte = q;
+  }
+  ASSO.enCours = false; ASSO.attente = 0; ASSO.phase = ''; ASSO.defiler = true;
   assoEnregistrer();
   if (ONGLET === 'associee') rendreAssociee();
 }
@@ -6111,6 +6346,7 @@ const ACTIONS = {
   nouvelIA: () => rediger(false),
   dicteeDemarrer: el => dicteeDemarrer(el.dataset.cible === 'asso' ? ASSO_CIBLE : null),
   assoEnvoyer: () => assoEnvoyer(),
+  assoVinted: () => assoVinted(),
   assoSuggestion: el => assoEnvoyer(el.dataset.x),
   assoAnnuler: () => { ASSO.annuler = true; },
   assoNouvelle: () => { ASSO.messages = []; ASSO.erreur = ''; assoEnregistrer(); rendreAssociee(); toast('Nouvelle conversation'); },
@@ -6455,7 +6691,7 @@ function noteAssistant(e, texte) {
    redaction. La demande est construite au moment de l'envoi : ce que Neela corrige
    pendant le decompte est pris en compte. Deux attentes au plus, jamais de boucle.
    Renvoie { brut, d }, ou null si Neela annule. */
-async function envoyerAvecAttente(s, construire, emploi) {
+async function envoyerAvecAttente(s, construire, emploi, appel) {
   for (let tour = 0; ; tour++) {
     const d = construire();
     const w = delaiAvantEnvoi(d.body);
@@ -6463,7 +6699,7 @@ async function envoyerAvecAttente(s, construire, emploi) {
       if (!(await decompter(s, w.secondes))) return null;
       continue;
     }
-    try { return { brut: await groqJson(d.body, emploi), d: d }; }
+    try { return { brut: await (appel || groqJson)(d.body, emploi), d: d }; }
     catch (err) {
       const v = S().verrous[d.body.model];
       if (err.type === 'quota' && tour < 2 && attenteAutomatique(err.secondes, v && v.parJour)) continue;
@@ -6547,7 +6783,7 @@ document.addEventListener('click', ev => {
 function surSaisie(ev) {
   const t = ev.target;
   if (t.id === 'rech') { RECH.q = t.value; if (ev.type === 'input') afficherResultats(false); return; }
-  if (t.id === 'assoQ') { ASSO.texte = t.value; return; }
+  if (t.id === 'assoQ') { ASSO.texte = t.value; majBoutonVinted(); return; }
   if (t.id === 'rechStock') { if (INV.q !== t.value) { INV.q = t.value; rendreGrilleStock(); } return; }
   if (t.dataset && t.dataset.f) { INV[t.dataset.f] = t.value; rendreInventaire(); return; }
   if (!t.dataset || !t.dataset.k) return;
