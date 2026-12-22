@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vlH5kOPldtvcC/Y//JJrMo/RFw6EL2VrAUI2ZzRNLqs='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xm7VnX0FyE9Gjn9PhADkWqAO9SeEYax/Tl7x4G9IHSc='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v6.7</title>
+<title>Chez Nini v6.8</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1064,7 +1064,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '6.7';
+const VERSION = '6.8';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
@@ -1388,17 +1388,23 @@ function noterOptionsRefusees(modele, msg, o) {
   save();
   return true;
 }
-async function groqJson(body, emploi) {
+/* `lire` (v6.8) : lecture propre a un emploi, a la place de lireJson. Une forme inattendue est notee dans le
+   journal (la forme seulement, jamais le contenu). */
+async function groqJson(body, emploi, lire) {
   for (let essai = 0; ; essai++) {
     const o = optionsPour(body.model);
     try {
       const j = await groqAppel(Object.assign({}, body, o), emploi);
       const c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-      const r = lireJson(c);
+      const r = (lire || lireJson)(c);
+      if (lire) {
+        const forme = formeReponse(c, j && j.choices && j.choices[0] && j.choices[0].finish_reason), der = S().journalGroq[S().journalGroq.length - 1];
+        if (forme && der) { der.d = (der.d + ' · ' + forme).slice(0, 220); save(); }
+      }
       if (!r) throw erreurIA('La réponse de l\'assistant est illisible. Réessaie, ou remplis l\'annonce toi-même.', 'json');
       return r;
     } catch (e) {
-      if (e.type === 'json' && e.genRatee) { const r = lireJson(e.genRatee); if (r) return r; }
+      if (e.type === 'json' && e.genRatee) { const r = (lire || lireJson)(e.genRatee); if (r) return r; }
       if (e.type !== 'option' || essai >= 2 || !noterOptionsRefusees(body.model, e.raw || '', o)) throw e;
     }
   }
@@ -3209,7 +3215,8 @@ function messageAssociee(o) {
     ? ' (' + o.lignes.length + (o.total > o.lignes.length ? ' sur ' + o.total : '') + ') :\n' + o.lignes.join('\n') : ' : aucun');
   if (o.rangement) t += '\n\nCONTENANTS :\n' + (o.contenants.length ? o.contenants.join('\n') : 'aucun contenant créé') +
     (o.propose ? '\nCONTENANT PROPOSÉ PAR L’APPLI : ' + o.propose : '');
-  return t;
+  /* v6.8 : la consigne de format du prompt est suivie de tout le tableau de bord ; on la rappelle ici. */
+  return t + '\n\nRéponds UNIQUEMENT avec : { "texte": "ta réponse, en une seule chaîne", "refs": ["références des articles cités, sinon liste vide"] }';
 }
 function messageMotDuJour(angle) {
   return 'CONSEIL DU JOUR. Angle imposé par l’appli : ' + (ANGLES[angle] || ANGLES.encouragement) + '.\n' +
@@ -3229,6 +3236,47 @@ function historiquePourEnvoi(messages, maxCar) {
     r.unshift({ role: elle ? 'assistant' : 'user', content: c });
   }
   return r;
+}
+/* Lecture tolerante de la reponse de l'associee (v6.8). Le modele repond parfois en texte simple, sous un
+   autre nom de champ, ou avec une liste de conseils : la reponse est bonne, seule sa forme change.
+   -> { texte, refs } ou null si rien n'est lisible. */
+function aplatirTexte(v) {
+  if (typeof v === 'string') return v.trim();
+  if (Array.isArray(v)) return v.map(aplatirTexte).filter(Boolean).join('\n');
+  if (v && typeof v === 'object') return Object.keys(v).filter(k => !/^refs?$/i.test(k)).map(k => aplatirTexte(v[k])).filter(Boolean).join('\n');
+  return '';
+}
+function trouverRefs(o) {
+  if (!o || typeof o !== 'object') return [];
+  if (Array.isArray(o.refs)) return o.refs;
+  for (const k of Object.keys(o)) { const r = trouverRefs(o[k]); if (r.length) return r; }
+  return [];
+}
+function lireReponseAssociee(txt) {
+  const t = String(txt == null ? '' : txt).trim();
+  if (!t) return null;
+  const o = lireJson(t);
+  if (o) {
+    const texte = aplatirTexte(o.texte) || aplatirTexte(o);
+    return texte ? { texte: texte, refs: trouverRefs(o) } : null;
+  }
+  /* JSON abime : retours a la ligne bruts, deux objets a la suite, fin coupee. */
+  const m = t.match(/"texte"\s*:\s*"((?:[^"\\]|\\[\s\S])*)("?)/);
+  if (m) {
+    let x = m[1];
+    try { x = JSON.parse('"' + x.replace(/\r?\n/g, '\\n').replace(/\t/g, ' ') + '"'); } catch (e) { x = x.replace(/\\n/g, '\n').replace(/\\"/g, '"'); }
+    x = x.trim();
+    return x ? { texte: x + (m[2] ? '' : '…'), refs: [] } : null;
+  }
+  return /^[`\s]*(json)?\s*[{\[]/.test(t) ? null : { texte: t, refs: [] };
+}
+/* Pour le journal : '' si la forme est celle demandee, sinon ce qui a ete recu, sans le contenu. */
+function formeReponse(txt, fin) {
+  const t = String(txt == null ? '' : txt).trim(), coupe = fin === 'length' ? ', coupée' : '';
+  if (!t) return 'réponse vide' + coupe;
+  const o = lireJson(t);
+  if (!o) return (t.indexOf('{') >= 0 ? 'JSON abîmé' : 'texte sans JSON') + ', ' + t.length + ' car.' + coupe;
+  return typeof o.texte === 'string' && o.texte.trim() ? '' : 'champs reçus : ' + Object.keys(o).slice(0, 5).map(k => k.slice(0, 15)).join(', ') + coupe;
 }
 /* Reponse de l'IA -> { texte, refs[, titre] } ou null (prompt, section 6). Une reference
    n'est gardee que si un article la porte : l'appli n'affiche jamais un article invente. */
@@ -4163,7 +4211,10 @@ async function assoEnvoyer(question) {
   assoEnregistrer();
   rendreAssociee();
   try {
-    const r = await envoyerAvecAttente(ASSO_CIBLE, () => ({ body: demandeAssociee(q) }), 'associée');
+    const appel = (body, emploi) => groqJson(body, emploi, lireReponseAssociee);
+    const envoi = () => envoyerAvecAttente(ASSO_CIBLE, () => ({ body: demandeAssociee(q) }), 'associée', appel);
+    /* Reponse vide ou illisible : un seul nouvel essai, sans deranger Neela (v6.8). */
+    const r = await envoi().catch(err => { if (err && err.type === 'json') return envoi(); throw err; });
     if (!r) { ASSO.messages.pop(); ASSO.texte = q; toast('Envoi annulé'); }
     else {
       const c = controlerReponseAssociee(r.brut, DB, false);
