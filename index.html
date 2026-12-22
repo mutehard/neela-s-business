@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hfj2HtAHdMdA3bZMs8Lw+91PGB3UwvNiSCuWIQ6L4DI='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KPIGInRLVIIrqsYtFOEWN3r+GpjM5UmFHecUrqF9hUg='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v6.9</title>
+<title>Chez Nini v6.10</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1072,7 +1072,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '6.9';
+const VERSION = '6.10';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
@@ -2502,7 +2502,11 @@ function promptDictee(marques) {
   for (const m of l) { if ((p + m).length > 560) break; p += m + ', '; }
   return p.replace(/, $/, '.');
 }
-function nettoyerDictee(t) { return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 2000); }
+/* Marques que la dictee ecrit autrement (v6.10, vues chez Neela et Guy). */
+const MARQUES_ENTENDUES = [[/\bjacques[\s-]+(?:adi[et]?|a[\s-]+dit)(?![a-zà-ÿ])/gi, 'Jacadi'], [/\bjacad(?:ie|y|it)(?![a-zà-ÿ])/gi, 'Jacadi'],
+  [/\bo?ukaïdi(?![a-zà-ÿ])|\bo?ukaidi(?![a-zà-ÿ])/gi, 'Okaïdi']];
+function corrigerMarquesEntendues(t) { return MARQUES_ENTENDUES.reduce((x, m) => x.replace(m[0], m[1]), String(t || '')); }
+function nettoyerDictee(t) { return corrigerMarquesEntendues(t).replace(/\s+/g, ' ').trim().slice(0, 2000); }
 /* Ajoute la dictee a la suite du texte de Neela, avant le constat des photos s'il y en a un. */
 function ajouterDictee(texte, dictee) {
   const d = nettoyerDictee(dictee), t = String(texte || '');
@@ -3464,6 +3468,10 @@ function titreDuLien(lien) {
   t = t.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
   return t ? couperAuMot(t.charAt(0).toUpperCase() + t.slice(1), 70) : 'Annonce Vinted';
 }
+/* L'IA recopie parfois l'etat en anglais (« Used », « New »). */
+const ETATS_ANGLAIS = { 'new with tags': 'Neuf avec étiquette', 'new without tags': 'Neuf sans étiquette', 'new': 'Neuf', 'brand new': 'Neuf', 'like new': 'Comme neuf',
+  'very good': 'Très bon état', 'very good condition': 'Très bon état', 'good': 'Bon état', 'good condition': 'Bon état', 'satisfactory': 'Satisfaisant', 'used': 'Occasion', 'unknown': '', 'n/a': '' };
+function etatFrancais(e) { const k = String(e || '').trim().toLowerCase(); return Object.prototype.hasOwnProperty.call(ETATS_ANGLAIS, k) ? ETATS_ANGLAIS[k] : e; }
 function lireReponseVinted(texte) {
   const lignes = String(texte || '').replace(/\r/g, '').split('\n');
   const annonces = [], vus = {};
@@ -3481,7 +3489,7 @@ function lireReponseVinted(texte) {
       if (m && prix !== null && prix >= 50 && prix <= 50000 && !vus[m[1]] && annonces.length < 10) {
         vus[m[1]] = true;
         const reste = champs.filter(x => x !== cPrix), etat = reste.length ? reste[reste.length - 1] : '';
-        annonces.push({ prix: prix, etat: versTexte(etat, 40), lien: lien, titre: titreDuLien(lien) });
+        annonces.push({ prix: prix, etat: etatFrancais(versTexte(etat, 40)), lien: lien, titre: titreDuLien(lien) });
       }
       return;
     }
@@ -3505,6 +3513,48 @@ function gainProbable(prixAchat, ventes, stats) {
   const ref = base === 'ventes' ? ventes.mediane : stats.mediane;
   return { gain: Math.round((ref - prixAchat) / 50) * 50, base: base, n: base === 'ventes' ? ventes.n : stats.n };
 }
+/* Verdict (v6.10, spec 17.7) : calcule ici, jamais par l'IA, qui ecrit son texte avant que ces chiffres
+   existent. Prix de revente prudent : ses ventes (3 au moins) ; sinon la mediane demandee sur Vinted,
+   abaissee a celle de ses une ou deux ventes si elle est plus basse. */
+const GAIN_MINI_VINTED = 200;
+function verdictVinted(c) {
+  const v = c.ventes || { n: 0 }, st = c.stats || { n: 0 }, sur = v.n >= 3, a = c.prixAchat;
+  const l = sur ? [v.mediane] : [st.n ? st.mediane : null, v.n ? v.mediane : null].filter(x => x !== null && x !== undefined);
+  if (!l.length) return { type: 'inconnu', max: 0 };
+  const ref = Math.min.apply(null, l), max = Math.max(0, Math.floor((ref - GAIN_MINI_VINTED) / 50) * 50);
+  if (a === null || a === undefined) return { type: 'max', max: max };
+  const gain = c.gain ? c.gain.gain : ref - a;
+  if (gain <= 0) return { type: 'non', max: max };
+  return { type: ref - a >= GAIN_MINI_VINTED && (sur || st.n) ? 'oui' : 'serre', max: max };
+}
+function phraseVerdict(c) {
+  const d = verdictVinted(c), v = c.ventes || { n: 0 }, st = c.stats || { n: 0 }, a = c.prixAchat;
+  if (d.type === 'inconnu') return 'Là, je ne peux pas te dire si ça vaut le coup : je n’ai trouvé ni annonce comparable, ni vente semblable chez toi. Dans le doute, reste sur un tout petit prix 💜';
+  const chez = v.n ? (v.n === 1 ? 'tu en as vendu un à ' + euros(v.mediane) : 'tes ' + v.n + ' ventes semblables tournent autour de ' + euros(v.mediane)) : '';
+  const vinted = st.n ? 'sur Vinted, ' + (st.n === 1 ? 'la seule annonce trouvée est à ' : 'les annonces tournent autour de ') + euros(st.mediane) : '';
+  const faits = (v.n >= 3 ? [chez, vinted] : [vinted, chez]).filter(Boolean).join(', et ');
+  const debut = faits.charAt(0).toUpperCase() + faits.slice(1) + '.';
+  const peu = v.n < 3 && st.n < 3 ? ' Je n’ai pas beaucoup de points de comparaison, donc garde de la marge.' : '';
+  const nego = d.max >= 50 ? ' Si tu peux négocier, vise ' + euros(d.max) + ' ou moins.' : '';
+  if (d.type === 'max') return debut + (d.max >= 50 ? ' Pour y gagner, ne le paie pas plus de ' + euros(d.max) + '.' : ' À ce niveau de prix, c’est difficile d’y gagner quelque chose : je passerais mon tour.') + peu;
+  if (d.type === 'non') {
+    const g = c.gain ? -c.gain.gain : 0;
+    return 'Franchement, à ' + euros(a) + ', je te le déconseille : ' + (g > 0 ? 'tu perdrais environ ' + euros(g) : 'tu n’y gagnerais rien') + '. ' + debut + (nego || ' Mieux vaut garder ton budget pour une autre trouvaille.') + ' 💜';
+  }
+  if (d.type === 'serre') return 'À ' + euros(a) + ', c’est serré : tu risques de ne presque rien gagner. ' + debut + nego + peu;
+  return 'À ' + euros(a) + ', ça vaut le coup 👍 ' + (c.gain ? 'Tu peux gagner environ ' + euros(c.gain.gain) + '. ' : '') + debut + peu;
+}
+/* Du texte de l'IA, on ne garde que ses conseils pratiques : toute phrase qui parle de prix ou qui
+   tranche est retiree. Rien du tout si l'appli deconseille l'achat. */
+const RE_AVIS_INTERDIT = /\d\s*(?:€|euros?\b|eur\b)|€|\b(?:lance|fonce|craque|prends|achète|achete|acheter|prix|laisse tomber|passe ton tour|rentab\w*|marge|bénéfice|benefice|perte|perds|gagne\w*|gain|bonne affaire|médiane|moyenne)\b|vau(?:t|drait) (?:le|pas|vraiment|carrément|trop)|lancer|foncer|bon plan|[ée]vite/i;
+function conseilsPratiques(avis) {
+  /* Sans (?<=…) : un Safari d'avant 16.4 refuserait tout le script. « 7.5 » n'est pas une fin de phrase. */
+  return (String(avis || '').replace(/(\d)\.(\d)/g, '$1,$2').match(/[^.!?…\n]+[.!?…]*/g) || []).map(x => x.trim()).filter(x => /[a-zà-ÿ]{3}/i.test(x) && !RE_AVIS_INTERDIT.test(x)).slice(0, 3).join(' ');
+}
+function texteVinted(c, avis) {
+  const p = phraseVerdict(c), t = verdictVinted(c).type === 'non' ? '' : conseilsPratiques(avis);
+  return t ? p + '\n\n' + t : p;
+}
 function recherchesVintedRestantes(etat, auj) {
   const e = etat || {};
   return Math.max(0, VINTED_PAR_JOUR - (e.jour === auj ? (e.n || 0) : 0));
@@ -3525,7 +3575,7 @@ Neela hésite à acheter un vêtement pour le revendre. Ta mission :
 2. Écris ce que tu as trouvé, une annonce par ligne, 10 au plus, exactement sous cette forme :
 ANNONCE | prix affiché | état | lien complet (https://www.vinted.fr/items/…)
 N'invente jamais une annonce, un prix ou un lien : seulement ce que tu as lu. Si tu n'as rien trouvé, n'écris aucune ligne ANNONCE.
-3. Puis une ligne « AVIS », et en dessous ton conseil à Neela (120 mots au plus, un ou deux emojis au plus) : ça vaut le coup ou non, pourquoi, et une action. Appuie-toi d'abord sur SES VENTES (ce qui se vend vraiment chez elle), puis sur les annonces (des prix demandés, pas des prix de vente, parfois anciennes). Si le prix d'achat manque, dis jusqu'à combien elle peut payer pour gagner quelque chose. Ne calcule ni médiane ni moyenne : l'appli les affiche.
+3. Puis une ligne « AVIS », et en dessous un ou deux conseils pratiques pour cet article (50 mots au plus, un emoji au plus) : ce qu'il faut vérifier avant de le prendre (taches, élastiques, pièces manquantes), la bonne saison pour le mettre en ligne, les mots à mettre dans le titre. Ne dis JAMAIS si ça vaut le coup ou non, et n'écris aucun prix dans cette partie : l'appli calcule le gain et donne elle-même la réponse à Neela.
 Pas de tableau, pas de titre.
 
 {{VINTED}}`;
@@ -4263,7 +4313,7 @@ function carteVinted(c) {
   h += '<div class="cn-surtitre vt-st">Tes ventes</div><p class="vt-chiffres">' + (v.n
     ? v.n + ' vente' + (v.n > 1 ? 's' : '') + ' semblable' + (v.n > 1 ? 's' : '') + ' · médiane <b>' + euros(v.mediane) + '</b>' + (v.delai !== null ? ' · vendu en ' + v.delai + ' j en moyenne' : '')
     : 'Aucune vente semblable pour l’instant.') + '</p>' + (v.critere ? '<p class="petit doux">Cherché dans tes ventes : ' + esc(v.critere) + '</p>' : '');
-  if (c.gain) h += '<p class="vt-gain">Gain probable : ' + (c.gain.gain < 0 ? 'perte d’environ ' + euros(-c.gain.gain) : 'environ <b>' + euros(c.gain.gain) + '</b>') +
+  if (c.gain) h += '<p class="vt-gain">' + (c.gain.gain < 0 ? 'Perte probable : environ <b>' + euros(-c.gain.gain) : 'Gain probable : environ <b>' + euros(c.gain.gain)) + '</b>' +
     ' <span class="petit doux">(acheté ' + euros(c.prixAchat) + ', d’après ' + (c.gain.base === 'ventes' ? 'tes ' + c.gain.n + ' ventes' : 'les prix demandés sur Vinted') + ')</span></p>';
   return h + '</div>';
 }
@@ -4375,7 +4425,7 @@ function demandeVinted(description, prixAchat, ventes) {
       { role: 'user', content: messageVinted({ description: description, prixAchat: prixAchat, ventes: ventes }) }] };
 }
 async function assoVinted() {
-  const q = String(ASSO.texte || '').trim().slice(0, 300), nom = nomAssociee(S());
+  const q = corrigerMarquesEntendues(ASSO.texte).trim().slice(0, 300), nom = nomAssociee(S());
   if (ASSO.enCours || ASSO.dictee || etatVinted().raison) return;
   await assoCharger();
   const prixAchat = prixAchatDeLaQuestion(q), ventes = ventesSemblables(q, DB, S().listes.tailles, nom);
@@ -4393,7 +4443,7 @@ async function assoVinted() {
       ve.n++; save(true);
       const carte = { annonces: lu.annonces, stats: stats, prixAchat: prixAchat,
         ventes: { n: ventes.n, mediane: ventes.mediane, delai: ventes.delai, critere: ventes.mots.concat(ventes.tailles).join(' · ') }, gain: gainProbable(prixAchat, ventes, stats) };
-      ASSO.messages.push({ role: 'associee', texte: lu.avis || (stats.n ? 'Regarde ce que j’ai trouvé sur Vinted 👀' : 'Rien de vraiment pareil sur Vinted pour l’instant.'), refs: [], t: Date.now(), vinted: carte });
+      ASSO.messages.push({ role: 'associee', texte: texteVinted(carte, lu.avis), refs: [], t: Date.now(), vinted: carte });
     }
   } catch (err) {
     const v = S().verrous[modeleDe('associee')];
