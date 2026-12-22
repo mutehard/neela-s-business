@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KPIGInRLVIIrqsYtFOEWN3r+GpjM5UmFHecUrqF9hUg='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ga3O/kQGPxQiYmyRjddkrXl/cTdzAIrHxiSSbQ6JSuY='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v6.10</title>
+<title>Chez Nini v7.0</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -733,6 +733,8 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 .st-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .st-tete .cn-titre-page { margin: 6px 0 0; }
 .st-tete .cn-btn-secondaire { padding: 0 16px; }
+.st-tb { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 559px) { .st-tete:has(.st-tb) { flex-direction: column; align-items: stretch; } .st-tb .cn-btn-secondaire { flex: 1; padding: 0 6px; } }
 .st-filtres { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 6px; }
 .st-liste { list-style: none; margin: 12px 0 0; padding: 0; border-top: var(--cn-filet); }
 .st-liste li { box-sizing: border-box; display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 0 8px 0 0; border-bottom: var(--cn-filet); cursor: pointer; }
@@ -894,7 +896,7 @@ body.avec-panneau { padding-right: var(--panneau); }
 .st-groupe { position: sticky; top: var(--cn-festons); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
   margin-top: 12px; padding: 10px 0; background: var(--cn-papier); border-top: 2px solid var(--cn-encre); border-bottom: var(--cn-filet); }
 .st-groupe .grow { flex: 1; }
-.st-gb { display: flex; gap: 8px; width: 100%; }
+.st-gb { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .st-groupe .cn-btn-secondaire { flex: 1; height: 44px; padding: 0 10px; white-space: nowrap; }
 .st-groupe .cn-btn-secondaire:disabled { opacity: 0.4; cursor: default; }
 @container (min-width: 820px) { .st-groupe { top: 0; } }
@@ -909,6 +911,61 @@ body.avec-panneau { padding-right: var(--panneau); }
 .grp-liste .grow { flex: 1; min-width: 0; }
 .grp-p { white-space: nowrap; text-align: right; }
 .grp-sous { display: block; }
+
+.lt { padding: 0 var(--cn-marge); }
+.lt-st { margin: 18px 0 10px; }
+.lt-cours { margin-bottom: 8px; }
+.lt-cours > a + a { margin-top: 2px; }
+.lt-cartes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.lt-carte { border: var(--cn-filet); padding: 16px; }
+.lt-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.lt-tete .cn-montant { white-space: nowrap; }
+.lt-titre { font-family: var(--cn-titre); font-weight: 800; font-size: 22px; line-height: 1.2; margin: 4px 0 8px; }
+.lt-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.lt-pieces { list-style: none; margin: 12px 0; padding: 0; border-top: var(--cn-filet); }
+.lt-p { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; border-bottom: var(--cn-filet); }
+.lt-p .grow { flex: 1; min-width: 0; }
+.lt-t { font-size: 15px; font-weight: 600; }
+.lt-liens .lt-p { cursor: pointer; }
+.lt-fav { padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.lt-barre, .lt-prix { font-size: 13px; white-space: nowrap; }
+.lt-barre { color: var(--cn-encre-2); }
+.lt-somme { margin: 0 0 14px; }
+.lt-aide { margin: 8px 0; }
+.lt-boutons { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; margin-top: 4px; }
+.lt-boutons > button { height: 58px; padding: 0 8px; }
+.lt .cn-btn-principal:disabled, .lp .cn-btn-principal:disabled, .sh-bd .cn-btn-principal:disabled { opacity: 0.4; }
+.lt-signal { display: flex; align-items: center; gap: 14px; border-bottom: var(--cn-filet); padding: 0 14px; }
+.lt-signal > a { flex: 1; display: flex; align-items: center; min-height: 48px; color: var(--cn-encre); text-decoration: none; font-size: 15px; }
+.lt-signal .cn-btn-lien { white-space: nowrap; }
+.lp { padding: 0 var(--cn-marge); }
+.lp-s { border-top: var(--cn-filet); padding: 14px 0 20px; }
+.lp-ici { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 12px; }
+.lp-ici .lt-pieces { margin: 0; }
+.lp-ici > .cn-btn-principal { width: 100%; }
+.lp-bas { display: flex; flex-direction: column; gap: 10px; }
+.lp-bas .erreur { margin: 0; }
+.lp-lien { align-self: flex-start; }
+.lp-fait { display: flex; align-items: center; gap: 14px; padding: 10px 0; }
+.lp-fait .grow { flex: 1; min-width: 0; }
+.lp-fait .dep-coche { cursor: default; }
+.lp-apres { opacity: 0.45; padding-bottom: 14px; }
+.lp-case { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 0 0 8px; border: 0; background: transparent; color: var(--cn-encre); font-size: 14px; font-weight: 600; }
+.lp-sous { display: flex; padding-left: 52px; border-bottom: var(--cn-filet); }
+.lt-p:has(+ .lp-sous) { border-bottom: 0; }
+.lp-pas { margin: 0; padding: 0; list-style: none; counter-reset: pas; border-top: var(--cn-filet); }
+.lp-pas > li { counter-increment: pas; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: var(--cn-filet); font-size: 15px; line-height: 1.4; }
+.lp-pas > li::before { content: counter(pas); flex: none; width: 24px; font-family: var(--cn-titre); font-weight: 900; font-size: 20px; }
+.lp-pas .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lp-b { border-top: var(--cn-filet); padding: 4px 0 24px; }
+.lp-livre { grid-template-columns: 1fr 1fr; margin: 14px 0 6px; }
+.vt-du { font-size: 13px; white-space: nowrap; }
+@media (min-width: 824px) { .lt-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .lt, .lp { padding: 0; }
+  .lp { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 0 40px; align-items: start; }
+  .lp-b { position: sticky; top: 0; }
+}
 
 .qn-titre { margin: 4px 0 14px; }
 .qn-s { border-top: var(--cn-filet); padding: 14px 0 6px; }
@@ -926,6 +983,7 @@ body.avec-panneau { padding-right: var(--panneau); }
 .note.ia { background: var(--cn-rose); margin-top: 0; }
 .cn-chargement { margin-top: 12px; }
 table.parts { width: 100%; border-collapse: collapse; }
+table.parts th { padding: 6px 2px; border-bottom: var(--cn-filet); text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 table.parts td { padding: 6px 2px; border-bottom: var(--cn-filet); vertical-align: middle; }
 table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 
@@ -1072,23 +1130,25 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '6.10';
+const VERSION = '7.0';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '7.0', titre: 'Des lots tout prêts pour vider tes boîtes',
+    texte: 'L’appli repère les articles qui dorment et te propose de les réunir en lots, avec un prix. Tu crées un lot, et elle te guide pas à pas jusqu’à l’annonce sur Vinted. C’est dans Stock, bouton « Lots suggérés ».' },
   { v: '6.9', titre: 'Tes ventes t’aident à fixer tes prix',
     texte: 'Dès 5 ventes du même type, l’appli te dit si ces articles partent vite (tu peux viser plus haut) ou s’ils dorment (mieux vaut baisser). Tu le vois en ajoutant un article, et dans Ventes, partie « Tes prix ».' },
-  { v: '6.6', titre: 'Margaux parle comme toi',
-    texte: 'Margaux a ton âge : elle te parle plus simplement, plus cool, toujours avec le sourire. Et dès une nouvelle conversation, elle t’explique comment lui faire regarder un vêtement sur Vinted.' },
-  { v: '6.3', titre: 'Margaux regarde sur Vinted',
-    texte: 'Tu hésites à acheter un vêtement ? Décris-le à Margaux (« manteau Okaïdi 4 ans à 3 € ») et touche « Regarder sur Vinted » : elle te montre les prix des annonces, tes propres ventes et ton gain probable. 5 recherches par jour.' },
-  { v: '6.2', titre: 'Margaux voit plus loin',
-    texte: 'En plus de tes chiffres, Margaux te donne maintenant ses conseils d’entrepreneuse : gagner plus en moins de temps, organiser ta semaine, bien utiliser Vinted (lots, favoris, offres), les grandes lignes pour déclarer ton activité. Pose-lui la question !' },
+  { v: '6.6', titre: 'L’assistant parle comme toi',
+    texte: 'L’assistant te parle plus simplement, plus cool, toujours avec le sourire. Et dès une nouvelle conversation, il t’explique comment lui faire regarder un vêtement sur Vinted.' },
+  { v: '6.3', titre: 'L’assistant regarde sur Vinted',
+    texte: 'Tu hésites à acheter un vêtement ? Décris-le à l’assistant (« manteau Okaïdi 4 ans à 3 € ») et touche « Regarder sur Vinted » : il te montre les prix des annonces, tes propres ventes et ton gain probable. 5 recherches par jour.' },
+  { v: '6.2', titre: 'L’assistant voit plus loin',
+    texte: 'En plus de tes chiffres, l’assistant te donne maintenant des conseils pour ton activité : gagner plus en moins de temps, organiser ta semaine, bien utiliser Vinted (lots, favoris, offres), les grandes lignes pour déclarer ton activité. Pose-lui la question !' },
   { v: '6.1', titre: 'Le bouton + a bougé',
-    texte: 'Sur l’iPhone, le bouton pour ajouter un article est maintenant un rond « + » en bas à droite de l’écran. La barre du bas a plus de place, et le nom de Margaux s’y lit en entier.' },
-  { v: '6.0', titre: 'Ton associée est arrivée',
-    texte: 'Un nouvel onglet : Margaux, ton associée. Elle connaît les chiffres de ta boutique et te donne des conseils concrets. Pose-lui une question (« j’ai un jean 18 mois ? », « qu’est-ce qui ne se vend pas ? »), au clavier ou en dictant. Chaque jour, elle te laisse aussi un petit mot sur l’accueil. Tu peux lui choisir un autre nom dans les réglages.' },
+    texte: 'Sur l’iPhone, le bouton pour ajouter un article est maintenant un rond « + » en bas à droite de l’écran. La barre du bas a plus de place, et le nom de l’assistant s’y lit en entier.' },
+  { v: '6.0', titre: 'L’assistant répond à tes questions',
+    texte: 'Un nouvel onglet pour discuter avec l’assistant. Il connaît les chiffres de ta boutique et te donne des conseils concrets. Pose-lui une question (« j’ai un jean 18 mois ? », « qu’est-ce qui ne se vend pas ? »), au clavier ou en dictant. Chaque jour, il te laisse aussi un petit mot sur l’accueil. Tu peux lui choisir un nom dans les réglages.' },
   { v: '5.3', titre: 'Changer de phrase secrète',
     texte: 'Dans les réglages, partie Synchronisation, tu peux maintenant changer ta phrase secrète. Et si tu l’oublies un jour, « J’ai oublié ma phrase secrète » te permet de repartir de l’appareil qui a tes données : rien n’est perdu.' },
   { v: '5.2', titre: 'Moins d’attente avant l’assistant',
@@ -1137,7 +1197,10 @@ function chargerBase() {
 /* silencieux : l'appelant affiche lui-meme l'echec (import). */
 /* Synchronisation (v5.0) : avant l'ecriture, les fiches changees partent dans la file d'envoi
    (noterChangements). Si l'ecriture echoue, l'etat connu et la file sont remis comme avant. */
+/* Compte les ecritures : ce qui est calcule sur toute la base (lots) n'est refait qu'apres l'une d'elles. */
+let ECRITURES = 0;
 function save(silencieux) {
+  ECRITURES++;
   if (!STORAGE_OK) return false;
   const memo = SY.memo ? Object.assign({}, SY.memo) : null, file = DB.settings.sync.file.slice();
   try { noterChangements(); } catch (e) { console.error(e); }
@@ -1441,7 +1504,7 @@ async function chargerModeles() {
    Jamais de deposant, de prix d'achat, de contenant ni de donnee d'inventaire. Le texte
    du prompt est dans le bloc metier (promptAnnonce). */
 function construireDemande(entree) {
-  const p = promptAnnonce({ nature: entree.nature, nbPieces: entree.nbPieces, texte: entree.texte,
+  const p = promptAnnonce({ source: entree.source, pieces: entree.pieces, nature: entree.nature, nbPieces: entree.nbPieces, texte: entree.texte,
     listes: S().listes, faits: entree.faits, texteActuel: entree.texteActuel,
     marqueReperee: entree.marqueReperee });
   const modele = modeleDe('texte');
@@ -1514,12 +1577,14 @@ const LISTES_DEFAUT = {
 };
 const ETATS = ['Neuf avec étiquette', 'Neuf sans étiquette', 'Très bon état', 'Bon état', 'Satisfaisant'];
 const ORIGINES = ['don', 'achat', 'depot'];
+/* a_publier : lot en preparation, pas encore du stock ; regroupe : piece d'un lot en ligne (v7.0). */
+const STATUTS = ['en_stock', 'vendu', 'retire', 'a_publier', 'regroupe'];
 const MOTIFS_RETRAIT = ['Donné', 'Abîmé', 'Perdu', 'Rendu au déposant', 'Autre'];
 const MODES_PAIEMENT = ['Espèces', 'Virement', 'Wero', 'PayPal', 'Autre'];
 const TYPES_CONTENANT = ['Boîte', 'Bac tissu', 'Bac plastique', 'Autre'];
 const MODELES_DEFAUT = { texte: 'openai/gpt-oss-20b', vision: 'qwen/qwen3.8-27b', transcription: 'whisper-large-v3-turbo', associee: 'openai/gpt-oss-120b' };
 /* Etats techniques : jamais exportes, conserves a l'import (la cle API en premier). */
-const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync', 'motDuJourEtat', 'vintedEtat'];
+const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync', 'motDuJourEtat', 'vintedEtat', 'lotsEtat'];
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
@@ -1534,9 +1599,11 @@ function nouvelleSync() {
    garde 30 jours ce qui a ete supprime ou ecarte par un conflit. */
 /* Conseil du jour de l'associee (v6.0, spec 16.7) : propre a l'appareil, jamais exporte. */
 function nouveauMotDuJour() { return { jour: '', angle: '', titre: '', texte: '', refs: [], masque: false, discute: false, essaiLe: 0 }; }
+/* 3 (v7.0) : lots composes, statuts « a_publier » et « regroupe ». */
+const VERSION_DONNEES = 3;
 function nouvelleBase() {
   return {
-    version: 2,
+    version: VERSION_DONNEES,
     settings: {
       apiKey: '', modeles: { texte: '', vision: '', transcription: '', associee: '' },
       ton: { instructions: '', exemples: [] },
@@ -1546,7 +1613,8 @@ function nouvelleBase() {
       derniereOrigine: 'don', dernierDeposantId: '',
       lastExport: 0, remindAfter: 0, accueilFait: false, versionVue: '',
       journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: [], sync: nouvelleSync(),
-      motDuJourEtat: nouveauMotDuJour(), vintedEtat: { jour: '', n: 0 }
+      motDuJourEtat: nouveauMotDuJour(), vintedEtat: { jour: '', n: 0 },
+      lots: assainirReglagesLots(null), paliersVinted: [], lotsEtat: { plusTardJusqua: 0, vus: [], ignores: [] }
     },
     contenants: [], deposants: [], articles: [], ventes: [], regularisations: [], reglements: [], corbeille: []
   };
@@ -1895,7 +1963,7 @@ function lireJson(txt) {
 /* Proposition de l'IA -> valeurs typees. Hors des listes fermees : vide. Prix en euros
    -> centimes. Une eventuelle ligne de reference ajoutee par le modele est retiree :
    c'est l'appli, et elle seule, qui l'ajoute. */
-function validerPropositionIA(o, listes) {
+function validerPropositionIA(o, listes, lot) {
   o = objetSimple(o);
   const t = (v, max) => versTexte(v, max).trim();
   const choisir = (v, liste) => { const k = normaliserTexte(t(v, 80)); return k ? (liste.find(e => normaliserTexte(e) === k) || '') : ''; };
@@ -1909,12 +1977,12 @@ function validerPropositionIA(o, listes) {
   if (sug && max && sug > max) sug = max;
   if (sug && min && sug < min) sug = min;
   if (sug) sug = Math.max(50, Math.round(sug / 50) * 50);  /* arrondi a 0,50 € (prompt) */
-  const couleur = t(o.couleur, 40), categorie = choisir(o.categorie, listes.categories);
-  const annonce = controlerAnnonce(t(o.description, 5000), couleur, categorie);
+  const couleur = (lot && lot.pieces && valeursDuLot(lot.pieces, listes.tailles).couleur) || t(o.couleur, 40), categorie = choisir(o.categorie, listes.categories);
+  const annonce = controlerAnnonce(t(o.description, 5000), couleur, categorie, lot, listes.tailles);
   const titreBrut = t(o.titre, 200), titre = nettoyerTitre(titreBrut);
   if (titre !== titreBrut) annonce.corrections.unshift('titre raccourci ou nettoyé');
   return {
-    corrections: annonce.corrections,
+    corrections: annonce.corrections, aVerifier: annonce.aVerifier || [],
     titre: titre,
     description: annonce.texte,
     categorie: categorie, taille: choisir(o.taille, listes.tailles),
@@ -1988,7 +2056,7 @@ La ligne Détails n'existe que si Neela a donné de vrais détails ; sinon, supp
 ## Règles des emojis
 Principe : un emoji doit toujours illustrer ce que dit sa ligne. S'il n'existe pas d'emoji pertinent pour une ligne, n'en mets pas : la ligne commence alors directement par le texte.
 
-1. EMOJI_ARTICLE (ligne 1) : un emoji qui représente l'article lui-même, son type ou un clin d'œil à sa marque : Petit Bateau → ⛵, grenouillère → 🐸, pyjama ou gigoteuse → 🌙, robe → 👗, body → 👶, lot → 🎁. JAMAIS un cœur de couleur, et jamais le même emoji que la ligne Détails. À choisir dans : {{EMOJIS_ARTICLE}}
+1. EMOJI_ARTICLE (ligne 1) : un emoji qui représente l'article lui-même, son type ou un clin d'œil à sa marque : Petit Bateau → ⛵, grenouillère → 🐸, pyjama ou gigoteuse → 🌙, robe → 👗, body → 👶. JAMAIS un cœur de couleur, et jamais le même emoji que la ligne Détails. À choisir dans : {{EMOJIS_ARTICLE}}
    EMOJI_COULEUR (ligne Coloris uniquement) : le cœur de la couleur DOMINANTE du vêtement. Il n'apparaît qu'une fois dans l'annonce.
    blanc, écru : 🤍 · gris : 🩶 · noir : 🖤 · bleu marine, bleu foncé, bleu : 💙 · bleu ciel, turquoise : 🩵 · vert, kaki, sauge : 💚 · jaune, moutarde : 💛 · orange, corail : 🧡 · rouge, bordeaux : ❤️ · rose, fuchsia, rose poudré : 🩷 · violet, lilas, lavande : 💜 · beige, camel, marron : 🤎 · plusieurs couleurs sans dominante, ou lot multicolore : 🌈
 2. Taille : toujours 📏.
@@ -2012,16 +2080,7 @@ Principe : un emoji doit toujours illustrer ce que dit sa ligne. S'il n'existe p
 - Ne mentionne jamais de référence, de numéro de contenant ni de prix dans la description.
 - Si le message contient des INFORMATIONS VÉRIFIÉES PAR NEELA, elles priment sur tout le reste : reprends-les telles quelles dans l'annonce et dans les champs JSON. Si le message contient l'ANNONCE ACTUELLE, garde les précisions que Neela y a ajoutées (défaut, matière, détail) et refais l'annonce selon le modèle.
 
-## Lots
-NATURE vaut "{{NATURE}}" et NB_PIECES vaut {{NB_PIECES}}. Quand NATURE vaut "lot" :
-- Le nom de l'article commence par « Lot de [NB_PIECES] » (ex. « Lot de 3 leggings »).
-- La marque de l'annonce est la marque commune, ou « Marques variées » (champ "marque" vide dans ce cas).
-- EMOJI_ARTICLE vaut 🎁, sauf clin d'œil évident à la marque commune. La ligne Coloris liste les couleurs des pièces ; EMOJI_COULEUR vaut 🌈 si elles sont différentes, et le champ "couleur" vaut alors « multicolore ».
-- La ligne Détails décrit brièvement chaque pièce, séparées par « · ».
-- La ligne d'état peut souligner l'intérêt du lot, avec tact.
-- Le champ "categorie" est celui des pièces du lot (ex. leggings : « Pantalons et leggings »).
-
-## Titre Vinted (champ "titre")
+{{LOT}}## Titre Vinted (champ "titre")
 Sans emoji, 50 caractères maximum, pensé pour la recherche Vinted : type de vêtement, marque, taille.
 Exemple : « Body manches longues Petit Bateau 6 mois ».
 
@@ -2052,12 +2111,41 @@ Réponds UNIQUEMENT avec un objet JSON valide, sans texte autour :
   "etat": "valeur de la liste etat, ou vide",
   "prix": { "min": nombre, "max": nombre, "suggere": nombre, "justification": "texte" }
 }`;
-/* Prompt systeme et message utilisateur. p : { nature, nbPieces, texte, listes,
+/* Modele des lots (v1.15) : envoye seulement pour un lot, une annonce simple n'en paie pas les jetons. */
+const PROMPT_LOT = `## Lots
+NATURE vaut "lot" et NB_PIECES vaut {{NB_PIECES}}. SOURCE vaut "{{SOURCE}}". Le modèle ci-dessous REMPLACE celui du champ "description".
+
+[EMOJI_ARTICLE] Lot de {{NB_PIECES}} [nom commun] – [Marque(s)]
+
+📏 Taille : [Taille]
+[EMOJI_COULEUR] Coloris : [Couleurs]
+🎁 Dans ce lot :
+• [Pièce 1 : type, détail principal, marque si elle diffère de la ligne 1]
+• [une ligne « • » par pièce]
+
+[Petite touche : une phrase qui met en avant l'intérêt du lot, avec tact]
+
+[EMOJI_ETAT] [Phrase courte et chaleureuse sur l'état des pièces]
+
+- Nom commun : le type si toutes les pièces sont du même type (« Lot de 3 leggings »), sinon une famille (« Lot de 3 pièces de nuit », « Lot de 4 vêtements »).
+- EMOJI_ARTICLE : celui du type commun (leggings 👖, pyjamas 🌙), sinon 👶. 🎁 est réservé à la ligne « Dans ce lot ».
+- Marques : la marque commune, sinon les deux marques séparées par une virgule, au-delà « Marques variées ». Champ "marque" : la marque commune, sinon vide.
+- Coloris : couleurs dominantes sans doublon, 4 au plus. Couleurs différentes : EMOJI_COULEUR vaut 🌈 et le champ "couleur" vaut « multicolore ».
+- Exactement {{NB_PIECES}} lignes « • », dans l'ordre reçu, 3 à 8 mots chacune, sans emoji. Pas de ligne Détails. Si les états diffèrent, écris celui de chaque pièce entre parenthèses.
+- Champ "etat" : le moins bon des états. Champ "categorie" : celle de la pièce principale.
+- Titre : « Lot 3 pièces bébé 12 mois Petit Bateau ».
+- Si SOURCE vaut "pieces", les lignes PIECES viennent des fiches vérifiées par Neela : n'ajoute AUCUNE information absente de ces lignes, et réponds "prix": null.
+
+`;
+/* Prompt systeme et message utilisateur. p : { nature, source, pieces, nbPieces, texte, listes,
    faits, texteActuel, marqueReperee }. Les remplacements passent par une fonction pour qu'un « $ »
    saisi par Neela ne soit jamais interprete. */
 function promptAnnonce(p) {
   const lot = p.nature === 'lot', nb = lot ? Math.max(2, parseInt(p.nbPieces, 10) || 2) : 1;
+  const compose = lot && p.source === 'pieces';
+  const remplir = (t, v) => t.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => k in v ? v[k] : m);
   const vars = {
+    LOT: lot ? remplir(PROMPT_LOT, { NB_PIECES: String(nb), SOURCE: compose ? 'pieces' : 'dictee' }) : '',
     BOUTIQUE: NOM_BOUTIQUE, NATURE: lot ? 'lot' : 'article', NB_PIECES: String(nb),
     EMOJIS_DETAILS: EMOJIS_DETAILS.map(g => g[0] + ' : ' + g[1].join(' ')).join(' · '),
     EMOJIS_ARTICLE: EMOJIS_ARTICLE.map(g => g[0] + ' : ' + g[1].join(' ')).join(' · '),
@@ -2065,8 +2153,9 @@ function promptAnnonce(p) {
     GENRES: p.listes.genres.join(' | '), ETATS: ETATS.join(' | ')
   };
   return {
-    systeme: PROMPT_ANNONCE.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => k in vars ? vars[k] : m),
-    utilisateur: 'NATURE : ' + vars.NATURE + '\nNB_PIECES : ' + vars.NB_PIECES +
+    systeme: remplir(PROMPT_ANNONCE, vars),
+    utilisateur: compose ? 'NATURE : lot\nNB_PIECES : ' + nb + '\nSOURCE : pieces\nPIECES :\n' + p.pieces.map(lignePourPrompt).join('\n') +
+      complementRegeneration(null, p.texteActuel) : 'NATURE : ' + vars.NATURE + '\nNB_PIECES : ' + vars.NB_PIECES +
       '\nDESCRIPTION DE NEELA : ' + String(p.texte || '').slice(0, 3000) +
       (String(p.texte || '').indexOf(ENTETE_PHOTOS) >= 0 ? '\n(Les lignes après « ' + ENTETE_PHOTOS + ' » viennent d’une lecture ' +
         'automatique des photos. Si elles contredisent le reste de la description, la description de Neela fait foi.)' : '') +
@@ -2112,6 +2201,14 @@ const LIGNES_ENVOI = [
   '📦 Votre colis part rapidement, joliment emballé',
   '📦 Expédition rapide, dans un joli colis préparé par mes soins'
 ];
+/* Autant de variantes que LIGNES_ENVOI. */
+const LIGNES_ENVOI_LOT = [
+  '📦 Un seul envoi pour tout le lot, rapide et soigné',
+  '📦 Je prépare tout le lot dans un même colis, avec soin',
+  '📦 Tout part ensemble, rapidement, dans un joli colis',
+  '📦 Un seul colis pour tout le lot, préparé avec amour',
+  '📦 Le lot voyage dans un seul colis, je l’envoie très vite'
+];
 const LIGNES_AUTRES = [
   '🧺 D’autres petites pièces vous attendent dans ma boutique',
   '🧺 Jetez un œil à mes autres articles, il y a de jolies trouvailles',
@@ -2119,10 +2216,10 @@ const LIGNES_AUTRES = [
   '🧺 Faites un petit tour dans ma boutique, d’autres trésors vous y attendent',
   '🧺 Je serais ravie de vous faire découvrir mes autres articles'
 ];
-function lignesDeFin(corps) {
+function lignesDeFin(corps, lot) {
   let h = 0;
   for (const c of String(corps || '')) h = (h * 31 + c.codePointAt(0)) % 1000003;
-  return [LIGNES_ENVOI[h % LIGNES_ENVOI.length], LIGNES_AUTRES[Math.floor(h / LIGNES_ENVOI.length) % LIGNES_AUTRES.length]];
+  return [(lot ? LIGNES_ENVOI_LOT : LIGNES_ENVOI)[h % LIGNES_ENVOI.length], LIGNES_AUTRES[Math.floor(h / LIGNES_ENVOI.length) % LIGNES_AUTRES.length]];
 }
 /* Ligne Details (v4.27) : une partie qui commence par une negation (« sans motif », « aucun
    defaut ») est retiree ; la ligne disparait s'il ne reste rien. */
@@ -2157,7 +2254,7 @@ const EMOJIS_DETAILS = [
 const EMOJIS_ARTICLE = [
   ['vêtements', ['👕', '👚', '👗', '👖', '🩳', '🧥', '🧶', '🩱', '🩲', '🧦', '👟', '🥿', '👒', '🧢', '🧣', '🧤']],
   ['bébé et nuit', ['👶', '🌙', '🍼']],
-  ['clins d’œil', ['⛵', '🐸', '🎁']]
+  ['clins d’œil', ['⛵', '🐸']]
 ];
 /* Repli de l'appli quand la ligne 1 n'a pas d'emoji ou porte un coeur : premier mot-cle
    trouve dans la ligne 1 (nom et marque), sinon dans la categorie. La marque passe
@@ -2167,14 +2264,15 @@ const EMOJI_PAR_MOT = [
   ['robe', '👗'], ['jupe', '👗'], ['legging', '👖'], ['pantalon', '👖'], ['jean', '👖'], ['short', '🩳'],
   ['manteau', '🧥'], ['veste', '🧥'], ['blouson', '🧥'], ['pull', '🧶'], ['gilet', '🧶'], ['maillot', '🩱'],
   ['chaussette', '🧦'], ['chausson', '🥿'], ['chaussure', '👟'], ['basket', '👟'], ['bonnet', '🧢'], ['casquette', '🧢'],
-  ['chapeau', '👒'], ['echarpe', '🧣'], ['moufle', '🧤'], ['lot', '🎁'], ['t-shirt', '👕'], ['tee-shirt', '👕'],
-  ['blouse', '👚'], ['chemise', '👚'], ['haut', '👕'], ['ensemble', '👕'], ['combinaison', '👶'], ['linge', '🌙']
+  ['chapeau', '👒'], ['echarpe', '🧣'], ['moufle', '🧤'], ['t-shirt', '👕'], ['tee-shirt', '👕'],
+  ['blouse', '👚'], ['chemise', '👚'], ['haut', '👕'], ['ensemble', '👕'], ['combinaison', '👶'], ['linge', '🌙'],
+  ['lot', '👶']  /* en dernier : le type des pieces d'abord (A11) */
 ];
 function emojiDArticle(ligne1, categorie) {
   const chercher = t => { const n = ' ' + normaliserTexte(t) + ' '; const m = EMOJI_PAR_MOT.find(x => new RegExp('[^a-z]' + x[0].replace(/-/g, '\\-')).test(n)); return m ? m[1] : ''; };
   return chercher(sansEmojiDeTete(ligne1)) || chercher(categorie);
 }
-const EMOJIS_PERMIS = COEURS_TOUS.concat([EMOJI_TAILLE, '📦', '🧺', '🏷', '✨', '🌿'],
+const EMOJIS_PERMIS = COEURS_TOUS.concat([EMOJI_TAILLE, '🎁', '📦', '🧺', '🏷', '✨', '🌿'],
   [].concat.apply([], EMOJIS_DETAILS.map(g => g[1])), [].concat.apply([], EMOJIS_ARTICLE.map(g => g[1]))).map(sansVariante);
 /* Un emoji = un pictogramme, eventuellement suivi de FE0F, d'un modificateur de teinte ou
    d'une sequence ZWJ. © ® ™ ne sont pas traites comme des emojis. */
@@ -2240,8 +2338,9 @@ function retirerMarqueDuNom(ligne) {
   return ligne;
 }
 /* Description : renvoie { texte, corrections } ; corrections nomme chaque reparation. */
-function controlerAnnonce(description, couleur, categorie) {
-  const corr = [];
+/* lot (v7.0, prompt v1.15) : { nb, pieces, marques } pour l'annonce d'un lot, sinon absent. */
+function controlerAnnonce(description, couleur, categorie, lot, ordre) {
+  const corr = [], aVerifier = [];
   let lignes = String(description || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/\s+$/, ''));
   if (!lignes.join('').trim()) return { texte: '', corrections: [] };
   /* 1. References : toute ligne qui en porte une disparait, ou la mention est retiree. */
@@ -2285,6 +2384,7 @@ function controlerAnnonce(description, couleur, categorie) {
     corr.push('📏 remis sur la taille');
     return EMOJI_TAILLE + ' ' + sansEmojiDeTete(l);
   });
+  if (lot) lignes = controlerLignesLot(lignes, lot, ordre || [], corr, aVerifier);
   /* 5. Coeur de couleur : sur la ligne Coloris seulement. */
   const iT = lignes.findIndex(l => l.trim()), iC = lignes.findIndex(l => /^coloris\s*:/i.test(sansEmojiDeTete(l)));
   const coeurDe = l => { const e = emojiDeTete(l); return COEURS_TOUS.indexOf(e) >= 0 ? e : ''; };
@@ -2300,10 +2400,12 @@ function controlerAnnonce(description, couleur, categorie) {
   /* 5 bis. Ligne 1 : un emoji d'article, jamais un coeur. */
   if (iT >= 0 && iT !== iC) {
     const e = emojiDeTete(lignes[iT]);
-    if (!e || COEURS_TOUS.indexOf(e) >= 0) {
-      const a = emojiDArticle(lignes[iT], categorie);
+    /* 🎁 est reserve a « Dans ce lot » (A11). */
+    if (!e || COEURS_TOUS.indexOf(e) >= 0 || (lot && e === '🎁')) {
+      /* Un lot de deux marques n'est pas un clin d'oeil a l'une d'elles. */
+      const a = emojiDArticle(lot && /,/.test(lignes[iT].split(' – ')[1] || '') ? lignes[iT].split(' – ')[0] : lignes[iT], categorie);
       const l1 = (a ? a + ' ' : '') + sansEmojiDeTete(lignes[iT]);
-      if (l1 !== lignes[iT]) { lignes[iT] = l1; corr.push(e ? 'cœur du titre remplacé' : 'emoji d’article ajouté'); }
+      if (l1 !== lignes[iT]) { lignes[iT] = l1; corr.push(e === '🎁' ? 'emoji du titre remplacé' : e ? 'cœur du titre remplacé' : 'emoji d’article ajouté'); }
     }
   }
   /* 6. Marque repetee dans le nom de la ligne 1. */
@@ -2313,7 +2415,9 @@ function controlerAnnonce(description, couleur, categorie) {
   }
   /* 7. Lignes de fin, choisies d'apres le texte (v4.27). */
   const corpsFinal = lignes.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  return { texte: corpsFinal + '\n' + lignesDeFin(corpsFinal).join('\n'), corrections: corr.filter((x, i) => corr.indexOf(x) === i) };
+  const res = { texte: corpsFinal + '\n' + lignesDeFin(corpsFinal, !!lot).join('\n'), corrections: corr.filter((x, i) => corr.indexOf(x) === i) };
+  if (lot) res.aVerifier = aVerifier;
+  return res;
 }
 /* Attente automatique (v1.9) : au-dela de ATTENTE_AUTO_MAX secondes, ou pour la limite du
    jour, on garde le message de pause ; en deca, l'appli patiente avec un decompte. */
@@ -2565,7 +2669,26 @@ function tpmDe(modele) { return /gpt-oss/i.test(modele) ? 8000 : 6000; }
    les autres sont conservees (une base abimee ne perd pas d'articles en silence).
    garderTech : conserver les etats techniques (lecture du stockage local), jamais
    pour un import. Renvoie { base, exporteLe }. */
-function assainirBase(b, garderTech) {
+/* Champs des lots, ajoutes a la fiche seulement s'ils servent (v7.0). */
+function champsDuLot(x, a) {
+  if (Array.isArray(a.composants)) { const l = versListe(a.composants, v => versTexte(v, 40)).slice(0, 99); if (l.length && x.nature === 'lot') x.composants = l; }
+  if (a.lotId) x.lotId = versTexte(a.lotId, 40);
+  if (versEntier(a.prixSuggere, 0) > 0) x.prixSuggere = versEntier(a.prixSuggere, 0);
+  if (a.aDesFavoris === true) x.aDesFavoris = true;
+  if (a.aRegrouper === true) x.aRegrouper = true;
+  if (x.statut === 'a_publier') {
+    const p = objetSimple(a.parcoursLot), c = objetSimple(p.cases), cases = {};
+    (x.composants || []).forEach(id => {
+      const o = objetSimple(c[id]), k = {};
+      ['sortie', 'libre', 'supprimee'].forEach(q => { if (o[q] === true) k[q] = true; });
+      if (Object.keys(k).length) cases[id] = k;
+    });
+    x.parcoursLot = { etape: borner(versEntier(p.etape, 1), 1, 6), cases: cases };
+  }
+  return x;
+}
+/* seule : une fiche isolee (assainirFiche), sans les autres fiches auxquelles elle renvoie. */
+function assainirBase(b, garderTech, seule) {
   const base = nouvelleBase();
   if (!b || typeof b !== 'object') return { base: base, exporteLe: 0 };
   const s = objetSimple(b.settings), N = base.settings;
@@ -2582,6 +2705,8 @@ function assainirBase(b, garderTech) {
   });
   N.prochainNumeroRef = Math.max(1, versEntier(s.prochainNumeroRef, 1));
   N.seuilInvendusJours = borner(versEntier(s.seuilInvendusJours, 60), 1, 3650);
+  N.lots = assainirReglagesLots(s.lots);
+  N.paliersVinted = assainirPaliers(s.paliersVinted);
   N.derniereOrigine = parmi(s.derniereOrigine, ORIGINES, 'don');
   N.dernierDeposantId = versTexte(s.dernierDeposantId, 40);
   N.lastExport = Math.max(0, versEntier(s.lastExport, 0));
@@ -2600,6 +2725,8 @@ function assainirBase(b, garderTech) {
       refs: versListe(md.refs, x => versTexte(x, 8)).slice(0, 8), masque: versBool(md.masque), discute: versBool(md.discute), essaiLe: Math.max(0, versEntier(md.essaiLe, 0)) };
     const ve = objetSimple(s.vintedEtat);
     N.vintedEtat = { jour: versDate(ve.jour), n: Math.max(0, Math.min(99, versEntier(ve.n, 0))) };
+    const le = objetSimple(s.lotsEtat), emp = l => versListe(l, x => versTexte(x, 200)).slice(-EMPREINTES_MAX);
+    N.lotsEtat = { plusTardJusqua: Math.max(0, versEntier(le.plusTardJusqua, 0)), vus: emp(le.vus), ignores: emp(le.ignores) };
     const y = objetSimple(s.sync), ap = objetSimple(y.appareil), cu = objetSimple(y.curseur);
     N.sync = { actif: versBool(y.actif), projet: versTexte(y.projet, 100), cleWeb: versTexte(y.cleWeb, 100), email: versTexte(y.email, 200),
       uid: versTexte(y.uid, 128), jetonRenouvellement: versTexte(y.jetonRenouvellement, 2000),
@@ -2610,6 +2737,9 @@ function assainirBase(b, garderTech) {
       majReglages: Math.max(0, versEntier(y.majReglages, 0)), finBloc: Math.max(0, versEntier(y.finBloc, 0)),
       derniereCopie: versDate(y.derniereCopie), synchroLe: Math.max(0, versEntier(y.synchroLe, 0)),
       generation: generationDe(y.generation), reconcilier: versBool(y.reconcilier), aNettoyer: versBool(y.aNettoyer) };
+    /* Passage aux donnees 3 (v7.0) : une version plus ancienne a pu recevoir des lots de l'autre
+       appareil sans savoir les lire (pieces restees « en stock »). Le compte est relu une fois. */
+    if (versEntier(b.version, 1) < 3) N.sync.curseur = null;
   }
   const ident = v => versTexte(v, 40) || uid();
   const objets = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object' && !Array.isArray(x));
@@ -2626,7 +2756,8 @@ function assainirBase(b, garderTech) {
     archive: versBool(d.archive), creeLe: Math.max(0, versEntier(d.creeLe, 0)), demo: versBool(d.demo), majLe: Math.max(0, versEntier(d.majLe, versEntier(d.creeLe, 0))), evenementLe: Math.max(0, versEntier(d.evenementLe, 0))
   }));
   const cent = v => Math.max(0, versEntier(v, 0));
-  base.articles = objets(b.articles).map(a => ({
+  const brutsArt = objets(b.articles);
+  base.articles = brutsArt.map(a => ({
     id: ident(a.id), ref: /^\d{1,7}$/.test(String(a.ref || '')) ? String(a.ref) : '',
     nature: parmi(a.nature, ['article', 'lot'], 'article'), nbPieces: borner(versEntier(a.nbPieces, 1), 1, 999),
     titre: versTexte(a.titre, 200), description: versTexte(a.description, 5000),
@@ -2640,13 +2771,13 @@ function assainirBase(b, garderTech) {
     historiquePrix: objets(a.historiquePrix).map(h => ({ date: versDate(h.date), prix: cent(h.prix) })).filter(h => h.date),
     lienVinted: /^https:\/\//i.test(String(a.lienVinted || '')) ? versTexte(a.lienVinted, 500) : '',
     refDansVinted: versBool(a.refDansVinted), enLigneDepuis: versDate(a.enLigneDepuis),
-    statut: parmi(a.statut, ['en_stock', 'vendu', 'retire'], 'en_stock'), creeLe: Math.max(0, versEntier(a.creeLe, 0)),
+    statut: parmi(a.statut, STATUTS, 'en_stock'), creeLe: Math.max(0, versEntier(a.creeLe, 0)),
     dejaVendu: versBool(a.dejaVendu),
     venteId: versTexte(a.venteId, 40), venduLe: versDate(a.venduLe), prixVente: cent(a.prixVente),
     montantDu: cent(a.montantDu), reglementId: versTexte(a.reglementId, 40),
     retraitMotif: versTexte(a.retraitMotif, 40), retraitPrecision: versTexte(a.retraitPrecision, 200), retireLe: versDate(a.retireLe),
     notes: versTexte(a.notes, 1000), demo: versBool(a.demo), majLe: Math.max(0, versEntier(a.majLe, versEntier(a.creeLe, 0))), evenementLe: Math.max(0, versEntier(a.evenementLe, 0))
-  }));
+  })).map((x, i) => champsDuLot(x, brutsArt[i]));
   base.ventes = objets(b.ventes).map(v => ({
     id: ident(v.id), date: versDate(v.date), creeLe: Math.max(0, versEntier(v.creeLe, 0)), total: cent(v.total),
     articleIds: versListe(v.articleIds, x => versTexte(x, 40)),
@@ -2675,6 +2806,9 @@ function assainirBase(b, garderTech) {
     return f ? { id: ident(c.id), type: type, fiche: f, le: Math.max(0, versEntier(c.le, 0)), appareil: versTexte(c.appareil, 40),
       raison: parmi(c.raison, ['supprimee', 'conflit', 'remplacee'], 'supprimee'), vu: versBool(c.vu), majLe: Math.max(0, versEntier(c.majLe, versEntier(c.le, 0))), evenementLe: Math.max(0, versEntier(c.evenementLe, 0)) } : null;
   }).filter(Boolean);
+  /* Liens des lots : jamais repares sur une fiche recue seule, ni tant que la synchronisation est
+     active (le lot et ses pieces peuvent arriver l'un apres l'autre). */
+  if (!seule && !(garderTech && N.sync.actif)) reparerLots(base);
   /* Une reference manquante est attribuee depuis le compteur, jamais reutilisee. */
   N.prochainNumeroRef = compteurApresImport(N.prochainNumeroRef, 1, base.articles.map(a => a.ref));
   base.articles.forEach(a => { if (!a.ref) a.ref = formaterReference(N.prochainNumeroRef++); });
@@ -2686,7 +2820,7 @@ function assainirFiche(type, f) {
   if (!f || typeof f !== 'object' || Array.isArray(f) || TYPES_REMETTABLES.indexOf(type) < 0) return null;
   const b = { settings: { prochainNumeroRef: 1e7 } };
   b[type] = [f];
-  return assainirBase(b, false).base[type][0] || null;
+  return assainirBase(b, false, true).base[type][0] || null;
 }
 /* Contenants (DA v4.1) : couleur d'aplat choisie par Neela, par defaut la palette dans
    l'ordre de creation ; numero affiche sur deux chiffres (« 4 » devient « 04 »). */
@@ -2852,6 +2986,352 @@ function prixAvecComparables(prix, comp) {
   if (!comp || !prix) return prix;
   return Object.assign({}, prix, { ia: prix.suggere, suggere: comp.mediane, comparables: comp });
 }
+/* ---- Generateur de lots (v7.0, spec 14.3) : des articles qui dorment, meme origine, meme part
+   deposant, meme taille, reunis par 3 a 5. Tout est calcule ici, sans IA ni reseau. Un lot « a
+   publier » n'est pas encore du stock : ses pieces restent en stock et vendables seules. Les champs
+   des lots (composants, lotId, prixSuggere, parcoursLot, aRegrouper, aDesFavoris) n'existent sur une
+   fiche que lorsqu'ils servent : la place compte dans le stockage de l'iPad. */
+const LOT_MIN = 3, LOT_MAX = 5, LOTS_AFFICHES = 6, EMPREINTES_MAX = 200, LOT_PIECES_RESTANTES = 2;
+const LOT_SCORE_SIGNAL = 6, LOTS_SIGNAL = 3, JOURS_PLUS_TARD = 7, MOTIF_LOT_DEFAIT = 'Lot défait';
+const LOTS_DEFAUT = { ancienneteMin: 45, prixMax: 300, taillesVoisines: false, remise: 15, remiseLongue: 25, seuilLongue: 90, signaler: true };
+const LOTS_COMPLEMENTAIRES = [
+  [['Bodies'], ['Pyjamas et grenouillères']], [['Hauts et t-shirts', 'Pulls et gilets'], ['Pantalons et leggings', 'Shorts']],
+  [['Robes et jupes'], ['Accessoires']], [['Manteaux et vestes'], ['Accessoires']]];
+function assainirReglagesLots(v) {
+  const s = objetSimple(v), D = LOTS_DEFAUT;
+  return { ancienneteMin: borner(versEntier(s.ancienneteMin, D.ancienneteMin), 1, 3650), prixMax: borner(versEntier(s.prixMax, D.prixMax), 0, 100000),
+    taillesVoisines: versBool(s.taillesVoisines), remise: borner(versEntier(s.remise, D.remise), 0, 90),
+    remiseLongue: borner(versEntier(s.remiseLongue, D.remiseLongue), 0, 90), seuilLongue: borner(versEntier(s.seuilLongue, D.seuilLongue), 1, 3650),
+    signaler: s.signaler !== false };
+}
+/* Remises « lots » de Vinted : [{ min, remise }], une par nombre d'articles, du plus petit au plus grand. */
+function assainirPaliers(v) {
+  const m = {};
+  (Array.isArray(v) ? v : []).forEach(x => {
+    const o = objetSimple(x), n = versEntier(o.min, 0), r = versEntier(o.remise, 0);
+    if (n >= 2 && n <= 99 && r >= 1 && r <= 90) m[n] = r;
+  });
+  return Object.keys(m).map(Number).sort((a, b) => a - b).slice(0, 5).map(n => ({ min: n, remise: m[n] }));
+}
+function remisePalier(paliers, n) { return (paliers || []).reduce((r, p) => n >= p.min ? p.remise : r, 0); }
+function totalAvecPalier(prix, paliers) {
+  return Math.round(prix.reduce((s, p) => s + p, 0) * (100 - remisePalier(paliers, prix.length)) / 100);
+}
+function ageEnLigne(a, auj) { return Math.max(0, joursEntre(a.enLigneDepuis, auj) || 0); }
+/* Pieces des lots en preparation : id de la piece -> id du lot. Deduit des fiches des lots, jamais
+   ecrit sur la piece : une vente faite au meme moment sur l'autre appareil ne se contredit pas. */
+function piecesReservees(articles) {
+  const m = {};
+  articles.forEach(a => { if (a.statut === 'a_publier') (a.composants || []).forEach(id => { m[id] = a.id; }); });
+  return m;
+}
+function cleOrigineLot(a) { return a.origine === 'depot' ? 'depot|' + a.deposantId + '|' + a.tauxReverse : a.origine; }
+function saisonDe(a) {
+  const c = a.categorie;
+  if (c === 'Manteaux et vestes' || c === 'Pulls et gilets') return 'hiver';
+  if (c === 'Shorts' || c === 'Maillots de bain') return 'ete';
+  return c === 'Pyjamas et grenouillères' && /velours/i.test((a.matiere || '') + ' ' + (a.titre || '')) ? 'hiver' : '';
+}
+/* Une seule taille, ou deux qui se suivent dans la liste si Neela l'a permis (« Taille unique » n'a pas de voisine). */
+function taillesReunies(tailles, voisines, ordre) {
+  const l = tailles.filter((t, i) => tailles.indexOf(t) === i);
+  if (l.length <= 1) return true;
+  if (!voisines || l.length > 2 || l.indexOf('Taille unique') >= 0) return false;
+  const i = ordre.indexOf(l[0]), j = ordre.indexOf(l[1]);
+  return i >= 0 && j >= 0 && Math.abs(i - j) === 1;
+}
+/* Pourquoi une piece ne peut pas rejoindre ce lot ; '' si elle peut. */
+function refusPiece(pieces, a, voisines, ordre, reservees) {
+  if (a.statut !== 'en_stock') return 'n’est plus en stock';
+  if (a.nature === 'lot') return 'est déjà un lot';
+  if (reservees && reservees[a.id]) return 'est déjà dans un lot à publier';
+  const p = pieces[0];
+  if (!p) return '';
+  if (p.origine !== a.origine) return 'n’a pas la même origine';
+  if (a.origine === 'depot' && p.deposantId !== a.deposantId) return 'n’est pas au même déposant';
+  if (a.origine === 'depot' && p.tauxReverse !== a.tauxReverse) return 'n’a pas la même part déposant';
+  if (!taillesReunies(pieces.map(x => x.taille).concat(a.taille), voisines, ordre)) return 'n’a pas la même taille';
+  return '';
+}
+function fichesLot(articles, auj, ages) {
+  const marques = {};
+  return articles.map(a => {
+    const b = a.marque || '';
+    if (!(b in marques)) marques[b] = normaliserTexte(b);
+    return { a: a, j: ages ? ages[a.enLigneDepuis] !== undefined ? ages[a.enLigneDepuis] : (ages[a.enLigneDepuis] = ageEnLigne(a, auj)) : ageEnLigne(a, auj), k: a.categorie || '', m: marques[b], s: saisonDe(a), c: a.contenantId || '' };
+  });
+}
+function scoreFiches(l) {
+  let s = 0;
+  const conts = [];
+  l.forEach(x => { s += x.j / 30; if (conts.indexOf(x.c) < 0) conts.push(x.c); });
+  const a = f => l.some(x => f.indexOf(x.k) >= 0);
+  if (LOTS_COMPLEMENTAIRES.some(f => a(f[0]) && a(f[1]))) s += 2;
+  if (l.length > 1 && l[0].m && l.every(x => x.m === l[0].m)) s += 1;
+  if (l.length > 1 && l[0].s && l.every(x => x.s === l[0].s)) s += 1;
+  if (conts.length > 3) s -= 3;
+  return s;
+}
+function empreinteLot(ids) { return ids.slice().sort().join('+'); }
+/* Prix suggere : somme des prix moins la remise (plus forte si les pieces dorment depuis longtemps),
+   arrondi a 0,50 € en dessous, jamais sous le plancher d'un achat. Le prix final est celui de Neela. */
+function prixDuLot(pieces, reglages, auj) {
+  const somme = pieces.reduce((s, a) => s + a.prixAffiche, 0), n = pieces.length || 1;
+  const age = Math.round(pieces.reduce((s, a) => s + ageEnLigne(a, auj), 0) / n);
+  const remise = age > reglages.seuilLongue ? reglages.remiseLongue : reglages.remise;
+  const achat = pieces.reduce((s, a) => s + (a.origine === 'achat' ? a.prixAchat : 0), 0), plancher = plancherAchat(achat);
+  const brut = Math.max(50, Math.floor(somme * (100 - remise) / 5000) * 50);
+  return { somme: somme, age: age, remise: remise, achat: achat, plancher: plancher, suggere: Math.max(plancher, brut), releve: plancher > brut };
+}
+function decrireLot(pieces, reglages, ordre, auj) {
+  const p = pieces[0] || {}, tailles = taillesDuLot(pieces, ordre);
+  return Object.assign(prixDuLot(pieces, reglages, auj), { ids: pieces.map(a => a.id), empreinte: empreinteLot(pieces.map(a => a.id)), nb: pieces.length,
+    taille: tailles.join(' et '), origine: p.origine || 'don', deposantId: p.deposantId || '', taux: p.tauxReverse || 0,
+    score: Math.round(scoreFiches(fichesLot(pieces, auj)) * 100) / 100, ageMax: pieces.reduce((m, a) => Math.max(m, ageEnLigne(a, auj)), 0) });
+}
+/* Famille de complementarite d'une categorie : [ses partenaires], vide si aucune. */
+const PARTENAIRES = {};
+LOTS_COMPLEMENTAIRES.forEach(f => [[0, 1], [1, 0]].forEach(x => f[x[0]].forEach(c => { PARTENAIRES[c] = (PARTENAIRES[c] || []).concat(f[x[1]]); })));
+/* Les meilleurs lots, du score le plus haut au plus bas. Glouton, de la piece la plus ancienne : on
+   ajoute celle qui fait le plus monter le score. Raccourcis sans effet sur le resultat : les pieces
+   etant triees par age, on arrete de chercher quand la suivante, avec tous les bonus encore
+   possibles, ne ferait pas mieux que la meilleure trouvee ; deux pieces qui apportent la meme chose
+   au lot (categorie, marque commune ou non, saison, contenant deja la ou non, taille) se valent,
+   seule la plus ancienne est notee ; et un groupe s'arrete quand son
+   prochain lot ne peut plus entrer dans les meilleurs. */
+function composerLots(articles, reglages, ordre, auj, ignores, max) {
+  const maxi = max || LOTS_AFFICHES, res = piecesReservees(articles), ign = {}, groupes = {}, meilleurs = [], ages = {};
+  (ignores || []).forEach(e => { ign[e] = true; });
+  const age = a => { const d = a.enLigneDepuis; return d in ages ? ages[d] : (ages[d] = ageEnLigne(a, auj)); };
+  const cand = articles.filter(a => a.statut === 'en_stock' && a.nature !== 'lot' && !res[a.id] && a.taille && a.prixAffiche > 0 &&
+    (a.prixAffiche <= reglages.prixMax || age(a) >= reglages.ancienneteMin));
+  fichesLot(cand, auj, ages).forEach(x => {
+    const k = cleOrigineLot(x.a) + (reglages.taillesVoisines ? '' : '\n' + x.a.taille);
+    (groupes[k] = groupes[k] || []).push(x);
+  });
+  const seuil = () => meilleurs.length >= maxi ? meilleurs[maxi - 1].s : -1;
+  Object.keys(groupes).forEach(k => {
+    const l = groupes[k].sort((x, y) => y.j - x.j || (x.a.creeLe || 0) - (y.a.creeLe || 0) || (x.a.id < y.a.id ? -1 : 1));
+    if (l.length < LOT_MIN) return;
+    const num = f => { const m = new Map(); const t = l.map(x => { const v = f(x); if (!m.has(v)) m.set(v, m.size); return m.get(v); }); t.nb = m.size; return t; };
+    const nk = num(x => x.k + '\n' + x.s), nt = num(x => x.a.taille), voisines = reglages.taillesVoisines;
+    const vu = new Int32Array(nk.nb * nt.nb * 4);
+    let tour = 0;
+    const pris = new Uint8Array(l.length), libres = { k: {}, m: {}, s: {} };
+    l.forEach(x => ['k', 'm', 's'].forEach(q => { libres[q][x[q]] = (libres[q][x[q]] || 0) + 1; }));
+    const prendre = n => { pris[n] = 1; ['k', 'm', 's'].forEach(q => { libres[q][l[n][q]]--; }); };
+    /* Bonus que la prochaine piece peut encore apporter a ce lot. */
+    const bonus = lot => {
+      const deja = lot.some(x => (PARTENAIRES[x.k] || []).some(c => lot.some(y => y.k === c)));
+      let b = !deja && lot.some(x => (PARTENAIRES[x.k] || []).some(c => libres.k[c] > 0)) ? 2 : 0;
+      if (lot.length === 1) b += (lot[0].m && libres.m[lot[0].m] > 0 ? 1 : 0) + (lot[0].s && libres.s[lot[0].s] > 0 ? 1 : 0);
+      return b;
+    };
+    for (let i = 0; i < l.length; i++) {
+      if (pris[i]) continue;
+      if (LOT_MAX * l[i].j / 30 + 4 <= seuil()) break;
+      const lot = [l[i]];
+      let s = scoreFiches(lot);
+      prendre(i);
+      while (lot.length < LOT_MAX) {
+        const b = bonus(lot);
+        const marque = lot[0].m, conts = lot.map(x => x.c), tailles = lot.map(x => x.a.taille);
+        let m = -1, ms = s + 1e-9;
+        tour++;
+        for (let n = i + 1; n < l.length; n++) {
+          if (pris[n]) continue;
+          if (s + l[n].j / 30 + b <= ms) break;
+          const g = (nk[n] * nt.nb + nt[n]) * 4 + (l[n].m === marque ? 2 : 0) + (conts.indexOf(l[n].c) >= 0 ? 1 : 0);
+          if (vu[g] === tour) continue;
+          vu[g] = tour;
+          if (voisines && !taillesReunies(tailles.concat(l[n].a.taille), true, ordre)) continue;
+          lot.push(l[n]);
+          const v = scoreFiches(lot);
+          lot.pop();
+          if (v > ms + 1e-9) { m = n; ms = v; }
+        }
+        if (m < 0) break;
+        prendre(m); lot.push(l[m]); s = ms;
+      }
+      if (lot.length < LOT_MIN || ign[empreinteLot(lot.map(x => x.a.id))]) continue;
+      meilleurs.push({ s: s, l: lot });
+      meilleurs.sort((x, y) => y.s - x.s);
+      if (meilleurs.length > maxi) meilleurs.length = maxi;
+    }
+  });
+  return meilleurs.map(x => decrireLot(x.l.map(y => y.a), reglages, ordre, auj));
+}
+/* Nombre de lots a signaler sur l'accueil ; 0 : rien a dire (spec 14.3.6). */
+function lotsASignaler(lots, reglages, etat, maintenant) {
+  if (!reglages.signaler || maintenant < (etat.plusTardJusqua || 0)) return 0;
+  if (lots.filter(l => l.score >= LOT_SCORE_SIGNAL).length < LOTS_SIGNAL) return 0;
+  return lots.filter(l => etat.vus.indexOf(l.empreinte) < 0).length;
+}
+function noterEmpreintes(liste, ajouts) { return (liste || []).concat(ajouts.filter((e, i) => (liste || []).indexOf(e) < 0 && ajouts.indexOf(e) === i)).slice(-EMPREINTES_MAX); }
+/* ---- Champs de la fiche du lot, deduits de ses pieces. */
+function taillesDuLot(pieces, ordre) {
+  const l = pieces.map(a => a.taille).filter((t, i, x) => t && x.indexOf(t) === i);
+  return l.sort((a, b) => ordre.indexOf(a) - ordre.indexOf(b));
+}
+function valeurCommune(pieces, champ, sinon) {
+  const v = pieces.map(a => String(a[champ] || '').trim()), k = v.map(normaliserTexte);
+  return k.every(x => x === k[0]) ? v[0] || '' : k.some(x => x) ? sinon : '';
+}
+/* Etat le moins bon (par honnetete, Vinted n'en accepte qu'un) ; categorie la plus frequente, puis la
+   plus chere ; marque commune ou vide (A13) ; taille principale : la plus petite. */
+function valeursDuLot(pieces, ordre) {
+  const n = {}, cher = {};
+  pieces.forEach(a => { const c = a.categorie || ''; n[c] = (n[c] || 0) + (c ? 1 : 0); cher[c] = Math.max(cher[c] || 0, a.prixAffiche); });
+  const cat = Object.keys(n).sort((x, y) => n[y] - n[x] || cher[y] - cher[x])[0] || '';
+  const pire = pieces.reduce((m, a) => Math.max(m, ETATS.indexOf(a.etat)), -1);
+  return { categorie: cat, taille: taillesDuLot(pieces, ordre)[0] || '', genre: valeurCommune(pieces, 'genre', 'Mixte'), etat: pire >= 0 ? ETATS[pire] : '',
+    marque: valeurCommune(pieces, 'marque', ''), couleur: valeurCommune(pieces, 'couleur', 'multicolore'), matiere: valeurCommune(pieces, 'matiere', '') };
+}
+function contenantDuLot(pieces, contenants) {
+  const n = {};
+  pieces.forEach(a => { n[a.contenantId] = (n[a.contenantId] || 0) + 1; });
+  const l = contenants.filter(c => !c.archive && n[c.id]).sort((x, y) => n[y.id] - n[x.id] || comparerNumeros(x, y));
+  return l.length ? l[0].id : '';
+}
+function titreProvisoire(pieces, ordre) { return 'Lot de ' + pieces.length + (pieces.length ? ' · ' + taillesDuLot(pieces, ordre).join(' et ') : ''); }
+/* ---- Vie du lot. Les fonctions modifient les fiches de la base ; l'appelant enregistre. */
+function piecesDuLot(base, lot) {
+  const m = {};
+  base.articles.forEach(a => { m[a.id] = a; });
+  return ((lot && lot.composants) || []).map(id => m[id]).filter(Boolean);
+}
+function etapeParcours(lot) { return borner(versEntier(lot && lot.parcoursLot && lot.parcoursLot.etape, 1), 1, 6); }
+function cocherCase(lot, id, quoi, valeur) {
+  const c = lot.parcoursLot.cases;
+  c[id] = c[id] || {};
+  if (valeur) c[id][quoi] = true; else delete c[id][quoi];
+}
+function toutCoche(lot, quoi) { const c = lot.parcoursLot.cases; return lot.composants.length > 0 && lot.composants.every(id => c[id] && c[id][quoi]); }
+/* Lots en preparation dont une piece n'est plus libre (vendue, retiree, supprimee, prise par un autre
+   lot) : elle quitte le lot, le prix et l'annonce sont a refaire, la reference reste. Moins de deux
+   pieces : le lot est abandonne. ids : ne regarder que les lots qui contiennent ces pieces. */
+function reviserLots(base, reglages, ordre, auj, ids) {
+  const r = { revus: [], abandonnes: [] }, m = {};
+  base.articles.forEach(a => { m[a.id] = a; });
+  base.articles.filter(l => l.statut === 'a_publier').forEach(lot => {
+    const comp = lot.composants || [];
+    if (ids && !comp.some(id => ids.indexOf(id) >= 0)) return;
+    const garde = comp.filter(id => m[id] && m[id].statut === 'en_stock');
+    if (garde.length < LOT_PIECES_RESTANTES) { r.abandonnes.push(lot); return; }
+    if (garde.length === comp.length) return;
+    const pieces = garde.map(id => m[id]), p = prixDuLot(pieces, reglages, auj), cases = {};
+    garde.forEach(id => { if (lot.parcoursLot && lot.parcoursLot.cases[id]) cases[id] = lot.parcoursLot.cases[id]; });
+    Object.assign(lot, valeursDuLot(pieces, ordre), { composants: garde, nbPieces: garde.length, prixSuggere: p.suggere, prixAchat: p.achat,
+      titre: titreProvisoire(pieces, ordre), description: '', parcoursLot: { etape: 1, cases: cases } });
+    r.revus.push(lot);
+  });
+  if (r.abandonnes.length) base.articles = base.articles.filter(a => r.abandonnes.indexOf(a) < 0);
+  return r;
+}
+/* « Le lot est en ligne » : le lot entre en stock, ses pieces en sortent. */
+function mettreLotEnLigne(base, lot, auj) {
+  const pieces = piecesDuLot(base, lot);
+  const regroupe = pieces.every(a => a.contenantId === lot.contenantId);
+  Object.assign(lot, { statut: 'en_stock', nature: 'lot', nbPieces: pieces.length, enLigneDepuis: auj,
+    historiquePrix: [{ date: auj, prix: lot.prixAffiche }], refDansVinted: true });
+  delete lot.parcoursLot;
+  if (regroupe) delete lot.aRegrouper; else lot.aRegrouper = true;
+  pieces.forEach(a => { a.statut = 'regroupe'; a.lotId = lot.id; a.lienVinted = ''; });
+}
+function rangerPieces(base, lot) { piecesDuLot(base, lot).forEach(a => { a.contenantId = lot.contenantId; }); delete lot.aRegrouper; }
+/* Defaire un lot : les pieces reviennent dans le contenant du lot (ou restent dans le leur si elles
+   n'ont jamais ete regroupees), la fiche du lot est gardee, retiree. */
+function defaireLot(base, lot, auj) {
+  piecesDuLot(base, lot).forEach(a => {
+    if (a.statut !== 'regroupe' || a.lotId !== lot.id) return;
+    a.statut = 'en_stock'; delete a.lotId;
+    if (!lot.aRegrouper) a.contenantId = lot.contenantId;
+  });
+  delete lot.aRegrouper;
+  Object.assign(lot, { statut: 'retire', retraitMotif: MOTIF_LOT_DEFAIT, retraitPrecision: '', retireLe: auj });
+}
+/* Import, ou lecture d'une base jamais synchronisee : un lien vers une fiche absente est vide, et une
+   piece dont le lot n'existe pas revient en stock au lieu de disparaitre des ecrans. */
+function reparerLots(base) {
+  const m = {};
+  base.articles.forEach(a => { m[a.id] = a; });
+  base.articles.forEach(a => {
+    if (a.composants) { a.composants = a.composants.filter(id => m[id] && id !== a.id); if (!a.composants.length) delete a.composants; }
+    if (a.lotId && !(m[a.lotId] && m[a.lotId].nature === 'lot')) delete a.lotId;
+    if (a.statut === 'regroupe' && !a.lotId) a.statut = 'en_stock';
+  });
+  base.articles = base.articles.filter(a => a.statut !== 'a_publier' || a.composants);
+}
+/* ---- Annonce d'un lot (prompt v1.15) */
+/* Une ligne par piece, sans reference, ni prix, ni deposant. */
+function lignePourPrompt(a, i) {
+  const v = x => String(x || '').replace(/[|\r\n]+/g, ' ').replace(/\br[ée]f\.?\s*:?\s*\d+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return (i + 1) + ' | categorie: ' + v(a.categorie) + ' | titre: ' + v(a.titre) + ' | marque: ' + v(a.marque) + ' | taille: ' + v(a.taille) +
+    ' | couleur: ' + v(a.couleur) + ' | etat: ' + v(a.etat);
+}
+/* Lignes « • » ecrites par l'appli d'apres les fiches : le titre sans sa taille ni ses emojis, l'etat
+   entre parentheses si les pieces n'ont pas toutes le meme. */
+function pucesDuLot(pieces) {
+  const differents = pieces.some(a => a.etat !== pieces[0].etat);
+  return pieces.map(a => {
+    let t = String(a.titre || a.categorie || 'Vêtement').replace(RE_EMOJI, '').replace(/\s+/g, ' ').trim();
+    if (a.taille) t = t.replace(new RegExp('(?:^|\\s*[-–,]\\s*|\\s+)(?:en\\s+|taille\\s+)?' + a.taille.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-zà-ÿ0-9])', 'gi'), '').trim() || t;
+    return '• ' + t + (differents && a.etat ? ' (' + a.etat.toLowerCase() + ')' : '');
+  });
+}
+function marquesDuLot(pieces) {
+  const l = dedoublonner(pieces.map(a => String(a.marque || '').trim()).filter(Boolean)), toutes = pieces.every(a => a.marque);
+  return !l.length ? 'Marque non précisée' : l.length === 1 && toutes ? l[0] : l.length === 2 && toutes ? l.join(', ') : 'Marques variées';
+}
+/* Annonce de depart ecrite sans l'assistant : pas de cle, limite atteinte, pas de reseau, ou choix de
+   Neela. Elle passe ensuite par controlerAnnonce, comme les autres. */
+function annonceDeDepart(pieces, ordre) {
+  const v = valeursDuLot(pieces, ordre), t = taillesDuLot(pieces, ordre), n = pieces.length;
+  const meme = v.categorie && v.categorie !== 'Autre' && pieces.every(a => a.categorie === v.categorie) ? v.categorie.toLowerCase() : 'vêtements';
+  const coul = dedoublonner(pieces.map(a => String(a.couleur || '').trim()).filter(Boolean)).slice(0, 4);
+  const etat = { 'Neuf avec étiquette': '🏷️ Des pièces neuves, encore avec leur étiquette', 'Neuf sans étiquette': '✨ Des pièces neuves, prêtes à être portées',
+    'Très bon état': '🌿 Des pièces en très bon état, prêtes pour de nouvelles aventures', 'Bon état': '🌿 Des pièces en bon état, prêtes pour de nouvelles aventures',
+    'Satisfaisant': 'Un état satisfaisant, idéal pour jouer et explorer' }[v.etat] || '';
+  return { titre: nettoyerTitre('Lot ' + n + ' pièces ' + (/mois|naissance/i.test(t[0] || '') ? 'bébé' : 'enfant') + (t.length ? ' ' + t.join(' et ') : '') + (v.marque ? ' ' + v.marque : '')),
+    description: ['Lot de ' + n + ' ' + meme + ' – ' + marquesDuLot(pieces), '', EMOJI_TAILLE + ' Taille : ' + (t.join(' et ') || 'à préciser')]
+      .concat(coul.length ? ['Coloris : ' + coul.join(', ')] : [], ['🎁 Dans ce lot :'], pucesDuLot(pieces), ['', 'Une petite garde-robe toute prête pour votre tout-petit.'], etat ? ['', etat] : []).join('\n') };
+}
+/* Controles propres aux lots, sur les lignes deja nettoyees. lot : { nb, pieces, marques } ; pieces :
+   les fiches d'un lot compose, absentes pour un lot dicte. Renvoie les lignes ; corr et aVerifier se
+   remplissent. */
+function controlerLignesLot(lignes, lot, ordre, corr, aVerifier) {
+  const estPuce = l => /^\s*[•·*\-–]\s+\S/.test(l), estTitre = l => /^dans ce lot\s*:?/i.test(sansEmojiDeTete(l));
+  const net = l => '• ' + l.replace(/^\s*[•·*\-–]\s+/, '').replace(RE_EMOJI, '').replace(/\s+/g, ' ').trim();
+  const puces = lignes.filter(estPuce).map(net);
+  let bonnes = puces;
+  if (puces.length !== lot.nb) {
+    if (lot.pieces) { bonnes = pucesDuLot(lot.pieces); corr.push('contenu du lot repris de tes fiches'); }
+    else aVerifier.push('contenu du lot');
+  }
+  if (bonnes.length) {
+    let i = lignes.findIndex(l => estTitre(l) || estPuce(l));
+    if (i < 0) { i = lignes.findIndex(l => /^coloris\s*:/i.test(sansEmojiDeTete(l))); if (i < 0) i = lignes.findIndex(l => /^taille\s*:/i.test(sansEmojiDeTete(l))); i = i < 0 ? 1 : i + 1; }
+    const avant = lignes.slice(0, i), apres = lignes.slice(i).filter(l => !estTitre(l) && !estPuce(l));
+    if (apres.length && apres[0].trim()) apres.unshift('');
+    lignes = avant.concat(['🎁 Dans ce lot :'], bonnes, apres);
+  }
+  const p = lignes.findIndex(l => l.trim());
+  if (p >= 0) {
+    const e = emojiDeTete(lignes[p]), corps = sansEmojiDeTete(lignes[p]).trim(), debut = 'Lot de ' + lot.nb + ' ';
+    if (corps.indexOf(debut) !== 0) {
+      const reste = corps.replace(/^lots?\b(?:\s+de)?(?:\s+\d+)?(?:\s+pi[èe]ces?\s+de)?\s*/i, '');
+      lignes[p] = (e ? lignes[p].trimStart().slice(0, lignes[p].trimStart().length - corps.length).trimEnd() + ' ' : '') + debut + (reste === corps ? reste.charAt(0).toLowerCase() + reste.slice(1) : reste);
+      corr.push('« Lot de ' + lot.nb + ' » remis sur la première ligne');
+    }
+  }
+  if (lot.pieces) {
+    const t = taillesDuLot(lot.pieces, ordre);
+    if (t.length) lignes = lignes.map(l => /^taille\s*:/i.test(sansEmojiDeTete(l)) ? EMOJI_TAILLE + ' Taille : ' + t.join(' et ') : l);
+    const siennes = lot.pieces.map(a => normaliserTexte(a.marque)), dites = normaliserTexte(lot.pieces.map(a => a.titre).join(' '));
+    marquesCitees(lignes.join('\n'), lot.marques || []).forEach(m => { const k = normaliserTexte(m); if (siennes.indexOf(k) < 0 && dites.indexOf(k) < 0) aVerifier.push('marque ' + m); });
+  }
+  return lignes;
+}
 /* ---- Synchronisation iPad <-> iPhone (v5.0, spec 15). Fonctions pures : la partie reseau,
    chiffrement et ecrans est en section 7. Une « fiche » est un enregistrement d'un des types
    ci-dessous, plus un document « reglages » ; sa cle est « type:id ». */
@@ -2863,11 +3343,18 @@ const CHAMPS_EVENEMENT = ['statut', 'venteId', 'venduLe', 'prixVente', 'montantD
   'dejaVendu', 'retours', 'annulee', 'articleIds', 'regularisationIds'];
 /* Reglages partages entre appareils ; tout le reste (cle Groq, modeles, rappel de sauvegarde,
    compteur de references, dernier choix d'origine…) reste propre a chaque appareil. */
-const REGLAGES_SYNC = ['listes', 'seuilInvendusJours', 'ton', 'associee'];
+const REGLAGES_SYNC = ['listes', 'seuilInvendusJours', 'ton', 'associee', 'lots', 'paliersVinted'];
 const SEUIL_GARDE_FOU = 20, MIN_GARDE_FOU = 5, BLOC_REFS = 10, JOURS_CORBEILLE = 30, TAILLE_MORCEAU = 800000;
 
 function cleFiche(type, id) { return type + ':' + id; }
 function decomposerCle(k) { const p = String(k).indexOf(':'); return { type: k.slice(0, p), id: k.slice(p + 1) }; }
+/* Reglages recus : controles, sans ceux que l'autre appareil ne connait pas encore (version plus
+   ancienne), sinon ses valeurs par defaut effaceraient les notres (v7.0). */
+function reglagesRecus(f) {
+  const r = reglagesSync(assainirBase({ settings: f }, false).base.settings);
+  REGLAGES_SYNC.forEach(k => { if (objetSimple(f)[k] === undefined) delete r[k]; });
+  return r;
+}
 function reglagesSync(s) {
   const r = {};
   REGLAGES_SYNC.forEach(k => { r[k] = s[k]; });
@@ -3655,6 +4142,8 @@ function majBandeau() {
 function pastilleStatut(a) {
   if (a.statut === 'vendu') return '<span class="pastille ok">vendu</span>';
   if (a.statut === 'retire') return '<span class="pastille">retiré</span>';
+  if (a.statut === 'a_publier') return '<span class="pastille">à publier</span>';
+  if (a.statut === 'regroupe') return '<span class="pastille">dans un lot</span>';
   return '';
 }
 function ligneArticle(a, avecAge) {
@@ -3717,14 +4206,22 @@ function rendreAccueil() {
   referencesEnDouble(DB.articles).forEach(d => faire.push('<a href="#" class="cn-urgent" data-act="refDoublon" data-x="' + esc(d.ref) + '">' + d.ids.length + ' articles ont la même référence ' + esc(d.ref) + '</a>'));
   if (dus.length) faire.push('<a href="#" class="cn-urgent" data-act="onglet" data-x="depot">' + esc(euros(dus.reduce((a, b) => a + b, 0)) + ' à reverser à ' + dus.length + ' déposant' + (dus.length > 1 ? 's' : '')) + '</a>');
   if (aRanger) faire.push('<a href="#" class="cn-urgent" data-act="onglet" data-x="inventaire" data-sel="' + RANGER + '">' + aRanger + ' article' + (aRanger > 1 ? 's' : '') + ' à ranger</a>');
+  /* Lots (v7.0) : un lot commence d'abord ; puis les lots possibles, plus haut si une piece dort depuis 90 jours. */
+  const aPublier = lotsAPublier();
+  if (aPublier.length) faire.push('<a href="#" class="cn-urgent" data-act="' + (aPublier.length === 1 ? 'lotReprendre" data-id="' + esc(aPublier[0].id) : 'lots') + '">' + aPublier.length + ' lot' + (aPublier.length > 1 ? 's' : '') + ' à publier sur Vinted</a>');
+  const possibles = S().lots.signaler ? lotsPossibles() : [], nLots = lotsASignaler(possibles, S().lots, S().lotsEtat, Date.now());
+  const signalLots = nLots ? '<div class="lt-signal"><a href="#" data-act="lots">' + (nLots > 1 ? nLots + ' nouveaux lots possibles' : '1 nouveau lot possible') + '</a><button class="cn-btn-lien" data-act="lotsPlusTard">Plus tard</button></div>' : '';
+  const lotsAvant = possibles.some(l => l.ageMax > S().lots.seuilLongue);
+  if (signalLots && lotsAvant) faire.push(signalLots);
   if (rap) faire.push('<a href="#" data-act="exporter"' + (!S().lastExport || rap.jours >= 30 ? ' class="cn-urgent"' : '') + '>' +
     esc('Sauvegarde · ' + (S().lastExport ? rap.jours + ' jour' + (rap.jours > 1 ? 's' : '') + ' sans export' : 'jamais faite')) + '</a>');
   const relancer = invendusAnciens(DB, S().seuilInvendusJours, auj).filter(a => aRelancer(a, auj)).length;
   if (relancer) faire.push('<a href="#" data-act="invendus">' + relancer + ' invendu' + (relancer > 1 ? 's' : '') + ' à relancer · plus de ' + S().seuilInvendusJours + ' jours</a>');
+  if (signalLots && !lotsAvant) faire.push(signalLots);
   if (!DB.contenants.length) faire.push('<a href="#" data-act="onglet" data-x="inventaire">Crée tes contenants, avec le numéro de leur étiquette</a>');
   if (faire.length) h += '<section class="acc-faire"><div class="cn-surtitre acc-st">À faire</div><nav class="cn-afaire">' + faire.join('') + '</nav></section>';
 
-  const ajouts = DB.articles.slice().sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0)).slice(0, 5);
+  const ajouts = DB.articles.filter(a => a.statut !== 'regroupe' && a.statut !== 'a_publier').sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0)).slice(0, 5);
   h += '<section class="acc-ajouts"><div class="cn-surtitre acc-st">Derniers ajouts</div>' +
     (ajouts.length ? '<ul class="acc-liste">' + ajouts.map(a => ligneAccueil(a, false)).join('') + '</ul>'
       : videDA('Aucun article pour l’instant', 'Ajoute ton premier article, il apparaîtra ici.')) + '</section>';
@@ -3803,6 +4300,8 @@ function trierStock(l) {
 function caseEnLigne(a) {
   if (a.statut === 'vendu') return '<td class="st-el">Vendu</td>';
   if (a.statut === 'retire') return '<td class="st-el">Retiré</td>';
+  if (a.statut === 'a_publier') return '<td class="st-el">À publier</td>';
+  if (a.statut === 'regroupe') return '<td class="st-el">Dans un lot</td>';
   const j = joursDepuis(a.enLigneDepuis);
   return '<td class="st-el' + (j > S().seuilInvendusJours ? ' vieux' : '') + '">' + j + ' j</td>';
 }
@@ -3829,7 +4328,8 @@ function tableStock(l) {
       (INV.visibles.length ? '<button class="cn-btn-lien" data-act="grpTout">' + (tous ? 'Tout décocher' : 'Tout choisir') + '</button>' : '') +
       '<span class="grow"></span><button class="cn-btn-lien" data-act="grpFin">Annuler</button>' +
       '<div class="st-gb"><button class="cn-btn-secondaire" data-act="grpDeplacer"' + (n ? '' : ' disabled') + '>Déplacer</button>' +
-      '<button class="cn-btn-secondaire" data-act="grpPrix"' + (n ? '' : ' disabled') + '>Baisser le prix</button></div></div>';
+      '<button class="cn-btn-secondaire" data-act="grpPrix"' + (n ? '' : ' disabled') + '>Baisser le prix</button>' +
+      '<button class="cn-btn-secondaire" data-act="grpLot"' + (n >= LOT_MIN ? '' : ' disabled') + '>Créer un lot</button></div></div>';
   } else if (INV.visibles.length > 1) h += '<div class="st-outils"><button class="cn-btn-lien" data-act="grpMode">Choisir plusieurs articles</button></div>';
   h += '<table class="st-table' + (grp ? ' en-choix' : '') + '"><thead><tr>' + (grp ? '<th class="st-co"></th>' : '') + COLONNES_STOCK.map(x => {
     const actif = INV.tri === x[0];
@@ -3861,7 +4361,7 @@ function detailRecherche(q, l) {
    garde le clavier. */
 function rendreInventaire() {
   const box = $('#v-inventaire');
-  if (!box.querySelector('#rechStock')) box.innerHTML = '<div class="st-tete"><h1 class="cn-titre-page">Stock</h1><button class="cn-btn-secondaire" data-act="contenantNouveau">+ Contenant</button></div>' +
+  if (!box.querySelector('#rechStock')) box.innerHTML = '<div class="st-tete"><h1 class="cn-titre-page">Stock</h1><div class="st-tb"><button class="cn-btn-secondaire" data-act="lots">Lots suggérés</button><button class="cn-btn-secondaire" data-act="contenantNouveau">+ Contenant</button></div></div>' +
     '<div class="recherche st-recherche"><input id="rechStock" class="cn-recherche" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
     'placeholder="Chercher : réf. 0427, Petit Bateau, 6 mois…" aria-label="Chercher un article" value="' + esc(INV.q) + '"></div><div id="stGrille"></div>';
   rendreGrilleStock();
@@ -3871,7 +4371,8 @@ function rendreGrilleStock() {
   if (!box) return;
   const garde = a => (INV.statut === 'tous' || a.statut === INV.statut) && (!INV.taille || a.taille === INV.taille) && (!INV.origine || a.origine === INV.origine);
   const parC = {};
-  DB.articles.filter(garde).forEach(a => { const k = contenantDe(a.contenantId) ? a.contenantId : RANGER; (parC[k] = parC[k] || []).push(a); });
+  /* Pieces d'un lot et lot a publier : hors des contenants, retrouves par la recherche (« Tous »). */
+  DB.articles.filter(a => garde(a) && a.statut !== 'regroupe' && a.statut !== 'a_publier').forEach(a => { const k = contenantDe(a.contenantId) ? a.contenantId : RANGER; (parC[k] = parC[k] || []).push(a); });
   const actifs = contenantsActifs();
   /* Choix courant : il doit exister (sinon on revient au premier). */
   const ids = (parC[RANGER] ? [RANGER] : []).concat(actifs.map(c => c.id));
@@ -4108,7 +4609,7 @@ function haut() { return PILE[PILE.length - 1] || null; }
 const LATERALES = ['venteDetail'];
 /* Pages (v4.6) : ouvertes depuis une vue (pas depuis une feuille), elles couvrent la zone de
    contenu sous l'auvent, sans voile ; la barre laterale et les onglets restent utilisables. */
-const PAGES = ['fiche', 'nouvel', 'reglages', 'bienvenue'];
+const PAGES = ['fiche', 'nouvel', 'reglages', 'bienvenue', 'lots', 'lotParcours'];
 /* Pages plein ecran (v4.13) : ni barre laterale ni onglets tant qu'elles sont ouvertes. */
 const PLEIN_ECRAN = ['bienvenue'];
 const MQ_PAYSAGE = window.matchMedia('(min-width: 1024px)');
@@ -4511,7 +5012,7 @@ FEUILLES.fiche = {
     const nbDedans = c ? DB.articles.filter(x => x.contenantId === c.id && x.statut === 'en_stock').length : 0;
     const enStock = a.statut === 'en_stock';
     let g = '<div class="fi-haut">' + (s && s.page ? retour : '') + '<span class="cn-ref">' + esc(a.ref) + '</span></div>' +
-      '<div class="cn-surtitre fi-st">' + (enStock || (a.statut === 'vendu' && a.venduLe === aujourdhui()) ? 'À prendre dans le contenant' : 'Contenant d’origine') + '</div>' +
+      '<div class="cn-surtitre fi-st">' + (enStock || (a.statut === 'vendu' && a.venduLe === aujourdhui()) ? 'À prendre dans le contenant' : a.statut === 'a_publier' ? 'À ranger dans le contenant' : 'Contenant d’origine') + '</div>' +
       '<div class="hero-bas"><span class="cn-numero-geant">' + esc(c ? numeroAffiche(c.numero) : '?') + '</span><span class="hero-det">' +
       (c ? '<b>' + esc(c.type) + '</b><br>' + esc(c.libelle || c.tailles.join(', ')) + '<br>' + nbDedans + ' article' + (nbDedans > 1 ? 's' : '') : '<b>Contenant inconnu</b>') +
       '</span></div>' + (enStock ? '<div class="fi-deplacer"><button class="cn-btn-secondaire" data-act="deplacer" data-id="' + id + '">Déplacer</button></div>' : '');
@@ -4519,7 +5020,8 @@ FEUILLES.fiche = {
     if (a.statut === 'vendu') h += '<div class="fi-bandeau"><span>Vendu le ' + esc(dateLongue(a.venduLe)) + ' · ' + esc(euros(a.prixVente)) + '</span>' +
       '<button class="cn-btn-lien" data-act="annulerVenteArticle" data-id="' + id + '">Annuler la vente</button></div>';
     if (a.statut === 'retire') h += '<div class="fi-bandeau"><span>Retiré le ' + esc(dateLongue(a.retireLe)) + ' · ' + esc(a.retraitMotif + (a.retraitPrecision ? ' (' + a.retraitPrecision + ')' : '')) + '</span>' +
-      '<button class="cn-btn-lien" data-act="annulerRetrait" data-id="' + id + '">Annuler le retrait</button></div>';
+      (a.retraitMotif === MOTIF_LOT_DEFAIT ? '' : '<button class="cn-btn-lien" data-act="annulerRetrait" data-id="' + id + '">Annuler le retrait</button>') + '</div>';
+    if (a.statut === 'a_publier') h += '<div class="fi-bandeau"><span>Lot à publier sur Vinted · étape ' + etapeParcours(a) + ' sur 6</span><button class="cn-btn-lien" data-act="lotReprendre" data-id="' + id + '">Reprendre</button></div>';
     h += '<h1 class="cn-titre-article fi-titre">' + esc(a.titre || '(sans titre)') + '</h1>';
     const det = [a.nature === 'lot' ? 'Lot de ' + a.nbPieces + ' pièces' : '', a.categorie, a.genre, a.marque, a.couleur, a.matiere].filter(Boolean).join(' · ');
     if (det) h += '<div class="cn-petit fi-det">' + esc(det) + '</div>';
@@ -4541,17 +5043,20 @@ FEUILLES.fiche = {
     h += '<div class="cn-ligne"><span>Lien Vinted</span>' + (a.lienVinted
       ? '<a class="cn-btn-lien" href="' + esc(a.lienVinted) + '" target="_blank" rel="noopener noreferrer">Ouvrir l’annonce</a>'
       : '<button class="cn-btn-lien" data-act="modifier" data-id="' + id + '">Ajouter le lien</button>') + '</div>';
-    h += '<label class="cn-ligne fi-coche"><span>Référence ajoutée dans Vinted</span><input type="checkbox" data-k="refDansVinted"' + (a.refDansVinted ? ' checked' : '') + '></label></div>';
+    h += '<label class="cn-ligne fi-coche"><span>Référence ajoutée dans Vinted</span><input type="checkbox" data-k="refDansVinted"' + (a.refDansVinted ? ' checked' : '') + '></label>' +
+      (enStock ? '<label class="cn-ligne fi-coche"><span>A des favoris sur Vinted</span><input type="checkbox" data-k="aDesFavoris"' + (a.aDesFavoris ? ' checked' : '') + '></label>' : '') + (lotDeLaPiece(a) ? ficheLot(a) : '') + '</div>';
+    if (a.composants && a.statut !== 'a_publier') h += ficheLot(a);
     if (a.historiquePrix.length > 1) h += '<div class="cn-surtitre fi-st2">Historique des prix</div><div class="fi-lignes">' +
       a.historiquePrix.slice().reverse().map(x => '<div class="cn-ligne"><span>' + esc(dateLisible(x.date)) + '</span><b>' + esc(euros(x.prix)) + '</b></div>').join('') + '</div>';
     if (a.notes) h += '<div class="cn-surtitre fi-st2">Notes</div><div class="cn-petit">' + esc(a.notes) + '</div>';
     const lien = (act, txt, cls) => '<button class="cn-btn-lien' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" data-id="' + id + '">' + txt + '</button>';
     if (enStock) h += '<button class="cn-btn-principal fi-vendu" data-act="vendre" data-id="' + id + '">Marquer comme vendu</button>' +
       '<div class="fi-liens">' + lien('prix', 'Changer le prix') + lien('deplacer', 'Déplacer', 'fi-compact') + lien('copierAnnonce', 'Copier l’annonce') + lien('retirer', 'Retirer du stock') + '</div>' +
-      '<div class="fi-liens">' + lien('modifier', 'Modifier') + (a.dejaVendu ? '' : lien('supprimer', 'Supprimer')) + '</div>';
+      '<div class="fi-liens">' + lien('modifier', 'Modifier') + (a.composants ? lien('lotDefaire', 'Défaire le lot') : a.dejaVendu ? '' : lien('supprimer', 'Supprimer')) + '</div>';
+    else if (a.statut === 'a_publier') h += '<button class="cn-btn-principal fi-vendu" data-act="lotReprendre" data-id="' + id + '">Reprendre</button>';
     else if (a.statut === 'vendu') h += '<div class="fi-liens">' + '<button class="cn-btn-lien" data-act="venteDetail" data-id="' + esc(a.venteId) + '">Voir la vente</button>' +
       lien('copierAnnonce', 'Copier l’annonce') + lien('modifier', 'Modifier') + '</div>';
-    else h += '<div class="fi-liens">' + lien('modifier', 'Modifier') + (a.dejaVendu ? '' : lien('supprimer', 'Supprimer')) + '</div>';
+    else h += '<div class="fi-liens">' + lien('modifier', 'Modifier') + (a.dejaVendu || a.composants || a.statut === 'regroupe' ? '' : lien('supprimer', 'Supprimer')) + '</div>';
     /* Reference en double (v5.0, spec 15.7) : jamais renumerotee sans Neela. */
     if (referencesEnDouble(DB.articles).some(d => d.ids.indexOf(a.id) >= 0)) h += '<div class="erreur">Un autre article porte la même référence ' + esc(a.ref) + '. Donne une nouvelle référence à l’un des deux, puis corrige-la dans son annonce Vinted.</div>' +
       '<div class="fi-liens">' + lien('nouvelleRef', 'Donner une nouvelle référence') + '</div>';
@@ -4561,6 +5066,7 @@ FEUILLES.fiche = {
   saisie: (s, k, el) => {
     const a = articleDe(s.etat.id);
     if (a && k === 'refDansVinted') { a.refDansVinted = !!el.checked; save(); }
+    if (a && k === 'aDesFavoris') { if (el.checked) a.aDesFavoris = true; else delete a.aDesFavoris; save(); }
   }
 };
 
@@ -4784,6 +5290,7 @@ function nvApercu(e) {
   h += nvConseil(e);
   if (p && p.horsMarche) h += '<div class="note">Attention : c’est au-dessus de ce qui se vend sur Vinted pour cet article. La vente risque d’être lente.</div>';
   if (e.ia && e.ia.corrections && e.ia.corrections.length) h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
+  if (e.ia && e.ia.aVerifier && e.ia.aVerifier.length) h += '<div class="note"><b>À vérifier : ' + esc(e.ia.aVerifier.join(', ')) + '.</b> Une ligne par pièce, c’est plus clair pour l’acheteur.</div>';
   return h;
 }
 function nvFin(e) {
@@ -4866,6 +5373,278 @@ function nvErreurs(e) {
   return '';
 }
 
+/* ---- Lots (v7.0, spec 14.3). Le calcul est dans le bloc metier (composerLots…). */
+const LOTS_CALCULES = { cle: '', liste: [] };
+/* Recalcule seulement apres une ecriture ou un changement de jour. */
+function lotsPossibles() {
+  const cle = ECRITURES + '|' + aujourdhui();
+  if (LOTS_CALCULES.cle !== cle) { LOTS_CALCULES.cle = cle; LOTS_CALCULES.liste = composerLots(DB.articles, S().lots, S().listes.tailles, aujourdhui(), S().lotsEtat.ignores); }
+  return LOTS_CALCULES.liste;
+}
+function lotsAPublier() { return DB.articles.filter(a => a.statut === 'a_publier'); }
+function lotDeLaPiece(a) { return a.statut === 'regroupe' ? articleDe(a.lotId) : a.statut === 'en_stock' ? articleDe(piecesReservees(DB.articles)[a.id]) : null; }
+function decrireIds(ids) { return decrireLot(ids.map(articleDe).filter(Boolean), S().lots, S().listes.tailles, aujourdhui()); }
+/* Des pieces viennent de quitter le stock : les lots en preparation qui les contenaient sont revus. */
+function apresSortiePieces(ids) {
+  const r = reviserLots(DB, S().lots, S().listes.tailles, aujourdhui(), ids);
+  if (!r.revus.length && !r.abandonnes.length) return '';
+  save();
+  return r.abandonnes.length ? 'Le lot ' + r.abandonnes[0].ref + ' est abandonné : il ne restait plus assez de pièces.' : 'La pièce quitte le lot ' + r.revus[0].ref + ' : son prix et son annonce sont à revoir.';
+}
+/* Compatibilite des articles choisis dans le Stock : { ids, ecartes: [phrases] }. */
+function trierPourLot(ids) {
+  const garde = [], ecartes = [], res = piecesReservees(DB.articles);
+  ids.map(articleDe).filter(Boolean).forEach(a => {
+    const m = garde.length >= LOT_MAX ? 'est de trop : ' + LOT_MAX + ' pièces au plus' : refusPiece(garde, a, S().lots.taillesVoisines, S().listes.tailles, res);
+    if (m) ecartes.push(a.ref + ' ' + m); else garde.push(a);
+  });
+  return { ids: garde.map(a => a.id), ecartes: ecartes };
+}
+function puceOrigine(l) {
+  const d = deposantDe(l.deposantId);
+  return l.origine === 'don' ? '<span class="cn-puce cn-puce--sauge">Don</span>' : l.origine === 'achat' ? '<span class="cn-puce cn-puce--peche">Achat</span>'
+    : '<span class="cn-puce cn-puce--ciel">Dépôt · ' + esc(d ? d.nom : 'déposant inconnu') + '</span>';
+}
+function lignePieceLot(a, fin, sous) {
+  const c = contenantDe(a.contenantId);
+  return '<li class="lt-p">' + (c ? pastilleC(c, 'p40') : '<div class="num p40" style="background:var(--cn-creme)" aria-label="sans contenant">?</div>') +
+    '<div class="grow"><div class="trunc lt-t">' + esc(a.titre || '(sans titre)') + '</div><div class="cn-mini trunc">' + esc(sous || a.ref + ' · ' + joursDepuis(a.enLigneDepuis) + ' j en ligne') + '</div>' +
+    (a.aDesFavoris ? '<span class="cn-puce cn-puce--rose lt-fav">Favoris</span>' : '') + '</div>' + (fin || '') + '</li>';
+}
+function aideFavoris(pieces) {
+  return pieces.some(a => a.aDesFavoris) ? '<div class="cn-mini lt-aide">Supprimer une annonce fait perdre ses favoris : tente d’abord une offre aux personnes intéressées.</div>' : '';
+}
+function carteLot(l, nouveau) {
+  const pieces = l.ids.map(articleDe).filter(Boolean), ids = esc(l.ids.join(','));
+  return '<section class="lt-carte"><div class="lt-tete"><div class="grow"><h2 class="lt-titre">Lot de ' + l.nb + ' · ' + esc(l.taille) + '</h2><div class="lt-puces">' + puceOrigine(l) +
+    (nouveau ? '<span class="cn-puce cn-puce--lavande">Nouveau</span>' : '') + '</div></div><div class="cn-montant">' + esc(euros(l.suggere)) + '</div></div>' +
+    '<ul class="lt-pieces">' + pieces.map(a => lignePieceLot(a, '<s class="lt-barre">' + esc(euros(a.prixAffiche)) + '</s>')).join('') + '</ul>' + aideFavoris(pieces) +
+    '<div class="cn-petit lt-somme">Somme des prix : ' + esc(euros(l.somme)) + ' · en ligne depuis ' + l.age + ' jour' + (l.age > 1 ? 's' : '') + ' en moyenne</div>' +
+    '<div class="lt-boutons"><button class="cn-btn-principal" data-act="lotCreer" data-ids="' + ids + '">Créer ce lot</button><button class="cn-btn-secondaire" data-act="lotModifier" data-ids="' + ids + '">Modifier</button></div>' +
+    '<button class="cn-btn-lien" data-act="lotIgnorer" data-x="' + esc(l.empreinte) + '">Ignorer ce lot</button></section>';
+}
+FEUILLES.lots = {
+  titre: () => 'Lots suggérés',
+  /* Les lots montres sont notes comme vus ; « Nouveau » reste affiche tant que la page est ouverte. */
+  init: e => {
+    const l = lotsPossibles(), etat = S().lotsEtat;
+    e.nouveaux = l.map(x => x.empreinte).filter(x => etat.vus.indexOf(x) < 0);
+    if (e.nouveaux.length) { etat.vus = noterEmpreintes(etat.vus, e.nouveaux); save(true); }
+  },
+  corps: (e, s) => {
+    const l = lotsPossibles(), R = S().lots, enCours = lotsAPublier();
+    let h = '<div class="nv-tete">' + (s && s.page ? '<button class="cn-btn-icone" data-act="fermer" aria-label="Retour">' + ico('retour') + '</button>' : '') + '<h1 class="cn-titre-page">Lots suggérés</h1></div><div class="lt">';
+    if (enCours.length) h += '<div class="cn-surtitre lt-st">À publier sur Vinted</div><nav class="cn-afaire lt-cours">' + enCours.map(a =>
+      '<a href="#" class="cn-urgent" data-act="lotReprendre" data-id="' + esc(a.id) + '">' + esc(a.ref + ' · ' + a.titre + ' · étape ' + etapeParcours(a) + ' sur 6') + '</a>').join('') + '</nav>';
+    h += '<div class="cn-surtitre lt-st">Articles de plus de ' + R.ancienneteMin + ' jours ou à ' + esc(euros(R.prixMax)) + ' et moins</div>';
+    if (!l.length) return h + videDA('Aucun lot possible pour l’instant', 'Il faut au moins ' + LOT_MIN + ' articles de la même taille et de la même origine. Tu peux aussi choisir toi-même : Stock, « Choisir plusieurs articles », puis « Créer un lot ».') + '</div>';
+    return h + '<div class="lt-cartes">' + l.map(x => carteLot(x, e.nouveaux.indexOf(x.empreinte) >= 0)).join('') + '</div></div>';
+  }
+};
+/* Composer ou modifier un lot : retirer une piece, en ajouter une du meme groupe. */
+FEUILLES.lotModifier = {
+  titre: () => 'Composer le lot',
+  init: e => { e.erreur = ''; e.tout = false; },
+  corps: e => {
+    const pieces = e.ids.map(articleDe).filter(Boolean), R = S().lots, res = piecesReservees(DB.articles), l = decrireIds(e.ids);
+    let h = e.ecartes && e.ecartes.length ? '<div class="note">Pas dans ce lot : ' + esc(e.ecartes.join(' ; ')) + '.</div>' : '';
+    if (pieces.length) h += '<div class="lt-tete"><div class="grow"><h2 class="lt-titre">Lot de ' + l.nb + (l.taille ? ' · ' + esc(l.taille) : '') + '</h2><div class="lt-puces">' + puceOrigine(l) + '</div></div><div class="cn-montant">' + esc(euros(l.suggere)) + '</div></div>' +
+      '<div class="cn-mini">' + esc(phraseSuggestion(l)) + '</div>' +
+      '<ul class="lt-pieces">' + pieces.map(a => lignePieceLot(a, '<span class="lt-prix">' + esc(euros(a.prixAffiche)) + '</span><button class="cn-btn-icone" data-act="lotRetirer" data-id="' + esc(a.id) + '" aria-label="Retirer ' + esc(a.ref) + '">' + ico('fermer') + '</button>')).join('') + '</ul>' + aideFavoris(pieces);
+    h += erreurHtml(e.erreur) + '<button class="cn-btn-principal vd-ok" data-act="lotCreer" data-ids="' + esc(e.ids.join(',')) + '"' + (pieces.length >= LOT_MIN ? '' : ' disabled') + '>Créer ce lot</button>';
+    if (pieces.length < LOT_MIN) h += '<div class="cn-mini lt-aide">Un lot compte de ' + LOT_MIN + ' à ' + LOT_MAX + ' pièces.</div>';
+    if (pieces.length && pieces.length < LOT_MAX) {
+      const possibles = DB.articles.filter(a => e.ids.indexOf(a.id) < 0 && !refusPiece(pieces, a, R.taillesVoisines, S().listes.tailles, res)).sort((x, y) => String(x.enLigneDepuis).localeCompare(String(y.enLigneDepuis)));
+      h += '<div class="cn-surtitre lt-st">Ajouter une pièce</div>' + (possibles.length ? '<ul class="lt-pieces">' + possibles.slice(0, e.tout ? 200 : 8).map(a =>
+        lignePieceLot(a, '<span class="lt-prix">' + esc(euros(a.prixAffiche)) + '</span><button class="cn-btn-icone" data-act="lotAjouter" data-id="' + esc(a.id) + '" aria-label="Ajouter ' + esc(a.ref) + '">+</button>')).join('') + '</ul>' +
+        (possibles.length > 8 && !e.tout ? '<button class="cn-btn-lien" data-act="lotToutVoir">Voir les ' + possibles.length + ' articles possibles</button>' : '') : '<div class="cn-petit">Aucun autre article de même taille et de même origine.</div>');
+    }
+    return h;
+  }
+};
+function phraseSuggestion(l) {
+  return 'Suggéré : ' + euros(l.suggere) + (l.releve ? ' (le minimum rentable : prix payé ' + euros(l.achat) + ' + 1 €)' : ' (somme ' + euros(l.somme) + ', remise ' + l.remise + ' %)');
+}
+/* ---- Parcours guide : une page, six etapes. L'etat vit sur la fiche du lot (parcoursLot), pour
+   reprendre au meme endroit, meme sur l'autre appareil. Avant l'etape 1 validee, rien n'existe. */
+function creerLot(ids, prix) {
+  const pieces = ids.map(articleDe), p = pieces[0], d = decrireIds(ids), ordre = S().listes.tailles;
+  const lot = Object.assign({ id: uid(), ref: formaterReference(S().prochainNumeroRef++), nature: 'lot', nbPieces: pieces.length, titre: titreProvisoire(pieces, ordre), description: '' }, valeursDuLot(pieces, ordre), {
+    origine: p.origine, prixAchat: d.achat, deposantId: p.origine === 'depot' ? p.deposantId : '', tauxReverse: p.origine === 'depot' ? p.tauxReverse : 0,
+    contenantId: contenantDuLot(pieces, DB.contenants), prixAffiche: prix, historiquePrix: [{ date: aujourdhui(), prix: prix }], lienVinted: '', refDansVinted: true, enLigneDepuis: aujourdhui(),
+    statut: 'a_publier', creeLe: Date.now(), dejaVendu: false, venteId: '', venduLe: '', prixVente: 0, montantDu: 0, reglementId: '',
+    retraitMotif: '', retraitPrecision: '', retireLe: '', notes: '', demo: pieces.some(a => a.demo), composants: ids.slice(), prixSuggere: d.suggere, parcoursLot: { etape: 2, cases: {} } });
+  DB.articles.push(lot);
+  save();
+  return lot;
+}
+function lotOuvert(e) { const a = e.id ? articleDe(e.id) : null; return a && a.statut === 'a_publier' ? a : null; }
+/* Les pieces du lot ont change (vente en cours de route) : les champs repartent de la fiche. */
+function calerParcours(e) {
+  const lot = lotOuvert(e), sig = empreinteLot(lot ? lot.composants : e.ids);
+  if (e.sig === sig) return;
+  e.sig = sig; e.retour = 0;
+  const d = decrireIds(lot ? lot.composants : e.ids);
+  e.prix = centimesVersSaisie(lot && etapeParcours(lot) > 1 ? lot.prixAffiche : d.suggere);
+  e.titre = lot && lot.description ? lot.titre : ''; e.description = lot ? lot.description : ''; e.notes = [];
+}
+function basPrixLot(e, l) {
+  const p = lireEuros(e.prix), perte = p > 0 && l.achat > 0 && p < l.achat;
+  let h = '';
+  if (l.origine === 'depot' && p > 0) { const d = deposantDe(l.deposantId); h += '<div class="cn-mini">À reverser à ' + esc(d ? d.nom : 'la déposante') + ' : ' + esc(euros(montantDu(p, l.taux))) + '</div>'; }
+  if (perte) h += '<div class="erreur">Ce prix est sous ton prix d’achat (' + esc(euros(l.achat)) + '). Tu vends à perte de ' + esc(euros(l.achat - p)) + '.</div>';
+  return h + '<button class="cn-btn-principal" data-act="lotPrixValider">' + (perte ? 'Vendre quand même à ' + esc(euros(p)) : 'Valider le prix') + '</button>';
+}
+function etapePrix(e, lot, l) {
+  const seg = segmentPour(segmentsAppris(DB.articles, aujourdhui()), { nature: 'lot', taille: l.taille.split(' et ')[0] });
+  return '<div class="cn-mini">' + esc(phraseSuggestion(l)) + '</div>' +
+    '<label class="cn-champ nv-champ"><span>Prix du lot</span>' + entree('prix', e.prix, 'inputmode="decimal"') + '</label>' +
+    (seg ? '<div class="cn-mini">Tes ' + seg.n + ' lots déjà vendus (' + esc(seg.libelle.replace('Lots · ', '').replace('Lots', 'toutes tailles')) + ') sont partis autour de ' + esc(euros(seg.mediane)) + '.</div>' : '') +
+    '<button class="cn-btn-lien lp-lien" data-act="lotSuggestion">Reprendre la suggestion</button><div id="lpPrixBas" class="lp-bas">' + basPrixLot(e, l) + '</div>';
+}
+function etapeAnnonce(e, lot) {
+  if (e.enCours) return '<div class="cn-chargement"></div>' + noteAssistant(e, 'L’assistant prépare l’annonce du lot…');
+  if (!e.description) return '<div class="cn-petit">L’assistant écrit l’annonce à partir des fiches des pièces. Tu peux aussi partir d’un modèle déjà rempli et le finir toi-même.</div>' + erreurHtml(e.erreur) +
+    '<div class="lt-boutons"><button class="cn-btn-principal" data-act="lotRediger"' + (S().apiKey ? '' : ' disabled') + '>Rédiger avec l’assistant</button><button class="cn-btn-secondaire" data-act="lotModele">Partir du modèle</button></div>' +
+    (S().apiKey ? '' : '<div class="cn-mini">L’assistant a besoin de la clé Groq (Réglages).</div>');
+  return (e.notes && e.notes.length ? '<div class="note">' + esc(e.notes.join(' ')) + '</div>' : '') +
+    champ('Titre', entree('titre', e.titre, 'autocapitalize="sentences"')) + compteur('cpt-titre', (e.titre || '').length) +
+    champ('Texte de l’annonce', '<textarea data-k="description" rows="14">' + esc(e.description) + '</textarea>') +
+    '<div class="cn-mini">La référence du lot, ' + esc(lot.ref) + ', est ajoutée toute seule à la dernière ligne.</div>' + erreurHtml(e.erreur) +
+    '<button class="cn-btn-principal" data-act="lotAnnonceValider">Valider l’annonce</button>' +
+    (S().apiKey ? '<button class="cn-btn-lien lp-lien" data-act="lotRediger">Refaire avec l’assistant</button>' : '');
+}
+function caseLot(lot, a, quoi, mot) {
+  const v = !!(lot.parcoursLot.cases[a.id] && lot.parcoursLot.cases[a.id][quoi]);
+  return '<button class="lp-case" role="checkbox" aria-checked="' + v + '" data-act="lotCase" data-id="' + esc(a.id) + '" data-x="' + quoi + '" aria-label="' + esc(mot + ' : ' + a.ref) + '"><span class="dep-coche" aria-checked="' + v + '"></span>' + mot + '</button>';
+}
+function etapeRegrouper(e, lot, pieces) {
+  const c = contenantDe(lot.contenantId), ensemble = c && pieces.every(a => a.contenantId === c.id);
+  let h = '<label class="cn-champ"><span>Contenant du lot</span>' + selectContenant('contenantLot', lot.contenantId) + '</label>';
+  if (ensemble) h += '<div class="cn-petit">Les pièces sont déjà toutes dans le contenant ' + esc(numeroAffiche(c.numero)) + '. Mets-les ensemble, par exemple dans une pochette.</div>';
+  else h += '<div class="cn-petit">Sors chaque pièce de son contenant' + (c ? ', puis range-les ensemble dans le contenant <b>' + esc(numeroAffiche(c.numero)) + '</b>.' : '. Choisis où ranger le lot.') + '</div>' +
+    '<ul class="lt-pieces">' + pieces.slice().sort((x, y) => String((contenantDe(x.contenantId) || {}).numero || '').localeCompare(String((contenantDe(y.contenantId) || {}).numero || ''), 'fr', { numeric: true }))
+      .map(a => lignePieceLot(a, caseLot(lot, a, 'sortie', 'Sortie'), a.ref)).join('') + '</ul>';
+  return h + erreurHtml(e.erreur) + '<div class="lt-boutons"><button class="cn-btn-principal" data-act="lotRange">C’est rangé</button><button class="cn-btn-secondaire" data-act="lotRangePlusTard">Plus tard</button></div>';
+}
+function etapeVerifier(e, lot, pieces) {
+  return '<div class="cn-petit">Avant tout, ouvre Vinted et vérifie qu’aucune de ces pièces n’est vendue ou réservée.</div><ul class="lt-pieces">' + pieces.map(a =>
+    lignePieceLot(a, caseLot(lot, a, 'libre', 'Libre'), a.ref) + '<li class="lp-sous"><button class="cn-btn-lien" data-act="lotPieceVendue" data-id="' + esc(a.id) + '">Elle vient d’être vendue</button></li>').join('') + '</ul>' +
+    '<button class="cn-btn-principal" data-act="lotSuivant" data-x="libre"' + (toutCoche(lot, 'libre') ? '' : ' disabled') + '>Toutes libres</button>';
+}
+function etapeSupprimer(e, lot, pieces) {
+  return '<div class="cn-petit">Sur Vinted, supprime l’annonce de chaque pièce. Fais-le avant de publier le lot, pour qu’aucune ne soit achetée seule entre-temps.</div>' + aideFavoris(pieces) + '<ul class="lt-pieces">' + pieces.map(a =>
+    lignePieceLot(a, caseLot(lot, a, 'supprimee', 'Supprimée'), a.ref) + (a.lienVinted ? '<li class="lp-sous"><a class="cn-btn-lien" href="' + esc(a.lienVinted) + '" target="_blank" rel="noopener noreferrer">Ouvrir l’annonce</a></li>' : '')).join('') + '</ul>' +
+    '<button class="cn-btn-principal" data-act="lotSuivant" data-x="supprimee"' + (toutCoche(lot, 'supprimee') ? '' : ' disabled') + '>Toutes supprimées</button>';
+}
+function etapePublier(e, lot) {
+  const id = esc(lot.id), l = (t, fin) => '<li><span class="grow">' + t + '</span>' + (fin || '') + '</li>', cop = (act, quoi) => '<button class="cn-btn-secondaire" data-act="' + act + '" data-id="' + id + '" aria-label="Copier ' + quoi + '">Copier</button>';
+  return '<ol class="lp-pas">' + l('Prends une photo de toutes les pièces à plat, puis une photo de chacune.') + l('Dans Vinted, touche « Vendre » et ajoute les photos.') +
+    l('Titre : <b>' + esc(lot.titre) + '</b>', cop('copierTitre', 'le titre')) + l('Description, avec la référence ' + esc(lot.ref) + '.', cop('copierAnnonce', 'l’annonce')) +
+    l('Catégorie : la plus proche de la pièce principale.' + (lot.categorie ? ' <span class="cn-puce cn-puce--rose">' + esc(lot.categorie) + '</span>' : '')) + l('Taille : <b>' + esc(lot.taille || 'à choisir') + '</b>') +
+    l('État : <b>' + esc(lot.etat || 'à choisir') + '</b>. Vinted demande un seul état : on indique le moins bon, par honnêteté.') +
+    l('Prix : <b>' + esc(euros(lot.prixAffiche)) + '</b>', cop('lotCopierPrix', 'le prix')) + l('Publie l’annonce.') + '</ol>' +
+    '<label class="cn-champ nv-champ"><span>Lien de l’annonce (facultatif)</span>' + entree('lien', e.lien, 'type="url" inputmode="url" placeholder="https://www.vinted.fr/items/…"') + '</label>' +
+    erreurHtml(e.erreur) + '<button class="cn-btn-principal" data-act="lotEnLigne">Le lot est en ligne</button>';
+}
+const ETAPES_LOT = ['Prix', 'Annonce', 'Regrouper les pièces', 'Sur Vinted : vérifier', 'Sur Vinted : supprimer les annonces séparées', 'Sur Vinted : publier le lot'];
+FEUILLES.lotParcours = {
+  titre: () => 'Créer un lot',
+  init: e => {
+    e.erreur = ''; e.enCours = false; e.lien = ''; e.message = '';
+    /* A la reprise : une piece a pu etre vendue entre-temps, ici ou sur l'autre appareil. */
+    const lot = lotOuvert(e);
+    if (lot) e.message = apresSortiePieces(lot.composants);
+  },
+  corps: (e, s) => {
+    const lot = lotOuvert(e), retour = s && s.page ? '<button class="cn-btn-icone" data-act="fermer" aria-label="Fermer">' + ico('retour') + '</button>' : '';
+    if (e.id && !lot) return '<div class="nv-tete">' + retour + '<h1 class="cn-titre-page">Lot abandonné</h1></div><div class="lt">' + videDA('Ce lot n’est plus à publier', e.message || 'Il restait moins de deux pièces libres. Ses pièces sont toujours dans ton stock.') + '</div>';
+    calerParcours(e);
+    const pieces = lot ? piecesDuLot(DB, lot) : e.ids.map(articleDe).filter(Boolean), l = decrireIds(pieces.map(a => a.id)), n = lot ? etapeParcours(lot) : 1, c = lot ? contenantDe(lot.contenantId) : null;
+    const faits = lot ? [euros(lot.prixAffiche), lot.titre, c ? 'Contenant ' + numeroAffiche(c.numero) : 'À ranger', 'Toutes libres', 'Toutes supprimées', ''] : [];
+    const corps = [() => etapePrix(e, lot, l), () => etapeAnnonce(e, lot), () => etapeRegrouper(e, lot, pieces), () => etapeVerifier(e, lot, pieces), () => etapeSupprimer(e, lot, pieces), () => etapePublier(e, lot)];
+    let h = '<div class="nv-tete">' + retour + '<h1 class="cn-titre-page">Lot de ' + pieces.length + '</h1><span class="cn-surtitre nv-etape">Étape ' + n + ' / 6</span></div><div class="lp"><div class="lp-a" data-defil="a">';
+    if (e.message) h += '<div class="note">' + esc(e.message) + '</div>';
+    ETAPES_LOT.forEach((t, i) => {
+      const k = i + 1, tete = '<div class="nv-sh"><span class="nv-n">0' + k + '</span><span class="cn-surtitre">' + t + '</span></div>';
+      h += k < n ? '<section class="lp-s lp-fait"><span class="dep-coche" aria-checked="true" aria-hidden="true"></span><div class="grow"><div class="cn-surtitre">' + t + '</div><div class="trunc cn-petit">' + esc(faits[i]) + '</div></div>' +
+          '<button class="cn-btn-lien" data-act="lotRevoir" data-x="' + k + '"' + (e.enCours ? ' disabled' : '') + ' aria-label="Revoir : ' + t + '">Revoir</button></section>'
+        : k === n ? '<section class="lp-s lp-ici">' + tete + corps[i]() + '</section>' : '<section class="lp-s lp-apres">' + tete + '</section>';
+    });
+    h += '</div><aside class="lp-b"><div class="cn-surtitre lt-st">Dans ce lot</div><ul class="lt-pieces">' + pieces.map(a => lignePieceLot(a, '<span class="lt-prix">' + esc(euros(a.prixAffiche)) + '</span>')).join('') + '</ul>' +
+      '<div class="cn-livre lp-livre"><div><div class="cn-etiquette">Prix du lot</div><div class="nv-gros">' + esc(euros(lot && n > 1 ? lot.prixAffiche : lireEuros(e.prix) || l.suggere)) + '</div></div><div><div class="cn-etiquette">Contenant</div>' +
+      (c ? '<span class="nv-gros nv-cont" style="background:var(--cn-' + couleurC(c) + ')">' + esc(numeroAffiche(c.numero)) + '</span>' : '<div class="nv-gros">—</div>') + '</div></div>' +
+      (lot ? '<button class="cn-btn-lien" data-act="lotAbandonner">Abandonner ce lot</button>' : '') + '</aside></div>';
+    return h;
+  },
+  saisie: (s, k, el, ev) => {
+    const e = s.etat, lot = lotOuvert(e);
+    majCompteurs(s, k);
+    if (k === 'prix') {
+      const d = s.el.querySelector('#lpPrixBas'), l = decrireIds(lot ? lot.composants : e.ids);
+      if (d) d.innerHTML = basPrixLot(e, l);
+      const g = s.el.querySelector('.lp-livre .nv-gros'); if (g) g.textContent = euros(lireEuros(e.prix) || l.suggere);
+    }
+    if (k === 'contenantLot' && ev === 'change' && lot) { lot.contenantId = contenantDe(e.contenantLot) ? e.contenantLot : ''; save(); redessiner(); }
+    /* Ce que Neela corrige est garde des qu'elle quitte le champ. */
+    if ((k === 'titre' || k === 'description') && ev === 'change' && lot && String(e.description || '').trim()) { lot.titre = String(e.titre || '').trim() || lot.titre; lot.description = e.description.trim(); save(); }
+  }
+};
+function avancerLot(e, lot, etape) {
+  lot.parcoursLot.etape = Math.max(etape, e.retour || 0); e.retour = 0; e.erreur = ''; e.message = '';
+  save(); redessiner();
+  const bd = haut() && haut().el.querySelector('.sh-bd'), ici = bd && bd.querySelector('.lp-ici');
+  if (ici) ici.scrollIntoView({ block: 'start' });
+}
+function noterAnnonceLot(lot, p) {
+  lot.titre = p.titre || lot.titre; lot.description = p.description;
+  save();
+}
+async function redigerLot() {
+  const s = haut(), e = s.etat, lot = lotOuvert(e);
+  if (!lot || e.enCours) return;
+  const pieces = piecesDuLot(DB, lot), sig = empreinteLot(lot.composants), actuel = String(e.description || '').trim();
+  e.enCours = true; e.erreur = ''; redessiner();
+  try {
+    const r = await envoyerAvecAttente(s, () => ({ body: construireDemande({ nature: 'lot', source: 'pieces', nbPieces: pieces.length, pieces: pieces, texteActuel: actuel }) }), 'annonce');
+    if (r) {
+      const p = validerPropositionIA(r.brut, S().listes, { nb: pieces.length, pieces: pieces, marques: marquesConnues() });
+      if (!p.description) throw erreurIA('La réponse de l’assistant est incomplète. Réessaie, ou pars du modèle.', 'json');
+      const l = articleDe(lot.id);
+      /* Si la page a ete fermee pendant l'attente, l'annonce attend sur la fiche du lot. */
+      if (l && l.statut === 'a_publier' && empreinteLot(l.composants) === sig) {
+        noterAnnonceLot(l, p);
+        Object.assign(e, { titre: l.titre, description: l.description, notes: (p.aVerifier.length ? ['À vérifier : ' + p.aVerifier.join(', ') + '.'] : []).concat(p.corrections.length ? ['Retouches automatiques : ' + p.corrections.join(', ') + '. Relis l’annonce avant de la valider.'] : []) });
+      }
+    } else if (haut() === s) toast('Envoi annulé');
+  } catch (err) { e.erreur = (err && err.message) || 'L’assistant ne répond pas. Tu peux partir du modèle.'; }
+  e.enCours = false;
+  if (haut() === s) redessiner();
+}
+FEUILLES.lotDefaire = {
+  titre: () => 'Défaire le lot',
+  init: e => { e.ok = false; e.fini = false; },
+  corps: e => {
+    const lot = articleDe(e.id), pieces = piecesDuLot(DB, lot);
+    if (e.fini) return '<div class="cn-petit">Les pièces sont de nouveau en stock. Republie-les une à une si tu le souhaites.</div><ul class="lt-pieces">' + pieces.map(a =>
+      lignePieceLot(a, '<button class="cn-btn-lien" data-act="copierAnnonce" data-id="' + esc(a.id) + '">Recopier l’annonce</button>', a.ref)).join('') + '</ul><button class="cn-btn-principal vd-ok" data-act="fermer">Terminé</button>';
+    const c = contenantDe(lot.contenantId);
+    return '<div class="cn-petit">Les ' + pieces.length + ' pièces redeviennent des articles séparés' + (c && !lot.aRegrouper ? ', dans le contenant <b>' + esc(numeroAffiche(c.numero)) + '</b>' : '') + '. La référence ' + esc(lot.ref) + ' ne servira plus.</div>' +
+      '<label class="rg-case"><input type="checkbox" data-k="ok"' + (e.ok ? ' checked' : '') + '> J’ai supprimé l’annonce du lot sur Vinted</label>' +
+      '<button class="cn-btn-principal vd-ok" data-act="lotDefaireValider"' + (e.ok ? '' : ' disabled') + '>Défaire le lot</button>';
+  },
+  saisie: (s, k) => { if (k === 'ok') redessiner(); }
+};
+/* Bloc « lot » de la fiche d'un article : composition d'un lot, ou lot auquel la piece appartient. */
+function ficheLot(a) {
+  const lot = lotDeLaPiece(a);
+  if (lot) return '<div class="cn-ligne"><span>Lot</span><button class="cn-btn-lien" data-act="' + (lot.statut === 'a_publier' ? 'lotReprendre' : 'fiche') + '" data-id="' + esc(lot.id) + '"><span class="cn-puce cn-puce--lavande">' + (lot.statut === 'a_publier' ? 'Dans un lot à publier' : 'Dans le lot') + ' ' + esc(lot.ref) + '</span></button></div>';
+  if (!a.composants) return '';
+  const pieces = piecesDuLot(DB, a), c = contenantDe(a.contenantId);
+  return '<div class="cn-surtitre fi-st2">Dans ce lot</div><ul class="lt-pieces lt-liens">' + pieces.map(x => lignePieceLot(x, '', x.ref + (x.taille ? ' · ' + x.taille : '')).replace('<li class="lt-p">', '<li class="lt-p" data-act="fiche" data-id="' + esc(x.id) + '">')).join('') + '</ul>' +
+    (a.statut === 'en_stock' && a.aRegrouper ? '<div class="note">Les pièces ne sont pas encore rangées ensemble' + (c ? ' dans le contenant ' + esc(numeroAffiche(c.numero)) : '') + '. <button class="cn-btn-lien" data-act="lotRegroupe" data-id="' + esc(a.id) + '">C’est rangé</button></div>' : '');
+}
+
 /* ---- Modifier un article */
 FEUILLES.modifier = {
   titre: () => 'Modifier',
@@ -4882,10 +5661,11 @@ FEUILLES.modifier = {
     let h = champsAnnonce(e);
     h += '<div class="boutons"><div>' + champ('Prix affiché', entree('prixAffiche', e.prixAffiche, 'inputmode="decimal"' + (a.statut === 'en_stock' ? '' : ' disabled'))) + '</div>' +
       '<div>' + champ('Mis en ligne le', entree('enLigneDepuis', e.enLigneDepuis, 'type="date"')) + '</div></div>';
-    if (a.nature === 'lot') h += champ('Nombre de pièces', entree('nbPieces', e.nbPieces, 'inputmode="numeric"'));
+    if (a.nature === 'lot' && !a.composants) h += champ('Nombre de pièces', entree('nbPieces', e.nbPieces, 'inputmode="numeric"'));
     h += champ('Lien de l’annonce Vinted', entree('lienVinted', e.lienVinted, 'type="url" inputmode="url"'));
     h += champ('Notes', '<textarea data-k="notes" rows="2">' + esc(e.notes) + '</textarea>');
-    if (!a.dejaVendu && a.statut === 'en_stock') h += '<h2 style="margin-top:18px">Origine</h2>' + champsOrigine(e);
+    if (a.composants) h += '<div class="petit doux" style="margin-top:12px">L’origine et le nombre de pièces viennent des pièces du lot.</div>';
+    else if (!a.dejaVendu && a.statut === 'en_stock') h += '<h2 style="margin-top:18px">Origine</h2>' + champsOrigine(e);
     else h += '<div class="petit doux" style="margin-top:12px">L’origine d’un article déjà vendu ne se modifie plus.</div>';
     h += erreurHtml(e.erreur) + '<button class="btn large" data-act="modifierEnregistrer">Enregistrer</button>';
     return h;
@@ -4898,25 +5678,25 @@ FEUILLES.vente = {
   titre: () => '',
   init: e => {
     e.date = aujourdhui(); e.ajout = ''; e.erreur = ''; e.colis = false;
-    e.total = centimesVersSaisie(e.ids.reduce((s, id) => s + articleDe(id).prixAffiche, 0));
+    e.total = totalPropose(e);
     repartirVente(e);
   },
   corps: e => {
-    const arts = e.ids.map(articleDe), seul = arts.length === 1;
-    let h = '<h2 class="cn-titre-bloc vd-titre">Vendu !</h2>';
+    const arts = e.ids.map(articleDe), seul = arts.length === 1, depot = arts.some(a => a.origine === 'depot'), palier = remisePalier(S().paliersVinted, arts.length);
+    let h = '<h2 class="cn-titre-bloc vd-titre">' + 'Vendu !</h2>';
     if (seul) h += '<div class="vd-art"><span class="ref">' + esc(arts[0].ref) + '</span><span class="grow trunc">' + esc(arts[0].titre) + '</span>' +
       '<span class="cn-mini">affiché ' + esc(euros(arts[0].prixAffiche)) + '</span></div>';
-    else h += '<table class="parts">' + arts.map((a, i) => '<tr><td><span class="ref">' + esc(a.ref) + '</span></td><td class="trunc" style="max-width:150px">' + esc(a.titre) +
-      '<div class="petit doux">affiché ' + esc(euros(a.prixAffiche)) + '</div></td><td>' + entree('parts.' + i, e.parts[i], 'inputmode="decimal"') + '</td>' +
+    else h += '<table class="parts"><thead><tr><th colspan="2">Article</th><th>Prix retenu</th>' + (depot ? '<th>Dû</th>' : '') + '<th></th></tr></thead>' + arts.map((a, i) => '<tr><td><span class="ref">' + esc(a.ref) + '</span></td><td class="trunc" style="max-width:150px">' + esc(a.titre) +
+      '<div class="petit doux">affiché ' + esc(euros(a.prixAffiche)) + '</div></td><td>' + entree('parts.' + i, e.parts[i], 'inputmode="decimal"') + '</td>' + (depot ? '<td class="vt-du" data-du="' + i + '">' + esc(duTexte(e, i)) + '</td>' : '') +
       '<td><button class="lien" data-act="venteRetirer" data-i="' + i + '" aria-label="Retirer du colis">' + ico('fermer') + '</button></td></tr>').join('') + '</table>';
     if (!seul || e.colis) h += '<div class="ligne" style="margin-top:10px"><input data-k="ajout" inputmode="numeric" placeholder="Réf. d’un autre article du colis" value="' + esc(e.ajout) + '">' +
       '<button class="btn sec" data-act="venteAjout">Ajouter</button></div>';
     h += '<div class="boutons"><div>' + champ(seul ? 'Prix de vente' : 'Total payé par l’acheteur', entree('total', e.total, 'inputmode="decimal"')) + '</div>' +
       '<div>' + champ('Date', entree('date', e.date, 'type="date"')) + '</div></div>';
-    h += '<div class="cn-mini">Hors frais de port.' + (seul ? '' : ' Le total est réparti au prorata des prix affichés ; tu peux corriger chaque part.') + '</div>';
+    h += '<div class="cn-mini">Hors frais de port.' + (seul ? '' : ' Le total est réparti au prorata des prix affichés ; tu peux corriger chaque part.') + (palier ? ' Ta remise Vinted de ' + palier + ' % est déjà comptée.' : '') + '</div>';
     h += '<div id="dus">' + dusVente(e) + '</div>';
     h += erreurHtml(e.erreur) + '<button class="cn-btn-principal vd-ok" data-act="venteValider">Confirmer</button>';
-    if (seul && !e.colis) h += '<button class="cn-btn-lien vd-colis" data-act="venteColis">Un autre article dans le même colis</button>';
+    if (seul && !e.colis) h += '<button class="cn-btn-lien vd-colis" data-act="venteColis">Vendu avec d’autres articles</button>';
     return h;
   },
   saisie: (s, k) => {
@@ -4933,8 +5713,15 @@ FEUILLES.vente = {
       }
     }
     const d = s.el.querySelector('#dus'); if (d) d.innerHTML = dusVente(e);
+    s.el.querySelectorAll('[data-du]').forEach(x => { x.textContent = duTexte(e, +x.dataset.du); });
   }
 };
+/* Total prerempli : somme des prix affiches, moins la remise « lots » reglee dans Vinted (v7.0). */
+function totalPropose(e) { return centimesVersSaisie(totalAvecPalier(e.ids.map(id => articleDe(id).prixAffiche), S().paliersVinted)); }
+function duTexte(e, i) {
+  const a = articleDe(e.ids[i]), p = lireEuros(e.parts[i]);
+  return a.origine === 'depot' && p > 0 ? euros(montantDu(p, a.tauxReverse)) : a.origine === 'depot' ? '—' : '';
+}
 function repartirVente(e) {
   const t = lireEuros(e.total);
   if (t === null || isNaN(t)) return;
@@ -5296,6 +6083,8 @@ FEUILLES.reglages = {
     Object.assign(e, { apiKey: S().apiKey, modeleTexte: modeleDe('texte'), modeleVision: modeleDe('vision'), modeleAssociee: modeleDe('associee'),
       assoNom: S().associee.nom, assoMot: S().associee.motDuJour,
       tailles: S().listes.tailles.join('\n'), categories: S().listes.categories.join('\n'), genres: S().listes.genres.join('\n'),
+      lots: { age: String(S().lots.ancienneteMin), prix: S().lots.prixMax ? centimesVersSaisie(S().lots.prixMax) : '0', remise: String(S().lots.remise), remiseLongue: String(S().lots.remiseLongue), seuilLongue: String(S().lots.seuilLongue), voisines: S().lots.taillesVoisines, signaler: S().lots.signaler },
+      paliers: [0, 1, 2].map(i => { const p = S().paliersVinted[i]; return { min: p ? String(p.min) : '', remise: p ? String(p.remise) : '' }; }),
       seuil: String(S().seuilInvendusJours), message: '', enCours: false,
       nomAppareil: SYN().appareil.nom || nomAppareilDefaut(), fbProjet: SYN().projet, fbCle: SYN().cleWeb, copiesLocales: [] });
     copiesLocales().then(l => { e.copiesLocales = l; const s = haut(); if (l.length && s && s.etat === e) redessiner(); });
@@ -5344,6 +6133,16 @@ FEUILLES.reglages = {
     h += rgSection('Invendus',
       '<div class="rg-ligne"><label class="cn-champ"><span>Un article est ancien après (jours)</span>' + entree('seuil', e.seuil, 'inputmode="numeric"') + '</label>' +
       '<button class="cn-btn-secondaire" data-act="seuilEnregistrer">Enregistrer</button></div>');
+    const cl = (l, k, v) => '<label class="cn-champ"><span>' + l + '</span>' + entree(k, v, 'inputmode="decimal"') + '</label>';
+    h += rgSection('Lots',
+      '<div class="rg-deux">' + cl('En ligne depuis (jours)', 'lots.age', e.lots.age) + cl('Ou prix d’au plus (€)', 'lots.prix', e.lots.prix) + '</div>' +
+      '<div class="rg-deux">' + cl('Remise du lot (%)', 'lots.remise', e.lots.remise) + cl('Remise si ça dort (%)', 'lots.remiseLongue', e.lots.remiseLongue) + '</div>' +
+      '<div class="rg-deux">' + cl('« Ça dort » après (jours)', 'lots.seuilLongue', e.lots.seuilLongue) + '</div>' +
+      '<label class="rg-case"><input type="checkbox" data-k="lots.voisines"' + (e.lots.voisines ? ' checked' : '') + '> Réunir deux tailles voisines (12 et 18 mois)</label>' +
+      '<label class="rg-case"><input type="checkbox" data-k="lots.signaler"' + (e.lots.signaler ? ' checked' : '') + '> Me signaler les lots possibles</label>' +
+      '<div class="cn-surtitre lt-st">Tes remises Vinted</div><div class="cn-mini rg-aide">À régler aussi dans Vinted, dans les réductions sur les lots de ton profil. Les deux doivent rester identiques : elles servent à calculer le total d’une vente groupée.</div>' +
+      e.paliers.map((p, i) => '<div class="rg-deux">' + cl('À partir de (articles)', 'paliers.' + i + '.min', p.min) + cl('Remise (%)', 'paliers.' + i + '.remise', p.remise) + '</div>').join('') +
+      '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="lotsEnregistrer">Enregistrer</button></div>');
     h += rgSection('Synchronisation', rgSync(e));
     h += rgSection('Sauvegarde',
       '<div class="rg-boutons"><button class="cn-btn-principal" data-act="exporter">Sauvegarder</button><button class="cn-btn-secondaire" data-act="importer">Importer</button></div>' +
@@ -5613,7 +6412,7 @@ async function lireFiche(doc, cles) {
   const r = { type: c.type, id: versTexte(c.id, 40), majLe: Math.max(0, versEntier(c.majLe, 0)), evenementLe: Math.max(0, versEntier(c.evenementLe, 0)),
     appareil: versTexte(c.appareil, 40), nomAppareil: versTexte(c.nomAppareil, 40), supprime: c.supprime === true };
   if (r.supprime) return r;
-  if (c.type === 'reglages') r.fiche = reglagesSync(assainirBase({ settings: c.fiche }, false).base.settings);
+  if (c.type === 'reglages') r.fiche = reglagesRecus(c.fiche);
   else if (c.type === 'corbeille') r.fiche = assainirBase({ corbeille: [c.fiche] }, false).base.corbeille[0] || null;
   else r.fiche = assainirFiche(c.type, c.fiche);
   if (!r.fiche || (c.type !== 'reglages' && r.fiche.id !== r.id)) return null;
@@ -6518,6 +7317,87 @@ const ACTIONS = {
   },
   poser: el => { poserChemin(haut().etat, el.dataset.k, el.dataset.v); haut().etat.erreur = ''; redessiner(); },
 
+  /* Lots (v7.0) */
+  lots: () => ouvrir('lots'),
+  lotsPlusTard: () => { S().lotsEtat.plusTardJusqua = Date.now() + JOURS_PLUS_TARD * 86400000; save(); rendreVues(); toast('D’accord, on en reparle dans une semaine'); },
+  lotIgnorer: el => { S().lotsEtat.ignores = noterEmpreintes(S().lotsEtat.ignores, [el.dataset.x]); save(); redessiner(); toast('Ce lot ne te sera plus proposé'); },
+  lotModifier: el => ouvrir('lotModifier', { ids: el.dataset.ids.split(',') }),
+  lotRetirer: el => { const e = haut().etat; e.ids = e.ids.filter(x => x !== el.dataset.id); e.ecartes = null; redessiner(); },
+  lotAjouter: el => { const e = haut().etat; if (e.ids.length < LOT_MAX) e.ids.push(el.dataset.id); e.ecartes = null; redessiner(); },
+  lotToutVoir: () => { haut().etat.tout = true; redessiner(); },
+  grpLot: () => ouvrir('lotModifier', trierPourLot(Object.keys(INV.choix))),
+  lotCreer: el => {
+    const t = trierPourLot(el.dataset.ids.split(','));
+    if (t.ecartes.length || t.ids.length < LOT_MIN) { toast('Une des pièces n’est plus disponible.'); return haut() && haut().type === 'lotModifier' ? (haut().etat.ids = t.ids, haut().etat.ecartes = t.ecartes, redessiner()) : redessiner(); }
+    finGroupe(); fermerTout(); CLIC_DANS_FEUILLE = false; ouvrir('lotParcours', { ids: t.ids });
+  },
+  lotReprendre: el => { fermerTout(); CLIC_DANS_FEUILLE = false; ouvrir('lotParcours', { id: el.dataset.id }); },
+  lotSuggestion: () => { const e = haut().etat, lot = lotOuvert(e); e.prix = centimesVersSaisie(decrireIds(lot ? lot.composants : e.ids).suggere); redessiner(); },
+  lotPrixValider: () => {
+    const e = haut().etat, p = lireEuros(e.prix);
+    let lot = lotOuvert(e);
+    if (!(p > 0)) { toast('Indique le prix du lot, par exemple 6,50.'); return; }
+    if (!lot) { lot = creerLot(e.ids, p); e.id = lot.id; }
+    else { lot.prixAffiche = p; lot.historiquePrix = [{ date: aujourdhui(), prix: p }]; lot.prixSuggere = decrireIds(lot.composants).suggere; }
+    avancerLot(e, lot, 2);
+  },
+  lotRediger: () => redigerLot(),
+  lotModele: () => {
+    const e = haut().etat, lot = lotOuvert(e), pieces = piecesDuLot(DB, lot), ordre = S().listes.tailles, d = annonceDeDepart(pieces, ordre);
+    noterAnnonceLot(lot, { titre: d.titre, description: controlerAnnonce(d.description, lot.couleur, lot.categorie, { nb: pieces.length, pieces: pieces, marques: [] }, ordre).texte });
+    Object.assign(e, { titre: lot.titre, description: lot.description, notes: ['Annonce de départ : ajoute ta petite touche.'], erreur: '' });
+    redessiner();
+  },
+  lotAnnonceValider: () => {
+    const e = haut().etat, lot = lotOuvert(e);
+    if (!String(e.titre || '').trim() || !String(e.description || '').trim()) { e.erreur = 'L’annonce a besoin d’un titre et d’un texte.'; return redessiner(); }
+    lot.titre = e.titre.trim(); lot.description = e.description.trim();
+    avancerLot(e, lot, 3);
+  },
+  lotCase: el => { const lot = lotOuvert(haut().etat), v = el.getAttribute('aria-checked') !== 'true'; cocherCase(lot, el.dataset.id, el.dataset.x, v); save(); redessiner(); },
+  lotRange: () => {
+    const e = haut().etat, lot = lotOuvert(e);
+    if (!contenantDe(lot.contenantId)) { e.erreur = 'Choisis le contenant du lot.'; return redessiner(); }
+    rangerPieces(DB, lot); avancerLot(e, lot, 4);
+  },
+  lotRangePlusTard: () => { const e = haut().etat; avancerLot(e, lotOuvert(e), 4); },
+  lotPieceVendue: el => ouvrir('vente', { ids: [el.dataset.id] }),
+  lotSuivant: el => { const e = haut().etat, lot = lotOuvert(e); if (toutCoche(lot, el.dataset.x)) avancerLot(e, lot, el.dataset.x === 'libre' ? 5 : 6); },
+  lotRevoir: el => { const e = haut().etat, lot = lotOuvert(e), n = +el.dataset.x; e.retour = Math.max(e.retour || 0, etapeParcours(lot)); lot.parcoursLot.etape = n; e.erreur = ''; save(); redessiner(); },
+  lotCopierPrix: el => copier(centimesVersSaisie(articleDe(el.dataset.id).prixAffiche), 'Prix'),
+  lotEnLigne: () => {
+    const e = haut().etat, lot = lotOuvert(e), lien = String(e.lien || '').trim();
+    if (lien && !/^https:\/\//i.test(lien)) { e.erreur = 'Le lien doit commencer par https://'; return redessiner(); }
+    e.message = apresSortiePieces(lot.composants);
+    if (e.message) return redessiner();
+    lot.lienVinted = lien;
+    mettreLotEnLigne(DB, lot, aujourdhui());
+    save();
+    const c = contenantDe(lot.contenantId);
+    fermerTout(); CLIC_DANS_FEUILLE = false; ouvrir('fiche', { id: lot.id });
+    toast('Lot en ligne.' + (c ? ' Contenant ' + numeroAffiche(c.numero) + '.' : ''), 4000);
+  },
+  lotAbandonner: () => {
+    const lot = lotOuvert(haut().etat);
+    if (!confirm('Abandonner ce lot ? Ses pièces restent dans ton stock. La référence ' + lot.ref + ' ne sera jamais réutilisée.' + (Object.keys(lot.parcoursLot.cases).some(k => lot.parcoursLot.cases[k].supprimee) ? '\n\nTu as déjà supprimé des annonces sur Vinted : pense à les republier.' : ''))) return;
+    DB.articles = DB.articles.filter(a => a.id !== lot.id); save(); fermerTout(); toast('Lot abandonné : les pièces sont libres');
+  },
+  lotRegroupe: el => { rangerPieces(DB, articleDe(el.dataset.id)); save(); redessiner(); toast('C’est noté'); },
+  lotDefaire: el => ouvrir('lotDefaire', { id: el.dataset.id }),
+  lotDefaireValider: () => { const e = haut().etat, lot = articleDe(e.id); if (!e.ok || lot.statut !== 'en_stock') return; defaireLot(DB, lot, aujourdhui()); e.fini = true; save(); redessiner(); toast('Lot défait'); },
+  lotsEnregistrer: () => {
+    const e = haut().etat, L = e.lots, n = (v, a, b) => { const x = parseInt(v, 10); return x >= a && x <= b && /^\s*\d+\s*(?:%|jours?|j)?\s*$/.test(String(v)) ? x : null; };
+    const age = n(L.age, 1, 3650), prix = lireEuros(L.prix), r1 = n(L.remise, 0, 90), r2 = n(L.remiseLongue, 0, 90), long = n(L.seuilLongue, 1, 3650);
+    if (age === null || long === null) return toast('Les jours sont des nombres entre 1 et 3650', 4000);
+    if (prix === null || !(prix >= 0)) return toast('Indique un prix, par exemple 3', 4000);
+    if (r1 === null || r2 === null) return toast('Les remises vont de 0 à 90 %', 4000);
+    const lignes = e.paliers.filter(p => String(p.min).trim() || String(p.remise).trim()).map(p => ({ min: n(p.min, 2, 99), remise: n(p.remise, 1, 90) }));
+    if (lignes.some(p => p.min === null || p.remise === null)) return toast('Remises Vinted : 2 articles au moins, et une remise de 1 à 90 %', 4000);
+    S().lots = { ancienneteMin: age, prixMax: prix, taillesVoisines: !!L.voisines, remise: r1, remiseLongue: r2, seuilLongue: long, signaler: !!L.signaler };
+    S().paliersVinted = assainirPaliers(lignes);
+    save(); toast('Réglages des lots enregistrés');
+  },
+
   /* Accueil */
   clavier: () => {
     RECH.mode = RECH.mode === 'num' ? 'txt' : 'num';
@@ -6682,6 +7562,8 @@ const ACTIONS = {
   supprimer: el => {
     const a = articleDe(el.dataset.id);
     if (a.dejaVendu) { toast('Un article déjà vendu ne se supprime pas : retire-le.'); return; }
+    const lotP = lotDeLaPiece(a);
+    if (lotP || a.composants) { toast(a.composants ? 'Défais d’abord le lot.' : 'Cette pièce est dans le lot ' + lotP.ref + ' : abandonne d’abord ce lot.', 4000); return; }
     if (!confirm('Supprimer la référence ' + a.ref + ' ? Ce numéro ne sera jamais réutilisé.')) return;
     DB.articles = DB.articles.filter(x => x.id !== a.id); save(); fermer(1); toast('Article supprimé');
   },
@@ -6708,7 +7590,7 @@ const ACTIONS = {
     if (!e.motif) { e.erreur = 'Choisis le motif.'; return redessiner(); }
     if (e.motif === 'Autre' && !String(e.precision || '').trim()) { e.erreur = 'Précise le motif.'; return redessiner(); }
     Object.assign(a, { statut: 'retire', retraitMotif: e.motif, retraitPrecision: String(e.precision || '').trim(), retireLe: aujourdhui() });
-    save(); fermer(1); toast('Article retiré');
+    save(); const ml = apresSortiePieces([a.id]); fermer(1); toast(ml || 'Article retiré', ml ? 5000 : undefined);
   },
   modifierEnregistrer: () => {
     const e = haut().etat, a = articleDe(e.id);
@@ -6716,14 +7598,14 @@ const ACTIONS = {
     const p = lireEuros(e.prixAffiche);
     if (a.statut === 'en_stock' && !(p > 0)) { e.erreur = 'Indique le prix affiché.'; return redessiner(); }
     if (!versDate(e.enLigneDepuis)) { e.erreur = 'Indique la date de mise en ligne.'; return redessiner(); }
-    const origineModifiable = !a.dejaVendu && a.statut === 'en_stock';
+    const origineModifiable = !a.dejaVendu && a.statut === 'en_stock' && !a.composants;
     if (origineModifiable) { const m = erreurOrigine(e); if (m) { e.erreur = m; return redessiner(); } }
     const lien = String(e.lienVinted || '').trim();
     if (lien && !/^https:\/\//i.test(lien)) { e.erreur = 'Le lien doit commencer par https://'; return redessiner(); }
     Object.assign(a, { titre: e.titre.trim(), description: String(e.description || '').trim(), categorie: e.categorie || '', taille: e.taille || '',
       genre: e.genre || '', etat: e.etat || '', marque: rapprocherMarque(e.marque || '', marquesConnues()), couleur: String(e.couleur || '').trim(),
       matiere: String(e.matiere || '').trim(), enLigneDepuis: e.enLigneDepuis, lienVinted: lien, notes: String(e.notes || '') });
-    if (a.nature === 'lot') a.nbPieces = borner(parseInt(e.nbPieces, 10) || a.nbPieces, 2, 999);
+    if (a.nature === 'lot' && !a.composants) a.nbPieces = borner(parseInt(e.nbPieces, 10) || a.nbPieces, 2, 999);
     if (a.statut === 'en_stock' && p !== a.prixAffiche) { a.prixAffiche = p; a.historiquePrix.push({ date: aujourdhui(), prix: p }); }
     if (origineModifiable) {
       /* Le taux reste fige tant que le deposant ne change pas ; un nouveau deposant
@@ -6741,16 +7623,16 @@ const ACTIONS = {
   venteAjout: () => {
     const s = haut(), e = s.etat, r = rechercher(e.ajout, DB.articles), a = r.exact;
     if (!a) { e.erreur = 'Aucun article avec la référence « ' + e.ajout + ' ».'; return redessiner(); }
-    if (a.statut !== 'en_stock') { e.erreur = 'La référence ' + a.ref + ' n’est pas en stock.'; return redessiner(); }
+    if (a.statut !== 'en_stock') { const lotP = lotDeLaPiece(a); e.erreur = 'La référence ' + a.ref + (a.statut === 'a_publier' ? ' est un lot pas encore en ligne.' : a.statut === 'regroupe' && lotP ? ' fait partie du lot ' + lotP.ref + '.' : ' n’est pas en stock.'); return redessiner(); }
     if (e.ids.indexOf(a.id) >= 0) { e.erreur = 'Cet article est déjà dans le colis.'; return redessiner(); }
     e.ids.push(a.id); e.ajout = ''; e.erreur = '';
-    e.total = centimesVersSaisie(e.ids.reduce((t, id) => t + articleDe(id).prixAffiche, 0));
+    e.total = totalPropose(e);
     repartirVente(e); redessiner();
   },
   venteRetirer: el => {
     const e = haut().etat;
     e.ids.splice(+el.dataset.i, 1);
-    e.total = centimesVersSaisie(e.ids.reduce((t, id) => t + articleDe(id).prixAffiche, 0));
+    e.total = totalPropose(e);
     repartirVente(e); redessiner();
   },
   venteValider: () => {
@@ -6769,11 +7651,12 @@ const ACTIONS = {
         montantDu: a.origine === 'depot' ? montantDu(parts[i], a.tauxReverse) : 0, reglementId: '' });
     });
     DB.ventes.push(v); save();
+    const ml = apresSortiePieces(v.articleIds);
     if (v.articleIds.length === 1) {
       /* Un seul article : on revient a ce qu'il y avait dessous (la fiche, avec son bandeau). */
       const c = contenantDe(articleDe(v.articleIds[0]).contenantId);
-      fermer(1); toast(c ? 'Vendu. Contenant ' + numeroAffiche(c.numero) + '.' : 'Vendu.', 4000);
-    } else { fermerTout(); ouvrir('venteFaite', { venteId: v.id }); }
+      fermer(1); toast(ml || (c ? 'Vendu. Contenant ' + numeroAffiche(c.numero) + '.' : 'Vendu.'), ml ? 5000 : 4000);
+    } else { fermerTout(); ouvrir('venteFaite', { venteId: v.id }); if (ml) toast(ml, 5000); }
   },
   venteDetail: el => ouvrir('venteDetail', { id: el.dataset.id }),
   annulerVenteArticle: el => {
@@ -7028,7 +7911,7 @@ async function rediger(regen) {
     }, 'annonce');
     if (!r) return annule();
     const brut = r.brut, faits = r.d.faits;
-    let p = appliquerMarqueReperee(imposerFaits(validerPropositionIA(brut, S().listes), faits), r.d.reperee);
+    let p = appliquerMarqueReperee(imposerFaits(validerPropositionIA(brut, S().listes, e.nature === 'lot' ? { nb: Math.max(2, parseInt(e.nbPieces, 10) || 2) } : null), faits), r.d.reperee);
     p.marque = rapprocherMarque(p.marque, marquesConnues());
     p.prix = prixAvecComparables(p.prix, comparablesAppris(segmentPour(segmentsAppris(DB.articles, aujourdhui()), { categorie: p.categorie, taille: p.taille, marque: p.marque, nature: e.nature })));
     if (e.origine === 'achat') p.prix = appliquerPlancher(p.prix, lireEuros(e.prixAchat) || 0);
@@ -7185,7 +8068,7 @@ if (EST_IOS && !INSTALLEE) {
 /* Apres une heure ou plus en arriere-plan (v4.17), l'appli se recharge pour prendre la derniere
    version mise en ligne : l'iPad la garde parfois en veille des jours sans la redemarrer. Tout est
    deja enregistre ; on attend seulement qu'aucune saisie ne soit en cours. */
-const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes', 'corbeille', 'copies', 'segment'];
+const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes', 'corbeille', 'copies', 'segment', 'lots'];
 let cacheeLe = 0;
 /* Nouvelle version en ligne (v4.25) : location.reload() seul ne suffit pas, iOS peut resservir sa
    copie de la page pendant des jours. On lit le debut de la page publiee sans cache (2 Ko : le
