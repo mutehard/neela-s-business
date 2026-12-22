@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ga3O/kQGPxQiYmyRjddkrXl/cTdzAIrHxiSSbQ6JSuY='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yxgOFd+s+r6QttgZx0wTA/fCn6KzxyDJQZEYvNz9XxU='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v7.0</title>
+<title>Chez Nini v7.1</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -760,6 +760,16 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 .st-table td.st-el.vieux { background: var(--cn-peche); padding-left: 8px; }
 .st-taille-mini { display: none; }
 
+.mini { width: 39px; height: 52px; flex: none; object-fit: cover; display: block; background: var(--cn-creme); }
+
+.mini + .grow > .trunc:first-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
+.st-avec { display: flex; align-items: center; gap: 10px; }
+.st-avec .grow { min-width: 0; }
+.fi-entete { display: flex; align-items: flex-start; gap: 16px; }
+.fi-entete .grow { min-width: 0; }
+.fi-entete .fi-det { margin-top: 6px; }
+.fi-photo { width: 132px; height: 176px; flex: none; object-fit: cover; display: block; background: var(--cn-creme); }
+
 .stock:not(.avec-sel) > .st-detail { display: none; }
 .stock.avec-sel > .st-maitre { display: none; }
 .st-retour { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 8px; padding: 0; }
@@ -1130,11 +1140,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '7.0';
+const VERSION = '7.1';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '7.1', titre: 'Tes articles en photo',
+    texte: 'Une petite photo s’affiche à côté de chaque article, dans ton stock et sur sa fiche. Quand tu ajoutes un article avec une photo, l’appli la garde en miniature.' },
   { v: '7.0', titre: 'Des lots tout prêts pour vider tes boîtes',
     texte: 'L’appli repère les articles qui dorment et te propose de les réunir en lots, avec un prix. Tu crées un lot, et elle te guide pas à pas jusqu’à l’annonce sur Vinted. C’est dans Stock, bouton « Lots suggérés ».' },
   { v: '6.9', titre: 'Tes ventes t’aident à fixer tes prix',
@@ -4152,7 +4164,7 @@ function ligneArticle(a, avecAge) {
     a.statut === 'en_stock' ? (c ? 'contenant ' + numeroAffiche(c.numero) : 'à ranger') : '',
     euros(a.statut === 'vendu' ? a.prixVente : a.prixAffiche),
     avecAge && a.statut === 'en_stock' ? joursDepuis(a.enLigneDepuis) + ' j' : ''].filter(Boolean).join(' · ');
-  return '<li data-act="fiche" data-id="' + esc(a.id) + '"' + (a.id === idPanneau() ? ' class="sel"' : '') + '><span class="ref">' + esc(a.ref) + '</span>' +
+  return '<li data-act="fiche" data-id="' + esc(a.id) + '"' + (a.id === idPanneau() ? ' class="sel"' : '') + '><span class="ref">' + esc(a.ref) + '</span>' + imgMini(a) +
     '<div class="grow"><div class="trunc">' + esc(a.titre || '(sans titre)') + (a.nature === 'lot' ? ' <span class="pastille">lot de ' + a.nbPieces + '</span>' : '') + '</div>' +
     '<div class="petit doux trunc">' + esc(infos) + '</div></div>' + pastilleStatut(a) + '</li>';
 }
@@ -4168,7 +4180,7 @@ function ligneAccueil(a, vente) {
   const pastille = c ? pastilleC(c, 'p40') : '<div class="num p40" style="background:var(--cn-creme)" aria-label="sans contenant">?</div>';
   const prix = a.statut === 'vendu' ? a.prixVente : a.prixAffiche;
   const sous = vente ? dateListe(a.venduLe) : [a.ref, a.taille].filter(Boolean).join(' · ');
-  return '<li class="acc-l' + (a.id === idPanneau() ? ' sel' : '') + '" data-act="fiche" data-id="' + esc(a.id) + '">' + (vente ? '' : pastille) +
+  return '<li class="acc-l' + (a.id === idPanneau() ? ' sel' : '') + '" data-act="fiche" data-id="' + esc(a.id) + '">' + (vente ? '' : pastille) + imgMini(a) +
     '<div class="grow">' + (vente ? '<div class="cn-mini">' + esc(sous) + '</div>' : '') +
     '<div class="acc-t trunc">' + esc(a.titre || '(sans titre)') + '</div>' +
     (vente ? '' : '<div class="cn-mini trunc">' + esc(sous) + (a.statut === 'vendu' ? ' · vendu' : a.statut === 'retire' ? ' · retiré' : '') + '</div>') + '</div>' +
@@ -4342,8 +4354,8 @@ function tableStock(l) {
       : ok ? '<tr data-act="grpCocher" data-id="' + id + '"' + (INV.choix[a.id] ? ' class="choisi"' : '') + '><td class="st-co"><span class="dep-coche" role="checkbox" aria-checked="' + !!INV.choix[a.id] + '" aria-label="' + esc('Choisir ' + a.ref) + '"></span></td>'
       : '<tr class="inactif"><td class="st-co"></td>';
     return debut + '<td class="st-ref">' + esc(a.ref) + '</td>' +
-      '<td class="st-titre"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' + (a.nature === 'lot' ? '<div class="cn-mini">lot de ' + a.nbPieces + '</div>' : '') +
-      '<div class="cn-mini st-taille-mini">' + esc(a.taille || '') + '</div></td>' +
+      '<td class="st-titre"><div class="st-avec">' + imgMini(a) + '<div class="grow"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' + (a.nature === 'lot' ? '<div class="cn-mini">lot de ' + a.nbPieces + '</div>' : '') +
+      '<div class="cn-mini st-taille-mini">' + esc(a.taille || '') + '</div></div></div></td>' +
       '<td class="st-taille">' + esc(a.taille || '') + '</td>' +
       '<td class="st-prix">' + (prixLigne(a) ? esc(euros(prixLigne(a))) : '') + '</td>' + caseEnLigne(a) + '</tr>';
   }).join('');
@@ -5022,9 +5034,12 @@ FEUILLES.fiche = {
     if (a.statut === 'retire') h += '<div class="fi-bandeau"><span>Retiré le ' + esc(dateLongue(a.retireLe)) + ' · ' + esc(a.retraitMotif + (a.retraitPrecision ? ' (' + a.retraitPrecision + ')' : '')) + '</span>' +
       (a.retraitMotif === MOTIF_LOT_DEFAIT ? '' : '<button class="cn-btn-lien" data-act="annulerRetrait" data-id="' + id + '">Annuler le retrait</button>') + '</div>';
     if (a.statut === 'a_publier') h += '<div class="fi-bandeau"><span>Lot à publier sur Vinted · étape ' + etapeParcours(a) + ' sur 6</span><button class="cn-btn-lien" data-act="lotReprendre" data-id="' + id + '">Reprendre</button></div>';
+    const mini = urlMini(a);
+    if (mini) h += '<div class="fi-entete"><img class="fi-photo" src="' + esc(mini) + '" alt="Photo de l’article"><div class="grow">';
     h += '<h1 class="cn-titre-article fi-titre">' + esc(a.titre || '(sans titre)') + '</h1>';
     const det = [a.nature === 'lot' ? 'Lot de ' + a.nbPieces + ' pièces' : '', a.categorie, a.genre, a.marque, a.couleur, a.matiere].filter(Boolean).join(' · ');
     if (det) h += '<div class="cn-petit fi-det">' + esc(det) + '</div>';
+    if (mini) h += '</div></div>';
     const jours = enStock ? joursDepuis(a.enLigneDepuis) : a.statut === 'vendu' ? joursEntre(a.enLigneDepuis, a.venduLe) : null;
     const caseL = (l, v) => '<div><div class="cn-etiquette">' + l + '</div><div class="fi-val">' + esc(v || '—') + '</div></div>';
     h += '<div class="cn-livre fi-livre">' + caseL('Taille', a.taille) + caseL('État', a.etat) +
@@ -5149,7 +5164,80 @@ async function dicteeFinie(d) {
   if (cibleActive(s)) redessinerCible(s);
 }
 
-/* ---- Photos de l'article (v2.0) : en memoire dans la feuille seulement, jamais stockees */
+/* ---- Miniatures (v7.1, spec 6.10) : une petite image par article, rangee par identifiant dans IndexedDB,
+   HORS de DB : ni dans localStorage (5 Mo), ni dans la synchronisation, ni chez Groq. A l'ouverture,
+   chacune devient une adresse blob: courte : ecrire l'image elle-meme dans les listes alourdirait
+   chaque redessin de plusieurs Mo. Sans IndexedDB : pas de miniature, le reste marche. */
+const MINI = new Map();
+const MINI_FORMAT = /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+={0,2}$/, MINI_MAX = 200000;
+function miniValide(v) { return typeof v === 'string' && v.length <= MINI_MAX && MINI_FORMAT.test(v); }
+function urlMini(a) {
+  if (MINI.has(a.id)) return MINI.get(a.id);
+  const p = (a.composants || []).find(id => MINI.has(id));  /* un lot compose montre sa premiere piece */
+  return p ? MINI.get(p) : '';
+}
+/* Sans photo, la place reste vide pour garder les titres alignes, sauf si l'appli n'en a aucune. */
+function imgMini(a) {
+  if (!MINI.size) return '';
+  const u = urlMini(a);
+  return u ? '<img class="mini" src="' + esc(u) + '" alt="" loading="lazy" decoding="async">' : '<span class="mini"></span>';
+}
+function miniEnMemoire(id, texte) {
+  const m = texte.match(/^data:([^;]+);base64,(.*)$/), o = atob(m[2]), t = new Uint8Array(o.length);
+  for (let i = 0; i < o.length; i++) t[i] = o.charCodeAt(i);
+  if (MINI.has(id)) URL.revokeObjectURL(MINI.get(id));
+  MINI.set(id, URL.createObjectURL(new Blob([t], { type: m[1] })));
+}
+function miniFaire(mode, f) {
+  return new Promise((ok, ko) => {
+    if (!window.indexedDB) { ko(new Error('IndexedDB')); return; }
+    const r = indexedDB.open('chez-nini-miniatures', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('images');
+    r.onerror = () => ko(r.error);
+    r.onsuccess = () => {
+      const d = r.result, t = d.transaction('images', mode), res = f(t.objectStore('images'));
+      t.oncomplete = () => { d.close(); ok(res); };
+      t.onerror = t.onabort = () => { d.close(); ko(t.error); };
+    };
+  });
+}
+async function miniToutes() {
+  const q = await miniFaire('readonly', o => [o.getAllKeys(), o.getAll()]);
+  const m = {};
+  q[0].result.forEach((id, i) => { if (miniValide(q[1].result[i])) m[id] = q[1].result[i]; });
+  return m;
+}
+async function miniCharger() {
+  try { const m = await miniToutes(); Object.keys(m).forEach(id => miniEnMemoire(id, m[id])); } catch (e) { return; }
+  if (MINI.size) miniRafraichir();
+}
+function miniRafraichir() { rafraichirVues(); const s = haut(); if (s && s.type === 'fiche') redessiner(); }
+async function miniGarder(id, texte) {
+  if (!miniValide(texte)) return;
+  try { await miniFaire('readwrite', o => { o.put(texte, id); }); miniEnMemoire(id, texte); miniRafraichir(); }
+  catch (e) { toast('L’article est enregistré, mais pas sa miniature.', 4000); }
+}
+/* Miniatures d'un fichier importe : seulement celles d'un article du fichier, et seulement des images.
+   Un fichier sans miniatures (ancienne sauvegarde, copie) laisse celles de l'appareil en place. */
+function miniDuFichier(brut, articles) {
+  const m = brut && typeof brut.miniatures === 'object' && brut.miniatures ? brut.miniatures : {}, l = {};
+  articles.forEach(a => { if (Object.prototype.hasOwnProperty.call(m, a.id) && miniValide(m[a.id])) l[a.id] = m[a.id]; });
+  return l;
+}
+async function miniImporter(l) {
+  const ids = Object.keys(l);
+  if (!ids.length) return;
+  try {
+    await miniFaire('readwrite', o => { o.clear(); ids.forEach(id => { o.put(l[id], id); }); });
+    MINI.forEach(u => URL.revokeObjectURL(u)); MINI.clear();
+    ids.forEach(id => miniEnMemoire(id, l[id]));
+    miniRafraichir();
+    toast('Données importées, avec ' + ids.length + ' miniature' + (ids.length > 1 ? 's' : ''));
+  } catch (e) { toast('Données importées, mais pas les miniatures : la place manque sur cet appareil.', 6000); }
+}
+
+/* ---- Photos de l'article (v2.0) : en memoire dans la feuille seulement ; seule la miniature
+   de la premiere est gardee (v7.1) */
 function blocPhotos(e) {
   const ph = e.photos || [];
   let h = '<div class="photos">' + ph.map((p, i) => '<div class="vignette"><img src="' + esc(p.vignette) + '" alt="Photo ' + (i + 1) + '">' +
@@ -6062,7 +6150,8 @@ FEUILLES.importer = {
     const ancien = e.res.exporteLe && (plusRecentLocal > e.res.exporteLe || S().lastExport > e.res.exporteLe);
     let h = '<div class="carte"><div><b>' + esc(e.nom) + '</b></div>' +
       '<div>Sauvegarde du ' + esc(e.res.exporteLe ? dateLisible(dateLocale(e.res.exporteLe)) : 'date inconnue') + '</div>' +
-      '<div>' + b.articles.length + ' articles · ' + b.contenants.length + ' contenants · ' + b.deposants.length + ' déposants · ' + b.ventes.length + ' ventes</div></div>';
+      '<div>' + b.articles.length + ' articles · ' + b.contenants.length + ' contenants · ' + b.deposants.length + ' déposants · ' + b.ventes.length + ' ventes</div>' +
+      (e.mini && Object.keys(e.mini).length ? '<div>' + Object.keys(e.mini).length + ' miniatures</div>' : '') + '</div>';
     if (ancien) h += '<div class="erreur">Ce fichier est plus ancien que les données actuelles. Ce qui a été saisi depuis sera perdu.</div>';
     if (SYN().actif) h += '<div class="erreur">La synchronisation est active : les données de <b>tous tes appareils</b> seront remplacées.</div>';
     h += '<div class="note">Toutes les données actuelles seront remplacées par celles ' + (e.copie ? 'de cette copie' : 'du fichier') + '. La clé Groq de cet appareil est conservée, et les références déjà attribuées ne seront jamais réutilisées.</div>' +
@@ -7229,11 +7318,20 @@ async function exporter() {
   const copie = JSON.parse(JSON.stringify(DB));
   CLES_TECHNIQUES.forEach(k => { delete copie.settings[k]; });
   copie.exporteLe = Date.now();
+  /* Miniatures (v7.1) : jointes a la sauvegarde, seulement celles d'un article present. */
+  let miniPerdues = false;
+  if (MINI.size) {
+    try {
+      const m = await miniToutes(), l = miniDuFichier({ miniatures: m }, DB.articles);
+      if (Object.keys(l).length) copie.miniatures = l;
+    } catch (e) { miniPerdues = true; }
+  }
   const ok = await livrerFichier('chez-nini-' + aujourdhui() + '.json', JSON.stringify(copie), 'application/json');
   if (ok) {
     S().lastExport = Date.now(); S().remindAfter = 0; save();
     rendreVues();
     if (haut() && haut().type === 'reglages') redessiner();
+    if (miniPerdues) toast('Sauvegarde faite, mais sans les miniatures.', 5000);
   }
 }
 
@@ -7506,6 +7604,7 @@ const ACTIONS = {
     if (e.erreurF) return redessiner();
     e.contenantId = nvContenantId(e);
     const a = creerArticle(e, false);
+    if (e.photos && e.photos[0]) miniGarder(a.id, e.photos[0].mini);
     e.fait = a.id;
     copier(texteAnnonce(a), 'Annonce');
     redessiner();
@@ -7787,6 +7886,7 @@ const ACTIONS = {
       return redessiner();
     }
     fermerTout(); toast('Données importées');
+    if (e.mini) miniImporter(e.mini);
   },
   demoGenerer: () => { if (SYN().actif) { toast('Impossible pendant la synchronisation : les données de démonstration ne doivent jamais partir.', 4000); return; } genererDemo(); redessiner(); },
   demoVider: () => { if (confirm('Retirer toutes les données de démonstration ?')) { viderDemo(); redessiner(); } },
@@ -7987,7 +8087,7 @@ document.addEventListener('keydown', ev => {
   if (s.type === 'vente' && t.dataset.k === 'ajout') { ev.preventDefault(); ACTIONS.venteAjout(); }
 });
 
-const MAX_IMPORT = 20 * 1024 * 1024;
+const MAX_IMPORT = 80 * 1024 * 1024;  /* avec les miniatures (v7.1) : environ 25 Ko par article */
 $('#fichierImport').addEventListener('change', ev => {
   const f = ev.target.files && ev.target.files[0];
   if (!f) return;
@@ -7999,7 +8099,8 @@ $('#fichierImport').addEventListener('change', ev => {
     let brut = null;
     try { brut = JSON.parse(String(r.result)); } catch (e) { brut = null; }
     if (!brut || typeof brut !== 'object' || !Array.isArray(brut.articles)) { toast('Ce fichier n’est pas une sauvegarde de l’appli.', 4000); return; }
-    ouvrir('importer', { nom: f.name, res: assainirBase(brut, false) });
+    const res = assainirBase(brut, false);
+    ouvrir('importer', { nom: f.name, res: res, mini: miniDuFichier(brut, res.base.articles) });
   };
   r.readAsText(f);
 });
@@ -8013,7 +8114,7 @@ $('#fichierPhoto').addEventListener('change', async ev => {
     const img = await chargerImage(f);
     /* 1024 px : la definition suffit a lire une etiquette, et le cout en jetons du modele
        de vision suit la taille de l'image. */
-    const ph = { grande: versJpeg(img, 1024, 0.82), vignette: versJpeg(img, 160, 0.6) };
+    const ph = { grande: versJpeg(img, 1024, 0.82), vignette: versJpeg(img, 160, 0.6), mini: versJpeg(img, 400, 0.6) };
     if (img.close) img.close();
     if (haut() !== s || s.etat.photos.length >= MAX_PHOTOS) return;
     s.etat.photos.push(ph); s.etat.photosLues = false;
@@ -8055,6 +8156,7 @@ if (EST_IOS && !INSTALLEE) {
   g.classList.remove('hidden');
 } else {
   rendreVues();
+  miniCharger();
   if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist(); } catch (e) {} }
   if (!S().accueilFait) { S().versionVue = VERSION; save(true); ouvrir('bienvenue'); }
   else if (S().versionVue !== VERSION) {
