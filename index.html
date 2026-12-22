@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yxgOFd+s+r6QttgZx0wTA/fCn6KzxyDJQZEYvNz9XxU='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZFwmFku4tuMSIIm/DROXh73XVqT3z3aDO/TfDAew9xs='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v7.1</title>
+<title>Chez Nini v7.3</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -762,7 +762,9 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 
 .mini { width: 39px; height: 52px; flex: none; object-fit: cover; display: block; background: var(--cn-creme); }
 
-.mini + .grow > .trunc:first-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
+.mini + .grow > .trunc:first-child, .mini + .grow.trunc { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; }
+.vd-art:has(.mini) { align-items: center; }
+table.parts .mini { margin-bottom: 4px; }
 .st-avec { display: flex; align-items: center; gap: 10px; }
 .st-avec .grow { min-width: 0; }
 .fi-entete { display: flex; align-items: flex-start; gap: 16px; }
@@ -1140,13 +1142,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '7.1';
+const VERSION = '7.3';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
-  { v: '7.1', titre: 'Tes articles en photo',
-    texte: 'Une petite photo s’affiche à côté de chaque article, dans ton stock et sur sa fiche. Quand tu ajoutes un article avec une photo, l’appli la garde en miniature.' },
+  { v: '7.3', titre: 'Tes articles en photo',
+    texte: 'Une petite photo s’affiche à côté de chaque article : dans ton stock, sur sa fiche, dans les lots, les invendus et quand tu vends. Quand tu ajoutes un article avec une photo, l’appli la garde en miniature.' },
   { v: '7.0', titre: 'Des lots tout prêts pour vider tes boîtes',
     texte: 'L’appli repère les articles qui dorment et te propose de les réunir en lots, avec un prix. Tu crées un lot, et elle te guide pas à pas jusqu’à l’annonce sur Vinted. C’est dans Stock, bouton « Lots suggérés ».' },
   { v: '6.9', titre: 'Tes ventes t’aident à fixer tes prix',
@@ -5168,7 +5170,7 @@ async function dicteeFinie(d) {
    HORS de DB : ni dans localStorage (5 Mo), ni dans la synchronisation, ni chez Groq. A l'ouverture,
    chacune devient une adresse blob: courte : ecrire l'image elle-meme dans les listes alourdirait
    chaque redessin de plusieurs Mo. Sans IndexedDB : pas de miniature, le reste marche. */
-const MINI = new Map();
+const MINI = new Map(), MINI_TEXTE = new Map();  /* identifiant → adresse blob:, et → image en texte, pour la sauvegarde */
 const MINI_FORMAT = /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/]+={0,2}$/, MINI_MAX = 200000;
 function miniValide(v) { return typeof v === 'string' && v.length <= MINI_MAX && MINI_FORMAT.test(v); }
 function urlMini(a) {
@@ -5187,6 +5189,7 @@ function miniEnMemoire(id, texte) {
   for (let i = 0; i < o.length; i++) t[i] = o.charCodeAt(i);
   if (MINI.has(id)) URL.revokeObjectURL(MINI.get(id));
   MINI.set(id, URL.createObjectURL(new Blob([t], { type: m[1] })));
+  MINI_TEXTE.set(id, texte);
 }
 function miniFaire(mode, f) {
   return new Promise((ok, ko) => {
@@ -5218,7 +5221,7 @@ async function miniGarder(id, texte) {
   catch (e) { toast('L’article est enregistré, mais pas sa miniature.', 4000); }
 }
 /* Miniatures d'un fichier importe : seulement celles d'un article du fichier, et seulement des images.
-   Un fichier sans miniatures (ancienne sauvegarde, copie) laisse celles de l'appareil en place. */
+   Celles de l'appareil restent en place si le fichier n'en a pas pour l'article. */
 function miniDuFichier(brut, articles) {
   const m = brut && typeof brut.miniatures === 'object' && brut.miniatures ? brut.miniatures : {}, l = {};
   articles.forEach(a => { if (Object.prototype.hasOwnProperty.call(m, a.id) && miniValide(m[a.id])) l[a.id] = m[a.id]; });
@@ -5228,8 +5231,11 @@ async function miniImporter(l) {
   const ids = Object.keys(l);
   if (!ids.length) return;
   try {
-    await miniFaire('readwrite', o => { o.clear(); ids.forEach(id => { o.put(l[id], id); }); });
-    MINI.forEach(u => URL.revokeObjectURL(u)); MINI.clear();
+    /* On complete, sans vider : le fichier d'un autre appareil peut n'avoir que quelques miniatures (v7.2).
+       Seules partent celles dont l'article n'existe plus. */
+    const la = new Set(DB.articles.map(a => a.id)), mortes = Array.from(MINI.keys()).filter(id => !la.has(id));
+    await miniFaire('readwrite', o => { mortes.forEach(id => { o.delete(id); }); ids.forEach(id => { o.put(l[id], id); }); });
+    mortes.forEach(id => { URL.revokeObjectURL(MINI.get(id)); MINI.delete(id); MINI_TEXTE.delete(id); });
     ids.forEach(id => miniEnMemoire(id, l[id]));
     miniRafraichir();
     toast('Données importées, avec ' + ids.length + ' miniature' + (ids.length > 1 ? 's' : ''));
@@ -5495,7 +5501,7 @@ function puceOrigine(l) {
 }
 function lignePieceLot(a, fin, sous) {
   const c = contenantDe(a.contenantId);
-  return '<li class="lt-p">' + (c ? pastilleC(c, 'p40') : '<div class="num p40" style="background:var(--cn-creme)" aria-label="sans contenant">?</div>') +
+  return '<li class="lt-p">' + (c ? pastilleC(c, 'p40') : '<div class="num p40" style="background:var(--cn-creme)" aria-label="sans contenant">?</div>') + imgMini(a) +
     '<div class="grow"><div class="trunc lt-t">' + esc(a.titre || '(sans titre)') + '</div><div class="cn-mini trunc">' + esc(sous || a.ref + ' · ' + joursDepuis(a.enLigneDepuis) + ' j en ligne') + '</div>' +
     (a.aDesFavoris ? '<span class="cn-puce cn-puce--rose lt-fav">Favoris</span>' : '') + '</div>' + (fin || '') + '</li>';
 }
@@ -5772,9 +5778,9 @@ FEUILLES.vente = {
   corps: e => {
     const arts = e.ids.map(articleDe), seul = arts.length === 1, depot = arts.some(a => a.origine === 'depot'), palier = remisePalier(S().paliersVinted, arts.length);
     let h = '<h2 class="cn-titre-bloc vd-titre">' + 'Vendu !</h2>';
-    if (seul) h += '<div class="vd-art"><span class="ref">' + esc(arts[0].ref) + '</span><span class="grow trunc">' + esc(arts[0].titre) + '</span>' +
+    if (seul) h += '<div class="vd-art"><span class="ref">' + esc(arts[0].ref) + '</span>' + imgMini(arts[0]) + '<span class="grow trunc">' + esc(arts[0].titre) + '</span>' +
       '<span class="cn-mini">affiché ' + esc(euros(arts[0].prixAffiche)) + '</span></div>';
-    else h += '<table class="parts"><thead><tr><th colspan="2">Article</th><th>Prix retenu</th>' + (depot ? '<th>Dû</th>' : '') + '<th></th></tr></thead>' + arts.map((a, i) => '<tr><td><span class="ref">' + esc(a.ref) + '</span></td><td class="trunc" style="max-width:150px">' + esc(a.titre) +
+    else h += '<table class="parts"><thead><tr><th colspan="2">Article</th><th>Prix retenu</th>' + (depot ? '<th>Dû</th>' : '') + '<th></th></tr></thead>' + arts.map((a, i) => '<tr><td>' + imgMini(a) + '<span class="ref">' + esc(a.ref) + '</span></td><td class="trunc" style="max-width:150px">' + esc(a.titre) +
       '<div class="petit doux">affiché ' + esc(euros(a.prixAffiche)) + '</div></td><td>' + entree('parts.' + i, e.parts[i], 'inputmode="decimal"') + '</td>' + (depot ? '<td class="vt-du" data-du="' + i + '">' + esc(duTexte(e, i)) + '</td>' : '') +
       '<td><button class="lien" data-act="venteRetirer" data-i="' + i + '" aria-label="Retirer du colis">' + ico('fermer') + '</button></td></tr>').join('') + '</table>';
     if (!seul || e.colis) h += '<div class="ligne" style="margin-top:10px"><input data-k="ajout" inputmode="numeric" placeholder="Réf. d’un autre article du colis" value="' + esc(e.ajout) + '">' +
@@ -5851,7 +5857,7 @@ FEUILLES.venteFaite = {
     return cles.map(k => {
       const c = contenantDe(k);
       return '<div class="prendre"><small>À prendre dans :</small><b>' + (c ? 'contenant ' + esc(numeroAffiche(c.numero)) : 'contenant inconnu') + '</b></div>' +
-        '<ul class="liste carte">' + groupes[k].map(a => '<li><span class="ref">' + esc(a.ref) + '</span><div class="grow">' + esc(a.titre) + '<div class="petit doux">' + esc(a.taille) + '</div></div></li>').join('') + '</ul>';
+        '<ul class="liste carte">' + groupes[k].map(a => '<li><span class="ref">' + esc(a.ref) + '</span>' + imgMini(a) + '<div class="grow">' + esc(a.titre) + '<div class="petit doux">' + esc(a.taille) + '</div></div></li>').join('') + '</ul>';
     }).join('') + '<button class="btn large" data-act="fermer">Terminé</button>';
   }
 };
@@ -5863,7 +5869,7 @@ FEUILLES.venteDetail = {
     if (!v) return '<div class="note">Vente introuvable.</div>';
     let h = '<div class="carte"><div>' + esc(dateLisible(v.date)) + '</div><div>Total : <b>' + esc(euros(v.total)) + '</b>' + (v.annulee ? ' <span class="pastille alerte">annulée</span>' : '') + '</div></div>';
     const arts = v.articleIds.map(articleDe).filter(Boolean);
-    if (arts.length) h += '<div class="carte"><ul class="liste">' + arts.map(a => '<li><span class="ref" data-act="fiche" data-id="' + esc(a.id) + '">' + esc(a.ref) + '</span>' +
+    if (arts.length) h += '<div class="carte"><ul class="liste">' + arts.map(a => '<li><span class="ref" data-act="fiche" data-id="' + esc(a.id) + '">' + esc(a.ref) + '</span>' + imgMini(a) +
       '<div class="grow" data-act="fiche" data-id="' + esc(a.id) + '"><div class="trunc">' + esc(a.titre) + '</div><div class="petit doux">' + esc(euros(a.prixVente) + (a.origine === 'depot' ? ' · déposant ' + euros(a.montantDu) : '')) + '</div></div>' +
       (arts.length > 1 ? '<button class="btn sm danger" data-act="annulerVenteArticle" data-id="' + esc(a.id) + '">Annuler</button>' : '') + '</li>').join('') + '</ul></div>';
     if (v.retours.length) h += '<div class="carte"><h2>Articles annulés</h2>' + v.retours.map(r => {
@@ -5928,7 +5934,7 @@ FEUILLES.invendus = {
     return '<div class="petit doux">En ligne depuis plus de ' + S().seuilInvendusJours + ' jours (réglable dans les réglages), du plus ancien au plus récent. Après une baisse, pense à changer le prix sur Vinted.</div>' +
       '<div class="carte"><ul class="liste">' + l.map(a => {
         const d = derniereBaisse(a), pb = prixBaisse(a.prixAffiche, a.origine === 'achat' ? a.prixAchat : 0), c = contenantDe(a.contenantId);
-        return '<li><span class="ref" data-act="fiche" data-id="' + esc(a.id) + '">' + esc(a.ref) + '</span><div class="grow" data-act="fiche" data-id="' + esc(a.id) + '"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' +
+        return '<li><span class="ref" data-act="fiche" data-id="' + esc(a.id) + '">' + esc(a.ref) + '</span>' + imgMini(a) + '<div class="grow" data-act="fiche" data-id="' + esc(a.id) + '"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' +
           '<div class="petit doux">' + esc([euros(a.prixAffiche), joursEntre(a.enLigneDepuis, auj) + ' j', c ? 'contenant ' + numeroAffiche(c.numero) : 'à ranger'].join(' · ')) +
           (d ? '<br>' + esc('Baissé le ' + dateLisible(d)) : '') + '</div></div>' +
           (pb ? '<button class="btn sm' + (aRelancer(a, auj) ? '' : ' sec') + '" data-act="baisser" data-id="' + esc(a.id) + '" data-v="' + pb + '" aria-label="' + esc('Baisser à ' + euros(pb)) + '">↓ ' + esc(euros(pb)) + '</button>' : '') + '</li>';
@@ -5952,7 +5958,7 @@ function finGroupe() { INV.grp = false; INV.choix = {}; }
 function articlesGrp(e) { return e.ids.map(articleDe).filter(a => a && a.statut === 'en_stock'); }
 function apercuGrpPrix(e) {
   const l = articlesGrp(e), p = prixGroupes(l, e.mode, e.mode === 'prix' ? lireEuros(e.prix) : 0), n = p.filter(x => x.apres > 0).length;
-  return '<ul class="grp-liste">' + l.map((a, i) => '<li><span class="ref">' + esc(a.ref) + '</span><span class="grow trunc">' + esc(a.titre || '(sans titre)') + '</span><span class="grp-p">' +
+  return '<ul class="grp-liste">' + l.map((a, i) => '<li><span class="ref">' + esc(a.ref) + '</span>' + imgMini(a) + '<span class="grow trunc">' + esc(a.titre || '(sans titre)') + '</span><span class="grp-p">' +
     (p[i].apres ? esc(euros(p[i].avant)) + ' → <b>' + esc(euros(p[i].apres)) + '</b>' + (p[i].sousAchat ? '<span class="cn-mini grp-sous">sous le prix payé</span>' : '')
       : '<span class="cn-mini">' + esc(euros(p[i].avant)) + ' · ' + (e.mode === 'pourcent' ? 'déjà au plus bas' : 'inchangé') + '</span>') + '</span></li>').join('') + '</ul>' +
     '<div class="cn-mini">' + n + ' prix changé' + (n > 1 ? 's' : '') + ' sur ' + l.length + '. Le changement est gardé dans l’historique ; pense à l’appliquer aussi sur Vinted.</div>';
@@ -7318,20 +7324,16 @@ async function exporter() {
   const copie = JSON.parse(JSON.stringify(DB));
   CLES_TECHNIQUES.forEach(k => { delete copie.settings[k]; });
   copie.exporteLe = Date.now();
-  /* Miniatures (v7.1) : jointes a la sauvegarde, seulement celles d'un article present. */
-  let miniPerdues = false;
-  if (MINI.size) {
-    try {
-      const m = await miniToutes(), l = miniDuFichier({ miniatures: m }, DB.articles);
-      if (Object.keys(l).length) copie.miniatures = l;
-    } catch (e) { miniPerdues = true; }
-  }
+  /* Miniatures (v7.1) : celles des articles presents, prises en memoire. Aucune attente avant le
+     partage (v7.2) : Safari ne l'autorise que dans la foulee du toucher. */
+  const mini = {};
+  DB.articles.forEach(a => { if (MINI_TEXTE.has(a.id)) mini[a.id] = MINI_TEXTE.get(a.id); });
+  if (Object.keys(mini).length) copie.miniatures = mini;
   const ok = await livrerFichier('chez-nini-' + aujourdhui() + '.json', JSON.stringify(copie), 'application/json');
   if (ok) {
     S().lastExport = Date.now(); S().remindAfter = 0; save();
     rendreVues();
     if (haut() && haut().type === 'reglages') redessiner();
-    if (miniPerdues) toast('Sauvegarde faite, mais sans les miniatures.', 5000);
   }
 }
 
