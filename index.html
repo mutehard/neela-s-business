@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xm7VnX0FyE9Gjn9PhADkWqAO9SeEYax/Tl7x4G9IHSc='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hfj2HtAHdMdA3bZMs8Lw+91PGB3UwvNiSCuWIQ6L4DI='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v6.8</title>
+<title>Chez Nini v6.9</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -443,6 +443,14 @@ details.dep-bloc summary { cursor: pointer; min-height: 44px; display: flex; ali
 .vt-table tr.vt-sauge td { background: var(--cn-sauge); }
 .vt-table tr.vt-peche td { background: var(--cn-peche); }
 .vt-vide { color: var(--cn-encre-2); padding: 8px 0; }
+.pa-conseil { margin: 12px 0; padding: 12px 14px; border: var(--cn-filet); }
+.pa-vite { background: var(--cn-sauge); }
+.pa-dort { background: var(--cn-peche); }
+.pa-table tr[data-act] { cursor: pointer; }
+.pa-nom { appearance: none; border: 0; padding: 0; margin: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pa-etroit { display: none; }
+.pa-ajuster { white-space: nowrap; }
+@media (max-width: 699px) { .pa-table .pa-large { display: none; } .pa-etroit { display: block; } .pa-table td { padding-top: 8px; padding-bottom: 8px; } }
 .vt-inv, .vt-colis { list-style: none; margin: 0; padding: 0; border-top: var(--cn-filet); }
 .vt-inv li, .vt-colis li { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; border-bottom: var(--cn-filet); cursor: pointer; }
 .vt-inv .grow, .vt-colis .grow { flex: 1; min-width: 0; }
@@ -1064,11 +1072,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '6.8';
+const VERSION = '6.9';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '6.9', titre: 'Tes ventes t’aident à fixer tes prix',
+    texte: 'Dès 5 ventes du même type, l’appli te dit si ces articles partent vite (tu peux viser plus haut) ou s’ils dorment (mieux vaut baisser). Tu le vois en ajoutant un article, et dans Ventes, partie « Tes prix ».' },
   { v: '6.6', titre: 'Margaux parle comme toi',
     texte: 'Margaux a ton âge : elle te parle plus simplement, plus cool, toujours avec le sourire. Et dès une nouvelle conversation, elle t’explique comment lui faire regarder un vêtement sur Vinted.' },
   { v: '6.3', titre: 'Margaux regarde sur Vinted',
@@ -2721,30 +2731,116 @@ function prixGroupes(articles, mode, prix) {
     return { id: a.id, avant: avant, apres: apres, sousAchat: apres > 0 && a.origine === 'achat' && apres < a.prixAchat };
   });
 }
-/* Prix enrichi par l'historique (v4.19, phase 2, spec 7.4). Ventes comparables : articles
-   vendus de meme categorie et meme marque (casse et accents ignores), lot avec lot, les plus
-   recentes d'abord ; meme taille si au moins SEUIL_COMPARABLES, sinon toutes tailles. On prend
-   le prix AFFICHE au moment de la vente (celui qui a trouve preneur), pas le prix recu apres
-   offre : sinon chaque vente tirerait les prix suivants vers le bas. */
-const SEUIL_COMPARABLES = 3, MAX_COMPARABLES = 20;
-function ventesComparables(articles, cible) {
-  const k = x => normaliserTexte(x || '').trim(), c = cible || {};
-  const cat = k(c.categorie), marque = k(c.marque), taille = String(c.taille || ''), lot = c.nature === 'lot';
-  if (!cat || !marque) return null;
-  const vendus = (Array.isArray(articles) ? articles : []).filter(a => a && a.statut === 'vendu' && a.prixAffiche > 0 &&
-    (a.nature === 'lot') === lot && k(a.categorie) === cat && k(a.marque) === marque)
-    .sort((a, b) => String(b.venduLe || '').localeCompare(String(a.venduLe || '')));
-  const niveaux = taille ? [vendus.filter(a => a.taille === taille), vendus] : [vendus];
-  for (let i = 0; i < niveaux.length; i++) {
-    const l = niveaux[i].slice(0, MAX_COMPARABLES);
-    if (l.length < SEUIL_COMPARABLES) continue;
-    const p = l.map(a => a.prixAffiche).sort((x, y) => x - y), m = p.length;
-    const med = m % 2 ? p[(m - 1) / 2] : (p[m / 2 - 1] + p[m / 2]) / 2;
-    const avecTaille = !!taille && i === 0;
-    return { n: m, min: p[0], max: p[m - 1], mediane: Math.max(100, Math.round(med / 50) * 50), avecTaille: avecTaille,
-      libelle: [c.categorie, c.marque, avecTaille ? taille : ''].filter(Boolean).join(' · ') };
-  }
-  return null;
+/* Prix appris (v6.9, spec 14.2) : ce que les ventes de Neela disent de ses prix. Un segment
+   regroupe des articles semblables ; on retient le plus precis qui compte SEUIL_APPRIS ventes :
+   marque + categorie + tranche, marque + categorie, categorie + tranche, categorie. Mediane,
+   jamais moyenne. Prix de reference : le prix AFFICHE au moment de la vente (celui qui a trouve
+   preneur), pas le prix recu apres offre, sinon chaque vente tirerait les suivantes vers le bas.
+   Les lots forment leur propre famille, sans marque ni categorie : un lot de 3 bodies et un lot
+   de 5 manteaux n'ont pas le meme prix, on ne donne donc qu'un repere, jamais le prix. */
+const SEUIL_APPRIS = 5, MOIS_APPRIS = 12, JOURS_ECOULEMENT = 60;
+const TRANCHES_TAILLE = [
+  ['0 à 3 mois', ['Naissance', '1 mois', '3 mois']], ['6 à 12 mois', ['6 mois', '9 mois', '12 mois']],
+  ['18 à 24 mois', ['18 mois', '24 mois']], ['3 à 4 ans', ['3 ans', '4 ans']],
+  ['5 ans et plus', ['5 ans', '6 ans', '8 ans', '10 ans', '12 ans', '14 ans']]];
+function trancheTaille(taille) {
+  const t = TRANCHES_TAILLE.find(x => x[1].indexOf(String(taille || '')) >= 0);
+  return t ? t[0] : '';
+}
+/* Segments auxquels appartient un article, du plus precis au plus large : [{ cle, niveau, libelle }]. */
+function segmentsDe(a) {
+  const k = x => normaliserTexte(x || '').trim(), lot = !!a && a.nature === 'lot';
+  const cat = lot ? 'Lots' : String((a && a.categorie) || '').trim(), marque = lot ? '' : String((a && a.marque) || '').trim();
+  const tr = trancheTaille(a && a.taille), l = [];
+  if (!cat) return l;
+  const seg = (niveau, m, t) => l.push({ cle: niveau + '|' + (lot ? 'lot' : 'article') + '|' + k(cat) + '|' + k(m) + '|' + t, niveau: niveau,
+    libelle: [cat, m, t].filter(Boolean).join(' · ') });
+  if (k(marque) && tr) seg(1, marque, tr);
+  if (k(marque)) seg(2, marque, '');
+  if (tr) seg(3, '', tr);
+  seg(4, '', '');
+  return l;
+}
+/* Meme resultat que segmentsDe, calcule une seule fois par combinaison : normaliser la meme
+   marque pour chaque article coutait l'essentiel du temps (2 000 articles, spec 14.2). */
+function memoSegments() {
+  const m = new Map();
+  return a => {
+    const c = (a.nature === 'lot' ? 'lot' : '') + '\n' + a.categorie + '\n' + a.marque + '\n' + a.taille;
+    let l = m.get(c);
+    if (!l) m.set(c, l = segmentsDe(a));
+    return l;
+  };
+}
+function medianeDe(l) {
+  if (!l.length) return null;
+  const p = l.slice().sort((x, y) => x - y), m = p.length;
+  return m % 2 ? p[(m - 1) / 2] : (p[m / 2 - 1] + p[m / 2]) / 2;
+}
+/* Tous les segments d'au moins SEUIL_APPRIS ventes, par cle. Les donnees de demonstration ne
+   comptent pas des qu'il existe un vrai article. */
+function segmentsAppris(articles, auj) {
+  let l = (Array.isArray(articles) ? articles : []).filter(a => a && (a.statut === 'vendu' || a.statut === 'en_stock'));
+  if (l.some(a => !a.demo)) l = l.filter(a => !a.demo);
+  const b = bornesPeriode('12mois', auj), g = {}, segs = memoSegments();
+  l.forEach(a => {
+    const vendu = a.statut === 'vendu';
+    if (vendu && (!(a.prixAffiche > 0) || !dansPeriode(a.venduLe, b))) return;
+    const age = joursEntre(a.enLigneDepuis, auj), delai = vendu ? joursEntre(a.enLigneDepuis, a.venduLe) : null;
+    const h = Array.isArray(a.historiquePrix) ? a.historiquePrix : [], initial = h.length && h[0].prix > 0 ? h[0].prix : a.prixAffiche;
+    segs(a).forEach(x => {
+      const s = g[x.cle] || (g[x.cle] = { cle: x.cle, niveau: x.niveau, libelle: x.libelle, prix: [], delais: [], pleins: 0, vieuxVendus: 0, vieux: 0, ventes: [], stock: [] });
+      if (age !== null && age > JOURS_ECOULEMENT) { s.vieux++; if (vendu) s.vieuxVendus++; }
+      if (!vendu) return s.stock.push(a.id);
+      s.ventes.push(a.id); s.prix.push(a.prixAffiche);
+      if (delai !== null && delai >= 0) s.delais.push(delai);
+      if (a.prixVente >= initial * 0.95) s.pleins++;
+    });
+  });
+  const r = {};
+  Object.keys(g).forEach(c => {
+    const s = g[c], n = s.prix.length;
+    if (n < SEUIL_APPRIS) return;
+    const med = medianeDe(s.prix), dl = medianeDe(s.delais), plein = s.pleins / n, ecoule = s.vieux ? s.vieuxVendus / s.vieux : null;
+    r[c] = { cle: c, niveau: s.niveau, libelle: s.libelle, n: n, min: Math.min.apply(null, s.prix), max: Math.max.apply(null, s.prix),
+      brute: med, mediane: Math.max(100, Math.round(med / 50) * 50), delai: dl === null ? null : Math.round(dl), plein: plein, ecoule: ecoule,
+      signal: dl !== null && dl <= 3 && plein >= 0.6 ? 'vite' : ecoule !== null && ecoule < 0.3 ? 'dort' : 'repere', ventes: s.ventes, stock: s.stock };
+  });
+  return r;
+}
+/* Le segment le plus precis pour un article, ou null (moins de SEUIL_APPRIS ventes partout). */
+function segmentPour(segments, a) {
+  const x = segmentsDe(a).find(y => segments[y.cle]);
+  return x ? segments[x.cle] : null;
+}
+/* Prix a viser : +15 % arrondi a 0,50 € au-dessus si ca part vite, -15 % arrondi en dessous si
+   ca dort, sinon la mediane ; jamais sous le plancher d'achat ni sous 1 €. */
+function prixVise(seg, prixAchat) {
+  const p = seg.signal === 'vite' ? Math.ceil(seg.brute * 115 / 5000) * 50 : seg.signal === 'dort' ? Math.floor(seg.brute * 85 / 5000) * 50 : seg.mediane;
+  return Math.max(100, plancherAchat(prixAchat), p);
+}
+/* Prix a proposer pour un article deja en ligne ; 0 s'il est deja au bon niveau : on ne monte
+   pas le prix de ce qui dort, on ne baisse pas ce qui part vite. Un simple repere ne propose
+   rien : un beau manteau n'a pas a s'aligner sur la mediane de tous les manteaux. */
+function prixAjuste(seg, a) {
+  if (seg.signal === 'repere') return 0;
+  const v = prixVise(seg, a.origine === 'achat' ? a.prixAchat : 0), p = a.prixAffiche;
+  if (v === p || (seg.signal === 'vite' && v < p) || (seg.signal === 'dort' && v > p && p > 0)) return 0;
+  return v;
+}
+/* Tableau « Tes prix » : les segments qui servent vraiment (le plus precis de chaque article),
+   signaux d'abord, puis le nombre de ventes. */
+function tableauPrix(articles, segments) {
+  const vus = {}, segs = memoSegments();
+  Object.keys(segments).forEach(c => segments[c].ventes.concat(segments[c].stock).forEach(id => { vus[id] = true; }));
+  const utiles = {};
+  articles.forEach(a => { if (vus[a.id]) { const x = segs(a).find(y => segments[y.cle]); if (x) utiles[x.cle] = segments[x.cle]; } });
+  const rang = s => s.signal === 'repere' ? 1 : 0;
+  return Object.keys(utiles).map(c => utiles[c]).sort((x, y) => rang(x) - rang(y) || y.n - x.n || x.libelle.localeCompare(y.libelle, 'fr'));
+}
+/* Pour le prix propose a la redaction : seulement un segment avec la marque (niveaux 1 et 2). */
+function comparablesAppris(seg) {
+  return seg && seg.niveau <= 2 ? { n: seg.n, min: seg.min, max: seg.max, mediane: seg.mediane, libelle: seg.libelle } : null;
 }
 /* Le prix median des ventes comparables remplace le prix de l'assistant (decision de Guy),
    qui reste dans « ia » pour l'affichage. min et max restent ceux de l'assistant. */
@@ -3802,6 +3898,24 @@ function barresDA(l, val, valTexte, grad, detail, titre, pas) {
     '<details><summary class="cn-mini">Voir les chiffres</summary><table class="tableau">' +
     l.slice().reverse().map(x => '<tr><td>' + esc(detail(x)) + '</td></tr>').join('') + '</table></details>';
 }
+/* « Tes prix » (spec 14.2) : toujours sur 12 mois, quelle que soit la periode choisie en haut. */
+const MAX_LIGNES_PRIX = 10;
+function puceAppris(seg) {
+  return seg.signal === 'vite' ? '<span class="cn-puce cn-puce--sauge">Monte</span>' : seg.signal === 'dort' ? '<span class="cn-puce cn-puce--peche">Baisse</span>' : '—';
+}
+function blocPrix(auj) {
+  const l = tableauPrix(DB.articles, segmentsAppris(DB.articles, auj));
+  let h = '<section class="vt-bloc"><div class="cn-surtitre vt-st">Tes prix <span class="vt-st-d">· 12 derniers mois</span></div>';
+  if (!l.length) return h + '<div class="cn-petit vt-vide">Il faut ' + SEUIL_APPRIS + ' ventes du même type pour te donner un conseil.</div></section>';
+  h += '<table class="vt-table pa-table"><thead><tr><th>Type</th><th class="pa-large">Ventes</th><th>Prix</th><th class="pa-large">Délai</th><th>Conseil</th></tr></thead><tbody>' +
+    l.slice(0, MAX_LIGNES_PRIX).map(x => {
+      const d = x.delai === null ? '—' : enJours(x.delai);
+      return '<tr data-act="segment" data-cle="' + esc(x.cle) + '"><td><button class="pa-nom" data-act="segment" data-cle="' + esc(x.cle) + '">' + esc(x.libelle) + '</button><div class="cn-mini pa-etroit">' + x.n + ' ventes · ' + d + '</div></td>' +
+        '<td class="pa-large">' + x.n + '</td><td>' + esc(euros(x.mediane)) + '</td><td class="pa-large">' + d + '</td><td>' + puceAppris(x) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  return h + '<div class="cn-mini vt-note">Prix : celui du milieu de tes ventes. Touche une ligne pour voir le détail.' +
+    (l.length > MAX_LIGNES_PRIX ? ' ' + (l.length - MAX_LIGNES_PRIX) + ' autres non affichés.' : '') + '</div></section>';
+}
 function vueStats() {
   const auj = aujourdhui(), b = bornesPeriode(VTS.periode, auj), k = indicateurs(DB, b), dl = delaiMoyenVente(DB, b);
   const seuil = S().seuilInvendusJours, inv = invendusAnciens(DB, seuil, auj);
@@ -3831,6 +3945,7 @@ function vueStats() {
       ec.slice(0, 8).map(x => '<tr' + (x.taux < 10 ? ' class="vt-peche"' : '') + '><td>' + esc(x.valeur) + '</td><td>' + x.stock + '</td><td>' + x.taux + ' %</td></tr>').join('') + '</tbody></table>' +
       '<div class="cn-mini vt-note">Taux : vendus sur la période ÷ (vendus + en stock). Du plus lent au plus rapide, groupes de ' + MIN_ECOULEMENT + ' articles au moins.</div>'
     : '<div class="cn-petit vt-vide">Pas assez d’articles pour calculer un taux.</div>') + '</section></div>';
+  h += blocPrix(auj);
   h += '<section class="vt-bloc"><div class="cn-surtitre vt-st">Invendus depuis plus de ' + seuil + ' jours' + (inv.length ? ' <span class="vt-st-d">· ' + inv.length + '</span>' : '') + '</div>';
   if (!inv.length) h += '<div class="cn-petit vt-vide">Aucun article en ligne depuis plus de ' + seuil + ' jours.</div>';
   else {
@@ -4362,6 +4477,10 @@ FEUILLES.fiche = {
     const caseL = (l, v) => '<div><div class="cn-etiquette">' + l + '</div><div class="fi-val">' + esc(v || '—') + '</div></div>';
     h += '<div class="cn-livre fi-livre">' + caseL('Taille', a.taille) + caseL('État', a.etat) +
       caseL(enStock ? 'En ligne' : 'Resté en ligne', jours === null || jours < 0 ? '' : jours === 0 ? 'aujourd’hui' : jours + ' jour' + (jours > 1 ? 's' : '')) + '</div>';
+    if (a.statut === 'vendu' && jours !== null && jours >= 0 && jours < 2) {
+      const seg = segmentPour(segmentsAppris(DB.articles, aujourdhui()), a);
+      if (seg && seg.signal === 'vite') h += '<div class="cn-petit pa-conseil pa-vite">Parti ' + (jours ? 'en 1 jour' : 'le jour même') + ' : les prochains pourraient être un peu plus chers.</div>';
+    }
     const puce = a.origine === 'don' ? '<span class="cn-puce cn-puce--sauge">Don</span>'
       : a.origine === 'achat' ? '<span class="cn-puce cn-puce--peche">Achat · payé ' + esc(euros(a.prixAchat)) + '</span>'
       : '<span class="cn-puce cn-puce--ciel">' + esc('Dépôt · ' + (d ? d.nom : 'déposant inconnu') + ' · ' + a.tauxReverse + ' %') + '</span>';
@@ -4569,6 +4688,23 @@ function nvRangement(e) {
   h += '<div id="avert-achat">' + (pach > 0 && pa > 0 && pa < pach ? '<div class="note">Attention : ce prix est inférieur au prix payé (' + esc(euros(pach)) + ').</div>' : '') + '</div>';
   return h;
 }
+/* Conseil des prix appris (spec 14.2). Le repere simple n'est dit que s'il n'est pas deja donne
+   par « D'apres tes N ventes » (prix de l'assistant remplace). */
+function enJours(n) { return n + ' j'; }
+function phraseAppris(seg, vise) {
+  const d = seg.delai === null ? '' : seg.delai === 0 ? ' le jour même' : ' en ' + enJours(seg.delai);
+  if (seg.signal === 'vite') return 'partent' + d + ' à ' + euros(seg.mediane) + '. Tu peux viser ' + euros(vise) + '.';
+  if (seg.signal === 'dort') return vise < seg.mediane ? 'se vendent peu : vise ' + euros(vise) + ', ou mets-les en lot.' : 'se vendent peu : mets-les plutôt en lot.';
+  return 'se vendent ' + euros(seg.mediane) + (d ? d : '') + ' en général.';
+}
+function nvConseil(e) {
+  const seg = segmentPour(segmentsAppris(DB.articles, aujourdhui()), e);
+  if (!seg || (seg.signal === 'repere' && e.ia && e.ia.prix && e.ia.prix.comparables)) return '';
+  const vise = prixVise(seg, e.origine === 'achat' ? lireEuros(e.prixAchat) || 0 : 0), pris = (lireEuros(e.prixAffiche) || 0) === vise;
+  const offre = seg.signal === 'vite' || (seg.signal === 'dort' && vise < seg.mediane);
+  return '<div class="cn-petit pa-conseil' + (seg.signal === 'vite' ? ' pa-vite' : seg.signal === 'dort' ? ' pa-dort' : '') + '"><b>' + esc(seg.libelle) + '</b> : d’après tes ' + seg.n + ' ventes, ils ' + esc(phraseAppris(seg, vise)) +
+    (!offre ? '' : pris ? ' <b>Prix affiché réglé à ' + esc(euros(vise)) + '.</b>' : ' <button class="cn-btn-lien" data-act="prixAppris" data-v="' + vise + '">Appliquer ' + esc(euros(vise)) + '</button>') + '</div>';
+}
 function nvApercu(e) {
   const p = e.ia && e.ia.prix;
   let h = '<div class="nv-ap-st">' + (e.enCours && e.annonce ? '<div class="cn-chargement"></div>' : '') +
@@ -4585,14 +4721,17 @@ function nvApercu(e) {
   h += '<h2 class="cn-titre-annonce nv-titre">' + esc(e.titre || '(sans titre)') + '</h2>';
   h += '<div class="nv-annonce">' + esc(texteAnnonce({ description: String(e.description || '').trim(), ref: formaterReference(S().prochainNumeroRef) })) + '</div>';
   const c = contenantDe(nvContenantId(e));
-  h += '<div class="cn-livre nv-livre"><div><div class="cn-etiquette">Prix conseillé</div><div class="nv-gros">' + (p && p.suggere ? esc(euros(p.suggere)) : '—') + '</div>' +
-    (p && p.comparables ? '<div class="cn-mini">tes ventes : ' + esc(euros(p.comparables.min)) + (p.comparables.max > p.comparables.min ? ' à ' + esc(euros(p.comparables.max)) : '') + '</div>'
+  /* Conseil applique (v6.9) : le grand chiffre montre le prix qui sera enregistre. */
+  const applique = e.prixApplique && lireEuros(e.prixAffiche) === e.prixApplique ? e.prixApplique : 0;
+  h += '<div class="cn-livre nv-livre"><div><div class="cn-etiquette">' + (applique ? 'Prix affiché' : 'Prix conseillé') + '</div><div class="nv-gros">' + (applique ? esc(euros(applique)) : p && p.suggere ? esc(euros(p.suggere)) : '—') + '</div>' +
+    (applique ? (p && p.suggere ? '<div class="cn-mini">au lieu de ' + esc(euros(p.suggere)) + '</div>' : '') : p && p.comparables ? '<div class="cn-mini">tes ventes : ' + esc(euros(p.comparables.min)) + (p.comparables.max > p.comparables.min ? ' à ' + esc(euros(p.comparables.max)) : '') + '</div>'
       : p && p.min && p.max ? '<div class="cn-mini">' + (p.releve ? 'marché estimé : ' : '') + esc(euros(p.min)) + ' à ' + esc(euros(p.max)) + '</div>' : '') + '</div>' +
     '<div><div class="cn-etiquette">Contenant</div>' + (c ? '<span class="nv-gros nv-cont" style="background:var(--cn-' + couleurC(c) + ')">' + esc(numeroAffiche(c.numero)) + '</span>' : '<div class="nv-gros">—</div>') + '</div></div>';
   if (p && p.comparables) h += '<div class="cn-mini nv-aide"><b>D’après tes ' + p.comparables.n + ' ventes</b> de ' + esc(p.comparables.libelle) +
     ' : le prix du milieu de celles qui ont trouvé preneur' + (p.ia ? ' (l’assistant proposait ' + esc(euros(p.ia)) + ')' : '') + '.</div>';
   else if (p && p.justification) h += '<div class="cn-mini nv-aide">' + esc(p.justification) + '</div>';
   if (p && p.releve) h += '<div class="cn-mini nv-aide"><b>Relevé au minimum rentable</b> : prix payé ' + esc(euros(lireEuros(e.prixAchat) || 0)) + ' + 1 €.</div>';
+  h += nvConseil(e);
   if (p && p.horsMarche) h += '<div class="note">Attention : c’est au-dessus de ce qui se vend sur Vinted pour cet article. La vente risque d’être lente.</div>';
   if (e.ia && e.ia.corrections && e.ia.corrections.length) h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
   return h;
@@ -4630,7 +4769,7 @@ FEUILLES.nouvel = {
       deposantId: deposantDe(S().dernierDeposantId) && !deposantDe(S().dernierDeposantId).archive ? S().dernierDeposantId : '',
       prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', erreurD: '', erreurF: '', enCours: false, ia: null, photos: [], photosLues: false, phase: '', dictee: false,
       titre: '', description: '', categorie: '', taille: '', genre: '', etat: '', marque: '', couleur: '', matiere: '',
-      prixAffiche: '', contenantId: '', contenantChoisi: false, enLigneDepuis: aujourdhui(), annonce: false, edition: false, fait: '', lien: '' });
+      prixAffiche: '', prixApplique: 0, contenantId: '', contenantChoisi: false, enLigneDepuis: aujourdhui(), annonce: false, edition: false, fait: '', lien: '' });
   },
   corps: e => {
     if (e.fait) return nvFait(e);
@@ -4830,6 +4969,29 @@ FEUILLES.prix = {
       champ('Nouveau prix', entree('prix', e.prix, 'inputmode="decimal" placeholder="0,00"')) +
       '<div class="petit doux">Le changement est daté et gardé dans l’historique. Pense à l’appliquer aussi sur Vinted.</div>' +
       erreurHtml(e.erreur) + '<button class="btn large" data-act="prixValider">Enregistrer</button>';
+  }
+};
+
+FEUILLES.segment = {
+  titre: () => 'Tes prix',
+  corps: e => {
+    const auj = aujourdhui(), seg = segmentsAppris(DB.articles, auj)[e.cle];
+    if (!seg) return '<div class="note">Il n’y a plus assez de ventes de ce type pour un conseil.</div>';
+    const vendus = seg.ventes.map(articleDe).filter(Boolean).sort((a, b) => String(b.venduLe).localeCompare(String(a.venduLe)));
+    const stock = seg.stock.map(articleDe).filter(Boolean).sort((a, b) => String(a.enLigneDepuis).localeCompare(String(b.enLigneDepuis)));
+    const ligne = (a, det, fin) => '<li><div class="grow" data-act="fiche" data-id="' + esc(a.id) + '"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div><div class="petit doux">' + esc(det) + '</div></div>' + fin + '</li>';
+    let h = '<h2 class="cn-titre-bloc">' + esc(seg.libelle) + '</h2><div class="cn-petit pa-conseil' + (seg.signal === 'vite' ? ' pa-vite' : seg.signal === 'dort' ? ' pa-dort' : '') + '">D’après tes ' + seg.n + ' ventes sur 12 mois, ces articles ' +
+      esc(phraseAppris(seg, prixVise(seg, 0))) + '</div>';
+    h += '<div class="cn-surtitre fi-st2">' + (vendus.length > 10 ? 'Tes 10 dernières ventes' : 'Tes ventes') + '</div><div class="carte"><ul class="liste">' + vendus.slice(0, 10).map(a => {
+      const d = joursEntre(a.enLigneDepuis, a.venduLe);
+      return ligne(a, dateLisible(a.venduLe) + (d !== null && d >= 0 ? ' · ' + (d ? 'en ' + enJours(d) : 'le jour même') : ''), '<b>' + esc(euros(a.prixAffiche)) + '</b>');
+    }).join('') + '</ul></div>';
+    if (stock.length) h += '<div class="cn-surtitre fi-st2">Encore en stock · ' + stock.length + '</div><div class="carte"><ul class="liste">' + stock.slice(0, 30).map(a => {
+      const v = prixAjuste(seg, a), j = joursEntre(a.enLigneDepuis, auj);
+      return ligne(a, a.ref + ' · ' + euros(a.prixAffiche) + (j !== null && j >= 0 ? ' · en ligne depuis ' + enJours(j) : ''),
+        v ? '<button class="cn-btn-lien pa-ajuster" data-act="baisser" data-id="' + esc(a.id) + '" data-v="' + v + '" aria-label="' + esc('Ajuster le prix de ' + a.ref + ' à ' + euros(v)) + '">Ajuster à ' + esc(euros(v)) + '</button>' : '');
+    }).join('') + '</ul></div>' + (stock.length > 30 ? '<div class="petit doux">Les 30 plus anciens sont affichés.</div>' : '');
+    return h;
   }
 };
 
@@ -6607,6 +6769,12 @@ const ACTIONS = {
   ventesAxe: el => { VTS.axe = el.dataset.v; rendreVentes(); },
   ventesPeriode: el => { VTS.periode = el.dataset.v; rendreVentes(); },
   invendus: () => ouvrir('invendus'),
+  segment: el => ouvrir('segment', { cle: el.dataset.cle }),
+  prixAppris: el => {
+    const e = haut().etat, v = parseInt(el.dataset.v, 10) || 0;
+    if (!v) return;
+    e.prixAffiche = centimesVersSaisie(v); e.prixApplique = v; redessiner(); toast('Prix affiché : ' + euros(v));
+  },
   baisser: el => ouvrir('prix', { id: el.dataset.id, propose: parseInt(el.dataset.v, 10) || 0 }),
   reglementDetail: el => ouvrir('reglementDetail', { id: el.dataset.id }),
   partagerReglement: el => {
@@ -6812,10 +6980,11 @@ async function rediger(regen) {
     const brut = r.brut, faits = r.d.faits;
     let p = appliquerMarqueReperee(imposerFaits(validerPropositionIA(brut, S().listes), faits), r.d.reperee);
     p.marque = rapprocherMarque(p.marque, marquesConnues());
-    p.prix = prixAvecComparables(p.prix, ventesComparables(DB.articles, { categorie: p.categorie, taille: p.taille, marque: p.marque, nature: e.nature }));
+    p.prix = prixAvecComparables(p.prix, comparablesAppris(segmentPour(segmentsAppris(DB.articles, aujourdhui()), { categorie: p.categorie, taille: p.taille, marque: p.marque, nature: e.nature })));
     if (e.origine === 'achat') p.prix = appliquerPlancher(p.prix, lireEuros(e.prixAchat) || 0);
     e.ia = p;
     ['titre', 'description', 'categorie', 'taille', 'genre', 'etat', 'marque', 'couleur', 'matiere'].forEach(k => { e[k] = p[k]; });
+    e.prixApplique = 0;
     if (p.prix.suggere) e.prixAffiche = centimesVersSaisie(p.prix.suggere);
     e.etape = 4; e.annonce = true; e.edition = false;
     if (regen) toast('Annonce régénérée');
@@ -6966,7 +7135,7 @@ if (EST_IOS && !INSTALLEE) {
 /* Apres une heure ou plus en arriere-plan (v4.17), l'appli se recharge pour prendre la derniere
    version mise en ligne : l'iPad la garde parfois en veille des jours sans la redemarrer. Tout est
    deja enregistre ; on attend seulement qu'aucune saisie ne soit en cours. */
-const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes', 'corbeille', 'copies'];
+const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes', 'corbeille', 'copies', 'segment'];
 let cacheeLe = 0;
 /* Nouvelle version en ligne (v4.25) : location.reload() seul ne suffit pas, iOS peut resservir sa
    copie de la page pendant des jours. On lit le debut de la page publiee sans cache (2 Ko : le
