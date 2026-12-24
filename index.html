@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZFwmFku4tuMSIIm/DROXh73XVqT3z3aDO/TfDAew9xs='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9HrppQalUgtfVme0zwMnTeN8MOJ009vTWw2y+wc8/fo='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v7.3</title>
+<title>Chez Nini v7.4</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1142,11 +1142,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '7.3';
+const VERSION = '7.4';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '7.4', titre: 'L’assistant porte son nom partout',
+    texte: 'Le nom que tu as choisi pour l’assistant dans les réglages s’affiche maintenant aussi quand tu ajoutes un article ou prépares un lot. C’est bien le même assistant qui écrit tes annonces et qui te conseille.' },
   { v: '7.3', titre: 'Tes articles en photo',
     texte: 'Une petite photo s’affiche à côté de chaque article : dans ton stock, sur sa fiche, dans les lots, les invendus et quand tu vends. Quand tu ajoutes un article avec une photo, l’appli la garde en miniature.' },
   { v: '7.0', titre: 'Des lots tout prêts pour vider tes boîtes',
@@ -1419,10 +1421,10 @@ async function groqAppel(body, emploi, opts) {
   const cle = (S().apiKey || '').trim();
   if (!cle) throw erreurIA('Aucune clé Groq : ajoute-la dans les réglages, ou remplis l\'annonce toi-même.', 'cle');
   const reste = verrouRestant(body.model);
-  if (reste) throw erreurIA(messagePause(reste, S().verrous[body.model].parJour), 'quota', reste);
+  if (reste) throw erreurIA(messagePause(reste, S().verrous[body.model].parJour, nomAssociee(S())), 'quota', reste);
   const estim = estimerJetons(body);
   const attente = attenteMinute(body.model, estim);
-  if (attente) { poserVerrou(body.model, attente, false); save(); throw erreurIA(messagePause(attente, false), 'quota', attente); }
+  if (attente) { poserVerrou(body.model, attente, false); save(); throw erreurIA(messagePause(attente, false, nomAssociee(S())), 'quota', attente); }
   const resa = { t: Date.now(), m: body.model, n: estim };
   S().reservations.push(resa);
 
@@ -1448,7 +1450,7 @@ async function groqAppel(body, emploi, opts) {
   }
   const msg = (j && j.error && j.error.message) || txt.slice(0, 200);
   noterEchange(body.model, emploi, res.status, msg);
-  const r = analyserRefus(res.status, msg, j && j.error && j.error.code, res.headers.get('retry-after'));
+  const r = analyserRefus(res.status, msg, j && j.error && j.error.code, res.headers.get('retry-after'), nomAssociee(S()));
   if (r.type === 'quota') poserVerrou(body.model, r.secondes, r.parJour);
   save();
   const e = erreurIA(r.message, r.type, r.secondes);
@@ -1488,7 +1490,7 @@ async function groqJson(body, emploi, lire) {
         const forme = formeReponse(c, j && j.choices && j.choices[0] && j.choices[0].finish_reason), der = S().journalGroq[S().journalGroq.length - 1];
         if (forme && der) { der.d = (der.d + ' · ' + forme).slice(0, 220); save(); }
       }
-      if (!r) throw erreurIA('La réponse de l\'assistant est illisible. Réessaie, ou remplis l\'annonce toi-même.', 'json');
+      if (!r) throw erreurIA(nomAssociee(S()) + ' a renvoyé une réponse illisible. Réessaie, ou remplis l\'annonce toi-même.', 'json');
       return r;
     } catch (e) {
       if (e.type === 'json' && e.genRatee) { const r = (lire || lireJson)(e.genRatee); if (r) return r; }
@@ -1535,10 +1537,10 @@ async function groqTranscrire(blob, duree) {
   if (!cle) throw erreurIA('Aucune clé Groq : ajoute-la dans les réglages, ou écris la description toi-même.', 'cle');
   const modele = modeleDe('transcription');
   const reste = verrouRestant(modele);
-  if (reste) throw erreurIA(messagePause(reste, S().verrous[modele].parJour), 'quota', reste);
+  if (reste) throw erreurIA(messagePause(reste, S().verrous[modele].parJour, nomAssociee(S())), 'quota', reste);
   const n = secondesFacturees(duree);
   const att = attenteAudio(RESAS_AUDIO, Date.now(), n, SECONDES_AUDIO_HEURE);
-  if (att) throw erreurIA(messagePause(att, false), 'quota', att);
+  if (att) throw erreurIA(messagePause(att, false, nomAssociee(S())), 'quota', att);
   RESAS_AUDIO.push({ t: Date.now(), n: n });
   const fd = new FormData();
   fd.append('file', blob, 'dictee.' + extensionAudio(blob.type));
@@ -1558,7 +1560,7 @@ async function groqTranscrire(blob, duree) {
   if (res.ok) { noterEchange(modele, 'dictée', 200, n + ' s d’audio'); save(); return nettoyerDictee(j && j.text); }
   const msg = (j && j.error && j.error.message) || txt.slice(0, 200);
   noterEchange(modele, 'dictée', res.status, msg);
-  const r = analyserRefus(res.status, msg, j && j.error && j.error.code, res.headers.get('retry-after'));
+  const r = analyserRefus(res.status, msg, j && j.error && j.error.code, res.headers.get('retry-after'), nomAssociee(S()));
   if (r.type === 'quota') poserVerrou(modele, r.secondes, r.parJour);
   save();
   throw erreurIA(r.message, r.type, r.secondes);
@@ -2640,24 +2642,25 @@ function formatDuree(secondes) {
 
 const ATTENTE_AUTO_MAX = 90;
 function attenteAutomatique(secondes, parJour) { return !parJour && secondes > 0 && secondes <= ATTENTE_AUTO_MAX; }
-function texteDecompte(secondes) {
+/* nom : celui de l'assistant (nomAssociee). Ni « de » ni pronom : le nom est libre. */
+function texteDecompte(secondes, nom) {
   const n = Math.max(0, Math.ceil(secondes));
   const d = n >= 60 ? Math.floor(n / 60) + ' min ' + ('0' + (n % 60)).slice(-2) + ' s' : n + ' s';
-  return 'L’assistant reprend son souffle : envoi automatique dans ' + d + '…';
+  return nom + ' reprend son souffle : envoi automatique dans ' + d + '…';
 }
-function messagePause(secondes, parJour) {
+function messagePause(secondes, parJour, nom) {
   return parJour
-    ? 'L\'assistant a atteint sa limite du jour. Il revient demain ; en attendant, remplis l\'annonce toi-même.'
-    : 'L\'assistant fait une pause, réessaie dans ' + secondes + ' s. Tu peux aussi remplir l\'annonce toi-même.';
+    ? nom + ' a atteint sa limite du jour. Retour demain ; en attendant, remplis l\'annonce toi-même.'
+    : nom + ' fait une pause, réessaie dans ' + secondes + ' s. Tu peux aussi remplir l\'annonce toi-même.';
 }
 /* Refus de Groq -> type, delai et message pour Neela (ce qu'il faut faire, pas ce qui
    a plante). Le delai vient de l'en-tete retry-after s'il est lisible, sinon du texte
    de Groq (« try again in 14.07s », « 1m3.5s »). */
-function analyserRefus(statut, message, code, retryAfter) {
+function analyserRefus(statut, message, code, retryAfter, nom) {
   const m = String(message || '');
   if (statut === 401) return { type: 'cle', secondes: 0, message: 'La clé Groq est refusée. Vérifie-la dans les réglages, ou remplis l\'annonce toi-même.' };
   if (statut === 400 && (code === 'json_validate_failed' || /failed to validate json/i.test(m)))
-    return { type: 'json', secondes: 0, message: 'La réponse de l\'assistant est incomplète. Réessaie, ou remplis l\'annonce toi-même.' };
+    return { type: 'json', secondes: 0, message: nom + ' a renvoyé une réponse incomplète. Réessaie, ou remplis l\'annonce toi-même.' };
   if (statut === 400 && /reasoning_format|reasoning_effort|include_reasoning|response_format|json_object/i.test(m))
     return { type: 'option', secondes: 0, message: m };
   if (statut === 429) {
@@ -2668,13 +2671,13 @@ function analyserRefus(statut, message, code, retryAfter) {
     else if (!s && sec) s = parseFloat(sec[1]);
     if (!s) s = parJour ? 3600 : 60;
     s = Math.ceil(s) + (parJour ? 0 : 2);
-    return { type: 'quota', secondes: s, parJour: parJour, message: messagePause(s, parJour) };
+    return { type: 'quota', secondes: s, parJour: parJour, message: messagePause(s, parJour, nom) };
   }
   if (/request too large|tokens per minute/i.test(m))
     return { type: 'taille', secondes: 0, message: 'La demande est trop longue pour ton compte Groq. Raccourcis le texte.' };
   if (statut === 404 || /model/i.test(m))
     return { type: 'modele', secondes: 0, message: 'Le modèle choisi n\'est plus disponible chez Groq. Choisis-en un autre dans les réglages.' };
-  return { type: 'autre', secondes: 0, message: 'L\'assistant ne répond pas correctement (erreur ' + statut + '). Tu peux remplir l\'annonce toi-même.' };
+  return { type: 'autre', secondes: 0, message: nom + ' ne répond pas correctement (erreur ' + statut + '). Tu peux remplir l\'annonce toi-même.' };
 }
 function tpmDe(modele) { return /gpt-oss/i.test(modele) ? 8000 : 6000; }
 
@@ -4814,7 +4817,7 @@ async function assoEnregistrer() {
   } catch (e) {}
 }
 
-function decompteAssociee(n) { return texteDecompte(n).replace('L’assistant', nomAssociee(S())); }
+function decompteAssociee(n) { return texteDecompte(n, nomAssociee(S())); }
 function avatarAssociee(nom, cls) { return '<div class="as-avatar' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + esc(nom.charAt(0).toUpperCase()) + '</div>'; }
 /* Texte de l'IA : echappe, gras **…** garde, retours a la ligne. */
 function texteBulle(t) { return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); }
@@ -5319,10 +5322,10 @@ function nvDescription(e) {
   if (ph.length) h += '<div class="photos">' + ph.map((p, i) => '<div class="vignette"><img src="' + esc(p.vignette) + '" alt="Photo ' + (i + 1) + '">' +
     (e.enCours ? '' : '<button class="lien" data-act="photoRetirer" data-i="' + i + '" aria-label="Retirer la photo ' + (i + 1) + '">' + ico('fermer') + '</button>') + '</div>').join('') + '</div>';
   else h += '<div class="cn-mini nv-aide">Jusqu’à ' + MAX_PHOTOS + ' photos : le vêtement à plat, puis l’étiquette.</div>';
-  if (!S().apiKey) h += '<div class="note">Pas de clé Groq : remplis l’annonce toi-même, ou ajoute la clé dans les réglages.</div>';
+  if (!S().apiKey) h += '<div class="note">' + esc(nomAssociee(S())) + ' a besoin de la clé Groq : ajoute-la dans les réglages, ou remplis l’annonce toi-même.</div>';
   h += erreurHtml(e.erreurD);
-  if (e.enCours && !e.annonce) h += noteAssistant(e, e.phase === 'dictee' ? 'L’assistant écoute ta dictée…' : e.phase === 'photos' ? 'L’assistant regarde les photos…' : 'L’assistant rédige l’annonce…');
-  else if (!e.enCours) h += '<div class="nv-rediger"><button class="cn-btn-principal" data-act="nouvelIA"' + (S().apiKey && !e.dictee ? '' : ' disabled') + '>' + (e.annonce ? 'Rédiger à nouveau' : 'Rédiger avec l’assistant') + '</button>' +
+  if (e.enCours && !e.annonce) h += noteAssistant(e, e.phase === 'dictee' ? 'écoute ta dictée…' : e.phase === 'photos' ? 'regarde les photos…' : 'rédige l’annonce…');
+  else if (!e.enCours) h += '<div class="nv-rediger"><button class="cn-btn-principal" data-act="nouvelIA"' + (S().apiKey && !e.dictee ? '' : ' disabled') + '>' + (e.annonce ? 'Refaire rédiger' : 'Faire rédiger') + ' par ' + esc(nomAssociee(S())) + '</button>' +
     (e.annonce ? '' : '<button class="cn-btn-lien" data-act="nouvelManuel">Remplir moi-même</button>') + '</div>';
   return h;
 }
@@ -5356,16 +5359,16 @@ function nvConseil(e) {
     (!offre ? '' : pris ? ' <b>Prix affiché réglé à ' + esc(euros(vise)) + '.</b>' : ' <button class="cn-btn-lien" data-act="prixAppris" data-v="' + vise + '">Appliquer ' + esc(euros(vise)) + '</button>') + '</div>';
 }
 function nvApercu(e) {
-  const p = e.ia && e.ia.prix;
+  const p = e.ia && e.ia.prix, nom = esc(nomAssociee(S()));
   let h = '<div class="nv-ap-st">' + (e.enCours && e.annonce ? '<div class="cn-chargement"></div>' : '') +
-    '<span class="cn-surtitre' + (e.ia ? ' cn-puce cn-puce--rose' : '') + '">' + (e.ia ? 'Proposition de l’assistant' : 'L’annonce') + '</span></div>';
-  if (e.enCours && !e.annonce) return h + '<div class="cn-chargement"></div><div class="nv-ap-vide cn-petit">L’assistant prépare l’annonce…</div>';
-  if (!e.annonce) return h + '<div class="nv-ap-vide cn-petit">L’annonce s’affichera ici. Décris ' + (e.nature === 'lot' ? 'le lot' : 'l’article') + ' en <b>03</b>, puis touche « Rédiger avec l’assistant ».</div>';
+    '<span class="cn-surtitre' + (e.ia ? ' cn-puce cn-puce--rose' : '') + '">' + (e.ia ? 'Proposé par ' + nom : 'L’annonce') + '</span></div>';
+  if (e.enCours && !e.annonce) return h + '<div class="cn-chargement"></div><div class="nv-ap-vide cn-petit">' + nom + ' prépare l’annonce…</div>';
+  if (!e.annonce) return h + '<div class="nv-ap-vide cn-petit">L’annonce s’affichera ici. Décris ' + (e.nature === 'lot' ? 'le lot' : 'l’article') + ' en <b>03</b>, puis touche « Faire rédiger par ' + nom + ' ».</div>';
   if (e.edition) {
     h += champsAnnonce(e) + erreurHtml(e.erreurD);
-    if (S().apiKey) h += e.enCours ? noteAssistant(e, 'L’assistant réécrit l’annonce…')
-      : '<button class="cn-btn-secondaire nv-large" data-act="nouvelRegenerer">Régénérer avec mes modifications</button>' +
-        '<div class="cn-mini nv-aide">L’assistant garde tes champs tels quels et les précisions de ton texte, puis réécrit le titre et l’annonce.</div>';
+    if (S().apiKey) h += e.enCours ? noteAssistant(e, 'réécrit l’annonce…')
+      : '<button class="cn-btn-secondaire nv-large" data-act="nouvelRegenerer">Faire réécrire par ' + nom + '</button>' +
+        '<div class="cn-mini nv-aide">' + nom + ' garde tes champs tels quels et les précisions de ton texte, puis réécrit le titre et l’annonce.</div>';
     return h + '<button class="cn-btn-lien" data-act="nvModifier">Voir l’aperçu</button>';
   }
   h += '<h2 class="cn-titre-annonce nv-titre">' + esc(e.titre || '(sans titre)') + '</h2>';
@@ -5378,7 +5381,7 @@ function nvApercu(e) {
       : p && p.min && p.max ? '<div class="cn-mini">' + (p.releve ? 'marché estimé : ' : '') + esc(euros(p.min)) + ' à ' + esc(euros(p.max)) + '</div>' : '') + '</div>' +
     '<div><div class="cn-etiquette">Contenant</div>' + (c ? '<span class="nv-gros nv-cont" style="background:var(--cn-' + couleurC(c) + ')">' + esc(numeroAffiche(c.numero)) + '</span>' : '<div class="nv-gros">—</div>') + '</div></div>';
   if (p && p.comparables) h += '<div class="cn-mini nv-aide"><b>D’après tes ' + p.comparables.n + ' ventes</b> de ' + esc(p.comparables.libelle) +
-    ' : le prix du milieu de celles qui ont trouvé preneur' + (p.ia ? ' (l’assistant proposait ' + esc(euros(p.ia)) + ')' : '') + '.</div>';
+    ' : le prix du milieu de celles qui ont trouvé preneur' + (p.ia ? ' (' + nom + ' proposait ' + esc(euros(p.ia)) + ')' : '') + '.</div>';
   else if (p && p.justification) h += '<div class="cn-mini nv-aide">' + esc(p.justification) + '</div>';
   if (p && p.releve) h += '<div class="cn-mini nv-aide"><b>Relevé au minimum rentable</b> : prix payé ' + esc(euros(lireEuros(e.prixAchat) || 0)) + ' + 1 €.</div>';
   h += nvConseil(e);
@@ -5597,16 +5600,17 @@ function etapePrix(e, lot, l) {
     '<button class="cn-btn-lien lp-lien" data-act="lotSuggestion">Reprendre la suggestion</button><div id="lpPrixBas" class="lp-bas">' + basPrixLot(e, l) + '</div>';
 }
 function etapeAnnonce(e, lot) {
-  if (e.enCours) return '<div class="cn-chargement"></div>' + noteAssistant(e, 'L’assistant prépare l’annonce du lot…');
-  if (!e.description) return '<div class="cn-petit">L’assistant écrit l’annonce à partir des fiches des pièces. Tu peux aussi partir d’un modèle déjà rempli et le finir toi-même.</div>' + erreurHtml(e.erreur) +
-    '<div class="lt-boutons"><button class="cn-btn-principal" data-act="lotRediger"' + (S().apiKey ? '' : ' disabled') + '>Rédiger avec l’assistant</button><button class="cn-btn-secondaire" data-act="lotModele">Partir du modèle</button></div>' +
-    (S().apiKey ? '' : '<div class="cn-mini">L’assistant a besoin de la clé Groq (Réglages).</div>');
+  const nom = esc(nomAssociee(S()));
+  if (e.enCours) return '<div class="cn-chargement"></div>' + noteAssistant(e, 'prépare l’annonce du lot…');
+  if (!e.description) return '<div class="cn-petit">' + nom + ' écrit l’annonce à partir des fiches des pièces. Tu peux aussi partir d’un modèle déjà rempli et le finir toi-même.</div>' + erreurHtml(e.erreur) +
+    '<div class="lt-boutons"><button class="cn-btn-principal" data-act="lotRediger"' + (S().apiKey ? '' : ' disabled') + '>Faire rédiger par ' + nom + '</button><button class="cn-btn-secondaire" data-act="lotModele">Partir du modèle</button></div>' +
+    (S().apiKey ? '' : '<div class="cn-mini">' + nom + ' a besoin de la clé Groq (Réglages).</div>');
   return (e.notes && e.notes.length ? '<div class="note">' + esc(e.notes.join(' ')) + '</div>' : '') +
     champ('Titre', entree('titre', e.titre, 'autocapitalize="sentences"')) + compteur('cpt-titre', (e.titre || '').length) +
     champ('Texte de l’annonce', '<textarea data-k="description" rows="14">' + esc(e.description) + '</textarea>') +
     '<div class="cn-mini">La référence du lot, ' + esc(lot.ref) + ', est ajoutée toute seule à la dernière ligne.</div>' + erreurHtml(e.erreur) +
     '<button class="cn-btn-principal" data-act="lotAnnonceValider">Valider l’annonce</button>' +
-    (S().apiKey ? '<button class="cn-btn-lien lp-lien" data-act="lotRediger">Refaire avec l’assistant</button>' : '');
+    (S().apiKey ? '<button class="cn-btn-lien lp-lien" data-act="lotRediger">Refaire rédiger par ' + nom + '</button>' : '');
 }
 function caseLot(lot, a, quoi, mot) {
   const v = !!(lot.parcoursLot.cases[a.id] && lot.parcoursLot.cases[a.id][quoi]);
@@ -5703,7 +5707,7 @@ async function redigerLot() {
     const r = await envoyerAvecAttente(s, () => ({ body: construireDemande({ nature: 'lot', source: 'pieces', nbPieces: pieces.length, pieces: pieces, texteActuel: actuel }) }), 'annonce');
     if (r) {
       const p = validerPropositionIA(r.brut, S().listes, { nb: pieces.length, pieces: pieces, marques: marquesConnues() });
-      if (!p.description) throw erreurIA('La réponse de l’assistant est incomplète. Réessaie, ou pars du modèle.', 'json');
+      if (!p.description) throw erreurIA(nomAssociee(S()) + ' a renvoyé une réponse incomplète. Réessaie, ou pars du modèle.', 'json');
       const l = articleDe(lot.id);
       /* Si la page a ete fermee pendant l'attente, l'annonce attend sur la fiche du lot. */
       if (l && l.statut === 'a_publier' && empreinteLot(l.composants) === sig) {
@@ -5711,7 +5715,7 @@ async function redigerLot() {
         Object.assign(e, { titre: l.titre, description: l.description, notes: (p.aVerifier.length ? ['À vérifier : ' + p.aVerifier.join(', ') + '.'] : []).concat(p.corrections.length ? ['Retouches automatiques : ' + p.corrections.join(', ') + '. Relis l’annonce avant de la valider.'] : []) });
       }
     } else if (haut() === s) toast('Envoi annulé');
-  } catch (err) { e.erreur = (err && err.message) || 'L’assistant ne répond pas. Tu peux partir du modèle.'; }
+  } catch (err) { e.erreur = (err && err.message) || nomAssociee(S()) + ' ne répond pas. Tu peux partir du modèle.'; }
   e.enCours = false;
   if (haut() === s) redessiner();
 }
@@ -6256,8 +6260,8 @@ FEUILLES.reglages = {
 /* ---- Premier lancement (spec 9.4 ; DA 8.8, v4.13). L'installation est l'ecran #gate.
    Etape 0 : accueil (logo dans le tiers haut, les trois etapes, « Commencer ») ; etapes 1 a 3 :
    cle, contenants, deposants, un ecran chacune. Plein ecran, sans navigation. */
-const ETAPES_BIENVENUE = [
-  ['La clé de l’assistant', 'Pour que l’assistant rédige les annonces. Facultatif : tout reste possible à la main.'],
+const etapesBienvenue = nom => [
+  ['La clé pour ' + nom, nom + ', ton associée, rédige les annonces. Facultatif : tout reste possible à la main.'],
   ['Tes contenants', 'Les boîtes et sacs où tu ranges les articles, avec le numéro écrit dessus.'],
   ['Tes déposants', 'Les personnes qui te confient des articles, et la part que tu leur reverses.']];
 FEUILLES.bienvenue = {
@@ -6266,12 +6270,12 @@ FEUILLES.bienvenue = {
   corps: e => {
     if (e.etape === 0) {
       return '<div class="bv bv-accueil"><div class="bv-logo"><div class="cn-logo">' + esc(NOM_BOUTIQUE) + '</div><div class="cn-surtitre">Mise en route</div></div>' +
-        '<ol class="bv-etapes">' + ETAPES_BIENVENUE.map((x, k) => '<li><span class="nv-n">0' + (k + 1) + '</span><div><div class="bv-et">' + x[0] + '</div><div class="cn-petit">' + x[1] + '</div></div></li>').join('') + '</ol>' +
+        '<ol class="bv-etapes">' + etapesBienvenue(esc(nomAssociee(S()))).map((x, k) => '<li><span class="nv-n">0' + (k + 1) + '</span><div><div class="bv-et">' + x[0] + '</div><div class="cn-petit">' + x[1] + '</div></div></li>').join('') + '</ol>' +
         '<div class="bv-bas"><button class="cn-btn-principal" data-act="bvSuivant">Commencer</button><button class="cn-btn-lien" data-act="fermer">Plus tard</button></div></div>';
     }
-    const x = ETAPES_BIENVENUE[e.etape - 1];
+    const nom = esc(nomAssociee(S())), x = etapesBienvenue(nom)[e.etape - 1];
     let h = '<div class="bv"><div class="bv-tete"><span class="nv-n">0' + e.etape + '</span><h1 class="cn-titre-bloc bv-titre">' + x[0] + '</h1><span class="cn-surtitre bv-n">Étape ' + e.etape + ' / 3</span></div>';
-    if (e.etape === 1) h += '<div class="cn-petit bv-aide">L’assistant rédige les annonces. Sans clé, tout reste possible à la main ; tu pourras l’ajouter plus tard dans les réglages.</div>' +
+    if (e.etape === 1) h += '<div class="cn-petit bv-aide">' + nom + ', ton associée, rédige les annonces. Sans clé, tout reste possible à la main ; tu pourras l’ajouter plus tard dans les réglages.</div>' +
       '<label class="cn-champ"><span>Clé Groq</span>' + entree('apiKey', e.apiKey, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_…"') + '</label>' +
       '<div class="cn-mini bv-aide">Ne la communique jamais à personne.</div>';
     if (e.etape === 2) {
@@ -7953,17 +7957,17 @@ async function decompter(s, secondes) {
     if (!cibleActive(s) || e.annuler) { e.attente = 0; return false; }
     e.attente = Math.ceil((fin - Date.now()) / 1000);
     const el = document.getElementById('decompte-ia');
-    if (el) el.textContent = s.asso ? decompteAssociee(e.attente) : texteDecompte(e.attente);
+    if (el) el.textContent = decompteAssociee(e.attente);
     await new Promise(r => setTimeout(r, 250));
   }
   e.attente = 0;
   return cibleActive(s) && !e.annuler;
 }
 /* Etat d'attente de l'assistant, a l'etape 3 ou 4. */
-function noteAssistant(e, texte) {
-  if (e.attente > 0) return '<div class="note" id="decompte-ia">' + esc(texteDecompte(e.attente)) + '</div>' +
+function noteAssistant(e, action) {
+  if (e.attente > 0) return '<div class="note" id="decompte-ia">' + esc(decompteAssociee(e.attente)) + '</div>' +
     '<button class="btn sec large" data-act="iaAnnuler">Annuler</button>';
-  return '<div class="note">' + texte + '</div>';
+  return '<div class="note">' + esc(nomAssociee(S()) + ' ' + action) + '</div>';
 }
 
 /* Envoi avec attente automatique (v1.9), commun a la lecture des photos et a la
@@ -8000,7 +8004,7 @@ async function rediger(regen) {
       if (!lu) return annule();
       const constat = texteDesPhotos(lu.brut);
       if (!constat && !String(e.texte || '').trim())
-        throw erreurIA('L’assistant n’a rien pu lire sur les photos. Ajoute quelques mots, ou une photo plus nette.', 'json');
+        throw erreurIA(nomAssociee(S()) + ' n’a rien pu lire sur les photos. Ajoute quelques mots, ou une photo plus nette.', 'json');
       e.texte = ajouterConstatPhotos(e.texte, constat);
       e.photosLues = true; e.phase = 'annonce';
       if (haut() === s) redessiner();
@@ -8022,9 +8026,9 @@ async function rediger(regen) {
     e.prixApplique = 0;
     if (p.prix.suggere) e.prixAffiche = centimesVersSaisie(p.prix.suggere);
     e.etape = 4; e.annonce = true; e.edition = false;
-    if (regen) toast('Annonce régénérée');
+    if (regen) toast('Annonce réécrite');
   } catch (err) {
-    e.erreur = (err && err.message) || 'L’assistant ne répond pas. Tu peux remplir l’annonce toi-même.';
+    e.erreur = (err && err.message) || nomAssociee(S()) + ' ne répond pas. Tu peux remplir l’annonce toi-même.';
   }
   e.enCours = false; e.phase = '';
   if (haut() === s) redessiner();
