@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RiinlJXLAHiWUT2RlyGAvnQc3d5dtwW2Jaar0ew3rqo='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zcy8iAaEShX2pmSmE8unY0fYMJnHW9epspToVGTBSQQ='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v7.5</title>
+<title>Chez Nini v8.0</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -939,6 +939,16 @@ body.avec-panneau { padding-right: var(--panneau); }
 .lt-p .grow { flex: 1; min-width: 0; }
 .lt-t { font-size: 15px; font-weight: 600; }
 .lt-liens .lt-p { cursor: pointer; }
+.db-paire { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 12px 0; }
+.db-art { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.db-art .cn-btn-lien { align-self: flex-start; }
+.db-art > .cn-btn-secondaire { width: 100%; margin-top: auto; padding: 0 6px; }
+.db-voir { cursor: pointer; overflow-wrap: anywhere; }
+.db-photo { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: var(--cn-creme); margin-bottom: 8px; }
+div.db-photo { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 1; }
+.db-garder { width: 100%; }
+.db-alerte { background: var(--cn-peche); padding: 12px 14px; }
+.db-alerte .lt-pieces { margin: 8px 0; }
 .lt-fav { padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .lt-barre, .lt-prix { font-size: 13px; white-space: nowrap; }
 .lt-barre { color: var(--cn-encre-2); }
@@ -1142,11 +1152,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '7.5';
+const VERSION = '8.0';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '8.0', titre: 'L’appli repère les articles en double',
+    texte: 'Quand tu ajoutes un article qui ressemble à un autre déjà dans ton stock, l’appli te le montre avant d’enregistrer. Et sur l’accueil, « Doublons possibles » te montre les paires à vérifier : tu gardes les deux, ou tu en retires un.' },
   { v: '7.5', titre: 'La liste reste où tu es',
     texte: 'Quand tu choisis plusieurs articles dans ton stock, la liste ne remonte plus toute seule en haut à chaque article touché, que tu tiennes ton iPad debout ou que tu sois sur ton téléphone.' },
   { v: '7.4', titre: 'L’assistant porte son nom partout',
@@ -1602,7 +1614,7 @@ const MODES_PAIEMENT = ['Espèces', 'Virement', 'Wero', 'PayPal', 'Autre'];
 const TYPES_CONTENANT = ['Boîte', 'Bac tissu', 'Bac plastique', 'Autre'];
 const MODELES_DEFAUT = { texte: 'openai/gpt-oss-20b', vision: 'qwen/qwen3.8-27b', transcription: 'whisper-large-v3-turbo', associee: 'openai/gpt-oss-120b' };
 /* Etats techniques : jamais exportes, conserves a l'import (la cle API en premier). */
-const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync', 'motDuJourEtat', 'vintedEtat', 'lotsEtat'];
+const CLES_TECHNIQUES = ['apiKey', 'journalGroq', 'optionsRefusees', 'verrous', 'reservations', 'modelesDispo', 'versionVue', 'sync', 'motDuJourEtat', 'vintedEtat', 'lotsEtat', 'doublonsEtat'];
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
 
@@ -1632,7 +1644,7 @@ function nouvelleBase() {
       lastExport: 0, remindAfter: 0, accueilFait: false, versionVue: '',
       journalGroq: [], optionsRefusees: {}, verrous: {}, reservations: [], modelesDispo: [], sync: nouvelleSync(),
       motDuJourEtat: nouveauMotDuJour(), vintedEtat: { jour: '', n: 0 },
-      lots: assainirReglagesLots(null), paliersVinted: [], lotsEtat: { plusTardJusqua: 0, vus: [], ignores: [] }
+      lots: assainirReglagesLots(null), paliersVinted: [], lotsEtat: { plusTardJusqua: 0, vus: [], ignores: [] }, doublonsEtat: { ignores: [] }
     },
     contenants: [], deposants: [], articles: [], ventes: [], regularisations: [], reglements: [], corbeille: []
   };
@@ -2746,6 +2758,7 @@ function assainirBase(b, garderTech, seule) {
     N.vintedEtat = { jour: versDate(ve.jour), n: Math.max(0, Math.min(99, versEntier(ve.n, 0))) };
     const le = objetSimple(s.lotsEtat), emp = l => versListe(l, x => versTexte(x, 200)).slice(-EMPREINTES_MAX);
     N.lotsEtat = { plusTardJusqua: Math.max(0, versEntier(le.plusTardJusqua, 0)), vus: emp(le.vus), ignores: emp(le.ignores) };
+    N.doublonsEtat = { ignores: versListe(objetSimple(s.doublonsEtat).ignores, x => versTexte(x, 200)).slice(-DOUBLONS_IGNORES_MAX) };
     const y = objetSimple(s.sync), ap = objetSimple(y.appareil), cu = objetSimple(y.curseur);
     N.sync = { actif: versBool(y.actif), projet: versTexte(y.projet, 100), cleWeb: versTexte(y.cleWeb, 100), email: versTexte(y.email, 200),
       uid: versTexte(y.uid, 128), jetonRenouvellement: versTexte(y.jetonRenouvellement, 2000),
@@ -4110,6 +4123,88 @@ function assainirCarteVinted(c) {
     ventes: { n: Math.max(0, versEntier(v.n, 0)), mediane: cent(v.mediane, 500000), delai: cent(v.delai, 100000), critere: versTexte(v.critere, 120) },
     gain: g && (g.base === 'ventes' || g.base === 'vinted') ? { gain: versEntier(g.gain, 0), base: g.base, n: Math.max(0, versEntier(g.n, 0)) } : null };
 }
+/* ---- Doublons possibles (v8.0, cahier 6.11). Calcul sur l'appareil, sans IA : deux articles en
+   stock de meme marque, meme taille, meme categorie et meme nombre de pieces, aux couleurs
+   voisines, dont les titres ne se contredisent pas. L'appli signale, Neela tranche : deux
+   exemplaires identiques sont possibles. */
+const FAMILLES_COULEUR = [
+  ['blanc', 'blanche', 'creme', 'ecru', 'ivoire', 'beige', 'nude'], ['rose', 'corail', 'fuchsia', 'saumon', 'abricot', 'peche'],
+  ['bleu', 'marine', 'turquoise', 'ciel', 'jean', 'denim'], ['rouge', 'bordeaux'], ['orange', 'rouille'], ['jaune', 'moutarde', 'dore', 'ocre'],
+  ['vert', 'kaki', 'menthe', 'sauge'], ['marron', 'camel', 'chocolat', 'taupe'], ['gris', 'argente', 'anthracite'], ['noir'], ['violet', 'violette', 'mauve', 'lilas', 'lavande', 'prune']
+];
+/* Mots d'un titre qui s'excluent : deux articles qui en portent chacun un, differents, ne sont pas le meme. */
+const TITRES_OPPOSES = [
+  [/\bsans manches?\b|\bdebardeur\b/, /\bmanches? courtes?\b|\bmc\b/, /\bmanches? longues?\b|\bml\b/],
+  [/\bgilets?\b|\bcardigans?\b/, /\bpulls?\b/, /\bsweats?\b/, /\bbrassieres?\b/],
+  [/\bt-?shirts?\b|\btee-?shirts?\b/, /\bchemises?\b|\bblouses?\b/, /\bpolos?\b/, /\bbrassieres?\b/],
+  [/\brobes?\b/, /\bjupes?\b/, /\bshorts?\b/],
+  [/\bjeans?\b/, /\bleggings?\b|\bjoggings?\b/, /\bshorts?\b|\bbloomers?\b/]
+];
+function famillesCouleur(couleur) {
+  const r = [];
+  normaliserTexte(couleur).split(/[^a-z]+/).filter(Boolean).forEach(m => {
+    const i = FAMILLES_COULEUR.findIndex(f => f.indexOf(m) >= 0 || f.indexOf(m.replace(/e?s?$/, '')) >= 0), k = i >= 0 ? FAMILLES_COULEUR[i][0] : m === 'multicolore' ? m : '';
+    if (k && r.indexOf(k) < 0) r.push(k);
+  });
+  return r;
+}
+/* Cle commune : vide si la marque ou la taille manque, faute de quoi tout se ressemblerait. */
+function cleDoublon(a) {
+  const m = normaliserTexte(a.marque).replace(/[^a-z0-9]/g, ''), t = normaliserTexte(a.taille);
+  return !m || m === 'sansmarque' || !t || !a.categorie ? '' : [m, t, normaliserTexte(a.categorie), a.nature === 'lot' ? 'lot' + (a.nbPieces || 0) : 'article'].join('|');
+}
+/* Tout ce qu'une comparaison demande, lu une seule fois par article (2 000 articles : des milliers de paires). */
+function traitsDoublon(a) {
+  const titre = normaliserTexte(a.titre), vides = normaliserTexte([a.marque, a.taille].join(' ')).split(/[^a-z0-9]+/);
+  return { a: a, cle: cleDoublon(a), coul: famillesCouleur(a.couleur), coulTitre: famillesCouleur(titre),
+    genres: TITRES_OPPOSES.map(g => g.map((x, i) => x.test(titre) ? i : -1).filter(i => i >= 0)),
+    mots: titre.split(/[^a-z0-9]+/).filter((m, i, l) => m.length > 2 && vides.indexOf(m) < 0 && l.indexOf(m) === i) };
+}
+function nbCommuns(x, y) { return x.filter(c => y.indexOf(c) >= 0).length; }
+function partCommune(x, y) { const n = nbCommuns(x, y), t = x.length + y.length - n; return t ? n / t : 0; }
+function traitsProches(x, y) {
+  if (!x.cle || x.cle !== y.cle) return false;
+  if (x.coul.length && y.coul.length && partCommune(x.coul, y.coul) < 0.5) return false;
+  /* « Legging blanc » et « Legging rose » : la couleur ecrite dans le titre tranche. */
+  if (x.coulTitre.length && y.coulTitre.length && !nbCommuns(x.coulTitre, y.coulTitre)) return false;
+  return !x.genres.some((g, i) => g.length && y.genres[i].length && !nbCommuns(g, y.genres[i]));
+}
+function memeArticlePossible(a, b) { return traitsProches(traitsDoublon(a), traitsDoublon(b)); }
+/* Ressemblance de 0 a 3, pour montrer d'abord les paires les plus probables : couleurs, mots du
+   titre, et mises en ligne a au moins 30 jours d'ecart (deux articles mis en ligne le meme jour
+   sont souvent deux pieces differentes ; une annonce refaite l'est bien plus tard). */
+function noteTraits(x, y) {
+  return partCommune(x.coul, y.coul) + partCommune(x.mots, y.mots) + (Math.abs(joursEntre(x.a.enLigneDepuis, y.a.enLigneDepuis) || 0) >= 30 ? 1 : 0);
+}
+/* Au-dela de cette note, une paire est annoncee sur l'accueil. Mesure sur les 601 annonces de Neela
+   (11 doublons verifies a l'oeil) : 60 paires en tout, les 11 vraies comprises ; 29 a 2 ou plus, dont 10 vraies. */
+const DOUBLON_PROBABLE = 2, DOUBLONS_IGNORES_MAX = 1000, MOTIF_DOUBLON = 'Annonce en double';
+function clePaire(a, b) { return [a.id, b.id].sort().join('|'); }
+/* Un lot compose par l'appli n'est pas compare : ses pieces ne sont plus vendues seules. Deux
+   deposants differents : deux articles differents. */
+function comparableDoublon(a) { return a.statut === 'en_stock' && !(a.composants && a.composants.length); }
+function deposantsDistincts(a, b) { return a.origine === 'depot' && b.origine === 'depot' && a.deposantId !== b.deposantId; }
+/* Paires du stock, les plus ressemblantes d'abord ; a = la plus ancienne mise en ligne. */
+function doublonsPossibles(articles, ignores) {
+  const g = {}, vues = {}, r = [];
+  (ignores || []).forEach(k => { vues[k] = 1; });
+  articles.filter(comparableDoublon).forEach(a => { const x = traitsDoublon(a); if (x.cle) (g[x.cle] = g[x.cle] || []).push(x); });
+  Object.keys(g).forEach(k => {
+    const l = g[k].sort((x, y) => String(x.a.enLigneDepuis).localeCompare(String(y.a.enLigneDepuis)) || (x.a.creeLe || 0) - (y.a.creeLe || 0));
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+      const a = l[i].a, b = l[j].a, c = clePaire(a, b);
+      if (!vues[c] && !deposantsDistincts(a, b) && traitsProches(l[i], l[j])) r.push({ a: a, b: b, cle: c, note: noteTraits(l[i], l[j]) });
+    }
+  });
+  return r.sort((x, y) => y.note - x.note || String(y.b.enLigneDepuis).localeCompare(String(x.b.enLigneDepuis)));
+}
+/* Articles du stock qui ressemblent a celui qu'on est en train d'ajouter, 3 au plus. */
+function doublonsDe(neuf, articles) {
+  const t = traitsDoublon(neuf);
+  if (!t.cle) return [];
+  return articles.filter(a => comparableDoublon(a) && !deposantsDistincts(a, neuf) && cleDoublon(a) === t.cle).map(traitsDoublon).filter(x => traitsProches(x, t))
+    .map(x => ({ a: x.a, n: noteTraits(x, t) })).sort((x, y) => y.n - x.n).slice(0, 3).map(x => x.a);
+}
 /* </METIER> */
 
 /* =========================================================================
@@ -4240,6 +4335,8 @@ function rendreAccueil() {
   const signalLots = nLots ? '<div class="lt-signal"><a href="#" data-act="lots">' + (nLots > 1 ? nLots + ' nouveaux lots possibles' : '1 nouveau lot possible') + '</a><button class="cn-btn-lien" data-act="lotsPlusTard">Plus tard</button></div>' : '';
   const lotsAvant = possibles.some(l => l.ageMax > S().lots.seuilLongue);
   if (signalLots && lotsAvant) faire.push(signalLots);
+  const doubles = doublonsStock().filter(p => p.note >= DOUBLON_PROBABLE).length;
+  if (doubles) faire.push('<a href="#" data-act="doublons">' + doubles + ' doublon' + (doubles > 1 ? 's possibles' : ' possible') + ' à vérifier</a>');
   if (rap) faire.push('<a href="#" data-act="exporter"' + (!S().lastExport || rap.jours >= 30 ? ' class="cn-urgent"' : '') + '>' +
     esc('Sauvegarde · ' + (S().lastExport ? rap.jours + ' jour' + (rap.jours > 1 ? 's' : '') + ' sans export' : 'jamais faite')) + '</a>');
   const relancer = invendusAnciens(DB, S().seuilInvendusJours, auj).filter(a => aRelancer(a, auj)).length;
@@ -4636,7 +4733,7 @@ function haut() { return PILE[PILE.length - 1] || null; }
 const LATERALES = ['venteDetail'];
 /* Pages (v4.6) : ouvertes depuis une vue (pas depuis une feuille), elles couvrent la zone de
    contenu sous l'auvent, sans voile ; la barre laterale et les onglets restent utilisables. */
-const PAGES = ['fiche', 'nouvel', 'reglages', 'bienvenue', 'lots', 'lotParcours'];
+const PAGES = ['fiche', 'nouvel', 'reglages', 'bienvenue', 'lots', 'lotParcours', 'doublons'];
 /* Pages plein ecran (v4.13) : ni barre laterale ni onglets tant qu'elles sont ouvertes. */
 const PLEIN_ECRAN = ['bienvenue'];
 const MQ_PAYSAGE = window.matchMedia('(min-width: 1024px)');
@@ -5400,9 +5497,17 @@ function nvApercu(e) {
   if (e.ia && e.ia.aVerifier && e.ia.aVerifier.length) h += '<div class="note"><b>À vérifier : ' + esc(e.ia.aVerifier.join(', ')) + '.</b> Une ligne par pièce, c’est plus clair pour l’acheteur.</div>';
   return h;
 }
+/* Doublons (v8.0) : alerte avant d'enregistrer ; toucher un article ouvre sa fiche par-dessus. */
+function nvDoublons(e) {
+  const l = doublonsDe(Object.assign({}, e, { nbPieces: e.nature === 'lot' ? parseInt(e.nbPieces, 10) || 0 : 1 }), DB.articles);
+  if (!l.length) return '';
+  return '<div class="db-alerte"><b>Tu as peut-être déjà cet article dans ton stock.</b>' +
+    '<ul class="lt-pieces lt-liens">' + l.map(a => lignePieceLot(a, '<span class="lt-prix">' + esc(euros(a.prixAffiche)) + '</span>').replace('<li class="lt-p">', '<li class="lt-p" data-act="fiche" data-id="' + esc(a.id) + '">')).join('') + '</ul>' +
+    '<div class="cn-mini">Si c’est un deuxième exemplaire, tu peux l’enregistrer.</div></div>';
+}
 function nvFin(e) {
   if (!e.annonce || e.edition && e.enCours) return '';
-  return '<div class="nv-fin">' + erreurHtml(e.erreurF) +
+  return '<div class="nv-fin">' + nvDoublons(e) + erreurHtml(e.erreurF) +
     '<button class="cn-btn-principal" data-act="nvEnregistrer"' + (e.enCours ? ' disabled' : '') + '>Enregistrer et copier</button>' +
     (e.edition ? '' : '<button class="cn-btn-secondaire" data-act="nvModifier"' + (e.enCours ? ' disabled' : '') + '>Modifier</button>') + '</div>';
 }
@@ -5546,6 +5651,37 @@ FEUILLES.lots = {
     h += '<div class="cn-surtitre lt-st">Articles de plus de ' + R.ancienneteMin + ' jours ou à ' + esc(euros(R.prixMax)) + ' et moins</div>';
     if (!l.length) return h + videDA('Aucun lot possible pour l’instant', 'Il faut au moins ' + LOT_MIN + ' articles de la même taille et de la même origine. Tu peux aussi choisir toi-même : Stock, « Choisir plusieurs articles », puis « Créer un lot ».') + '</div>';
     return h + '<div class="lt-cartes">' + l.map(x => carteLot(x, e.nouveaux.indexOf(x.empreinte) >= 0)).join('') + '</div></div>';
+  }
+};
+/* ---- Doublons possibles (v8.0, cahier 6.11). Le calcul est dans le bloc metier. */
+const DOUBLONS_CALCULES = { cle: -1, liste: [] };
+function doublonsStock() {
+  if (DOUBLONS_CALCULES.cle !== ECRITURES) { DOUBLONS_CALCULES.cle = ECRITURES; DOUBLONS_CALCULES.liste = doublonsPossibles(DB.articles, S().doublonsEtat.ignores); }
+  return DOUBLONS_CALCULES.liste;
+}
+function carteDoublon(p) {
+  const piece = (a, autre) => {
+    const u = urlMini(a), c = contenantDe(a.contenantId), id = esc(a.id);
+    return '<div class="db-art"><div class="db-voir" data-act="fiche" data-id="' + id + '">' + (u ? '<img class="db-photo" src="' + esc(u) + '" alt="" loading="lazy" decoding="async">' : '<div class="db-photo cn-mini">pas de photo</div>') +
+      '<div class="lt-t">' + esc(a.titre || '(sans titre)') + '</div><div class="cn-mini">' + esc(a.ref + ' · ' + euros(a.prixAffiche)) + '<br>' + esc('En ligne le ' + dateLisible(a.enLigneDepuis)) + '<br>' + esc(c ? 'Contenant ' + numeroAffiche(c.numero) : 'À ranger') + (a.aDesFavoris ? '<br>A des favoris' : '') + '</div></div>' +
+      (a.lienVinted ? '<a class="cn-btn-lien" href="' + esc(a.lienVinted) + '" target="_blank" rel="noopener noreferrer">Voir sur Vinted</a>' : '') +
+      '<button class="cn-btn-secondaire" data-act="doublonRetirer" data-id="' + id + '" data-x="' + esc(autre.id) + '">Retirer ' + esc(a.ref) + '</button></div>';
+  };
+  return '<section class="lt-carte"><div class="cn-surtitre">' + esc([p.a.marque, p.a.taille].join(' · ')) + '</div><div class="db-paire">' + piece(p.a, p.b) + piece(p.b, p.a) + '</div>' +
+    '<button class="cn-btn-principal db-garder" data-act="doublonGarder" data-x="' + esc(p.cle) + '">Garder les deux</button></section>';
+}
+FEUILLES.doublons = {
+  titre: () => 'Doublons possibles',
+  init: e => { e.tout = false; },
+  corps: (e, s) => {
+    const l = doublonsStock(), forts = l.filter(p => p.note >= DOUBLON_PROBABLE), autres = l.filter(p => p.note < DOUBLON_PROBABLE);
+    let h = '<div class="nv-tete">' + (s && s.page ? '<button class="cn-btn-icone" data-act="fermer" aria-label="Retour">' + ico('retour') + '</button>' : '') + '<h1 class="cn-titre-page">Doublons possibles</h1></div><div class="lt">';
+    if (!l.length) return h + videDA('Aucun doublon possible', 'L’appli compare la marque, la taille, la catégorie, la couleur et le titre de tes articles en stock.') + '</div>';
+    h += '<p class="cn-petit">Ces articles se ressemblent. Regarde combien tu en as : si tu n’en as qu’un, retire une des deux annonces, ici et sur Vinted. Si ce sont deux articles, garde les deux.</p>';
+    if (forts.length) h += '<div class="cn-surtitre lt-st">Très ressemblants · ' + forts.length + '</div><div class="lt-cartes">' + forts.map(carteDoublon).join('') + '</div>';
+    if (autres.length) h += '<div class="cn-surtitre lt-st">Moins probables · ' + autres.length + '</div>' + (e.tout || !forts.length ? '<div class="lt-cartes">' + autres.map(carteDoublon).join('') + '</div>'
+      : '<button class="cn-btn-secondaire" data-act="doublonsTout">Les afficher</button>');
+    return h + '</div>';
   }
 };
 /* Composer ou modifier un lot : retirer une piece, en ajouter une du meme groupe. */
@@ -6233,6 +6369,9 @@ FEUILLES.reglages = {
       '<button class="cn-btn-secondaire" data-act="deposantNouveau">+ Déposant</button>' +
       '<button class="cn-btn-secondaire" data-act="saisieRapide">Saisie rapide</button></div>' +
       '<div class="cn-mini rg-aide">' + contenantsActifs().length + ' contenant' + (contenantsActifs().length > 1 ? 's' : '') + ' et ' + deposantsActifs().length + ' déposant' + (deposantsActifs().length > 1 ? 's' : '') + ' en service. La saisie rapide sert à enregistrer vite les articles déjà en ligne.</div>');
+    h += rgSection('Doublons',
+      '<div class="rg-raccourcis"><button class="cn-btn-secondaire" data-act="doublons">Doublons possibles</button></div>' +
+      '<div class="cn-mini rg-aide">L’appli compare tes articles en stock. Ceux que tu choisis de garder ne te sont plus montrés sur cet appareil.</div>');
     h += rgSection('Listes',
       '<div class="cn-mini rg-aide">Une valeur par ligne. Les articles déjà saisis gardent leur valeur.</div>' +
       '<label class="cn-champ"><span>Tailles</span><textarea class="cn-zone-texte" data-k="tailles" rows="6">' + esc(e.tailles) + '</textarea></label>' +
@@ -7433,6 +7572,17 @@ const ACTIONS = {
 
   /* Lots (v7.0) */
   lots: () => ouvrir('lots'),
+  doublons: () => ouvrir('doublons'),
+  doublonsTout: () => { haut().etat.tout = true; redessiner(); },
+  doublonGarder: el => { S().doublonsEtat.ignores = S().doublonsEtat.ignores.concat([el.dataset.x]).slice(-DOUBLONS_IGNORES_MAX); save(); redessiner(); toast('Les deux sont gardés'); },
+  /* Le retrait garde l'article dans l'appli : sa fiche permet de l'annuler. */
+  doublonRetirer: el => {
+    const a = articleDe(el.dataset.id), b = articleDe(el.dataset.x);
+    if (!a || a.statut !== 'en_stock') return redessiner();
+    if (!confirm('Retirer ' + a.ref + ' du stock ?' + (b ? ' ' + b.ref + ' reste en vente.' : '') + ' Pense à supprimer aussi l’annonce ' + a.ref + ' sur Vinted.')) return;
+    Object.assign(a, { statut: 'retire', retraitMotif: MOTIF_DOUBLON, retraitPrecision: b ? 'gardé : ' + b.ref : '', retireLe: aujourdhui() });
+    save(); const ml = apresSortiePieces([a.id]); redessiner(); toast(ml || a.ref + ' est retiré. Supprime aussi son annonce sur Vinted.', 5000);
+  },
   lotsPlusTard: () => { S().lotsEtat.plusTardJusqua = Date.now() + JOURS_PLUS_TARD * 86400000; save(); rendreVues(); toast('D’accord, on en reparle dans une semaine'); },
   lotIgnorer: el => { S().lotsEtat.ignores = noterEmpreintes(S().lotsEtat.ignores, [el.dataset.x]); save(); redessiner(); toast('Ce lot ne te sera plus proposé'); },
   lotModifier: el => ouvrir('lotModifier', { ids: el.dataset.ids.split(',') }),
@@ -8186,7 +8336,7 @@ if (EST_IOS && !INSTALLEE) {
 /* Apres une heure ou plus en arriere-plan (v4.17), l'appli se recharge pour prendre la derniere
    version mise en ligne : l'iPad la garde parfois en veille des jours sans la redemarrer. Tout est
    deja enregistre ; on attend seulement qu'aucune saisie ne soit en cours. */
-const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes', 'corbeille', 'copies', 'segment', 'lots'];
+const FEUILLES_SANS_SAISIE = ['fiche', 'venteFaite', 'nouveautes', 'corbeille', 'copies', 'segment', 'lots', 'doublons'];
 let cacheeLe = 0;
 /* Nouvelle version en ligne (v4.25) : location.reload() seul ne suffit pas, iOS peut resservir sa
    copie de la page pendant des jours. On lit le debut de la page publiee sans cache (2 Ko : le
