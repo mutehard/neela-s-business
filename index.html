@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dG+sLIZIPZ/NOl9lvuXVUv77UcRKPZ4erYsRb5zTY80='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vuVvuHu9vW+a8h5SWl219R8mToWLAAPh14uW3ROa3HE='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v9.5</title>
+<title>Chez Nini v9.6</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1061,7 +1061,9 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
   .stock { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 24px; align-items: start; }
   
   .accueil, .stock { height: calc(100dvh - var(--haut-colonnes, 140px) - 32px); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .acc-a, .acc-b, .st-maitre, .st-detail { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 24px; }
+  .acc-a, .acc-b, .st-maitre, .st-detail { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 24px;
+    
+    padding-right: 16px; margin-right: -16px; }
   .stock > .st-maitre, .stock.avec-sel > .st-maitre, .stock > .st-detail, .stock:not(.avec-sel) > .st-detail { display: block; }
   .st-retour { display: none; }
   .st-liste li.on { background: var(--cn-lavande); padding-left: 8px; }
@@ -1178,7 +1180,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '9.5';
+const VERSION = '9.6';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
