@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zcy8iAaEShX2pmSmE8unY0fYMJnHW9epspToVGTBSQQ='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dG+sLIZIPZ/NOl9lvuXVUv77UcRKPZ4erYsRb5zTY80='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v8.0</title>
+<title>Chez Nini v9.5</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -686,6 +686,7 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 .bandeau + :not(.bandeau) { margin-top: 18px; }
 
 
+
 .sheet.page { top: calc(var(--cn-auvent) + env(safe-area-inset-top, 0px)); z-index: 15; background: var(--cn-papier); align-items: stretch; justify-content: stretch; }
 .sheet.page .sh-in { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; background: var(--cn-papier); }
 .sheet.page .sh-in.entre { animation: cn-fondu 150ms var(--cn-courbe); }
@@ -947,8 +948,33 @@ body.avec-panneau { padding-right: var(--panneau); }
 .db-photo { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: var(--cn-creme); margin-bottom: 8px; }
 div.db-photo { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 1; }
 .db-garder { width: 100%; }
+.db-comparer { max-width: 760px; }
+.vf-alerte { margin-bottom: 14px; }
+.lt-cartes.vf-cartes { grid-template-columns: minmax(0, 1fr); margin-bottom: 20px; }
+.cn-petit + .lt-cartes { margin-top: 14px; }
+.db-comparer .db-photo { max-height: 38vh; }
+.db-desc { white-space: pre-line; margin-top: 8px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.db-choix { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.db-choix > button { width: 100%; padding: 0 6px; }
 .db-alerte { background: var(--cn-peche); padding: 12px 14px; }
 .db-alerte .lt-pieces { margin: 8px 0; }
+.recherche .btn svg { width: 20px; height: 20px; }
+.photos.rp-photos { margin-top: 18px; gap: 16px; }
+.rp-photos .cn-btn-secondaire { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; }
+.rp-ok { width: 100%; margin: 14px 0; }
+.rp-puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp-puce { min-height: 44px; padding: 0 14px; border: var(--cn-filet); border-radius: 0; background: transparent; color: var(--cn-encre-2); font-size: 14px; font-weight: 600; text-decoration: line-through; cursor: pointer; }
+.rp-puce[aria-pressed="true"] { background: var(--cn-lavande); color: var(--cn-encre); text-decoration: none; }
+.rp-listes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0 6px; }
+.rp-listes select { width: 100%; min-width: 0; }
+.lp-case.rp-aussi { padding-left: 0; cursor: pointer; }
+.rp-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px 14px; margin-bottom: 16px; }
+.rp-art { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--cn-encre); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.rp-art .db-photo { margin-bottom: 5px; }
+.rp-art .rp-sans { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; }
+.rp-ajout { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 22px 0; padding-top: 14px; border-top: var(--cn-filet); }
+.rp-boutons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.rp-ajout .cn-btn-secondaire, .rp-boutons > button { padding: 0 18px; }
 .lt-fav { padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .lt-barre, .lt-prix { font-size: 13px; white-space: nowrap; }
 .lt-barre { color: var(--cn-encre-2); }
@@ -1152,11 +1178,19 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '8.0';
+const VERSION = '9.5';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '9.5', titre: 'Vendu ? Pense à l’autre annonce',
+    texte: 'Quand tu vends un article qui en a peut-être un autre pareil en ligne, l’appli te le montre tout de suite. S’il n’y en avait qu’un, retire l’autre annonce avant que quelqu’un l’achète. S’il t’en reste un, garde-la : l’appli n’en parlera plus.' },
+  { v: '9.4', titre: 'Compare avant d’enregistrer',
+    texte: 'Si ton nouvel article ressemble à un autre déjà en stock, l’appli te montre les deux côte à côte quand tu enregistres. C’est le même ? Rien n’est ajouté. Tu en as deux ? Il est enregistré, et la question ne revient plus.' },
+  { v: '9.1', titre: 'Les doublons passent en premier',
+    texte: 'S’il y a peut-être un même article en vente deux fois, l’appli te le dit en premier dans « À faire », sur l’accueil, pour éviter que deux personnes l’achètent. Et quand tu touches « Garder les deux », c’est retenu pour de bon, sur ton iPad comme sur ton iPhone.' },
+  { v: '9.0', titre: 'Retrouve un article avec une photo',
+    texte: 'Tu as un vêtement en main et tu ne sais plus où il est ? Touche l’appareil photo à côté de la recherche et photographie-le, avec son étiquette si tu peux. L’appli te montre les articles de ton stock qui lui ressemblent : à toi de reconnaître le bon.' },
   { v: '8.0', titre: 'L’appli repère les articles en double',
     texte: 'Quand tu ajoutes un article qui ressemble à un autre déjà dans ton stock, l’appli te le montre avant d’enregistrer. Et sur l’accueil, « Doublons possibles » te montre les paires à vérifier : tu gardes les deux, ou tu en retires un.' },
   { v: '7.5', titre: 'La liste reste où tu es',
@@ -1589,6 +1623,15 @@ function construireDemandePhotos(e) {
   return { model: modeleDe('vision'), max_tokens: 600, temperature: 0.2, messages: [{ role: 'user', content: content }] };
 }
 
+/* Recherche par photo (v9.0) : la meme chaine, un prompt plus court, un seul appel. Aucune donnee du
+   stock ne part, miniatures comprises : seulement la liste des categories et des tailles. 500 jetons de
+   reponse : une photo reserve moins de 3 000 jetons, deux envois tiennent dans la minute (6 000). */
+function construireDemandeRecherche(e) {
+  const content = [{ type: 'text', text: promptRecherche(e.photos.length, S().listes) }]
+    .concat(e.photos.slice(0, MAX_PHOTOS).map(ph => ({ type: 'image_url', image_url: { url: ph.grande } })));
+  return { model: modeleDe('vision'), max_tokens: 500, temperature: 0.1, messages: [{ role: 'user', content: content }] };
+}
+
 /* =========================================================================
    4. Metier
    =========================================================================
@@ -1630,7 +1673,7 @@ function nouvelleSync() {
 /* Conseil du jour de l'associee (v6.0, spec 16.7) : propre a l'appareil, jamais exporte. */
 function nouveauMotDuJour() { return { jour: '', angle: '', titre: '', texte: '', refs: [], masque: false, discute: false, essaiLe: 0 }; }
 /* 3 (v7.0) : lots composes, statuts « a_publier » et « regroupe ». */
-const VERSION_DONNEES = 3;
+const VERSION_DONNEES = 4;
 function nouvelleBase() {
   return {
     version: VERSION_DONNEES,
@@ -2707,6 +2750,8 @@ function champsDuLot(x, a) {
   if (versEntier(a.prixSuggere, 0) > 0) x.prixSuggere = versEntier(a.prixSuggere, 0);
   if (a.aDesFavoris === true) x.aDesFavoris = true;
   if (a.aRegrouper === true) x.aRegrouper = true;
+  /* Doublons ecartes par Neela (v9.1) : identifiants des articles qui ne sont pas le meme que celui-ci. */
+  if (Array.isArray(a.pasDoublon)) { const l = dedoublonner(versListe(a.pasDoublon, v => versTexte(v, 40))).filter(Boolean).slice(-PAS_DOUBLON_MAX); if (l.length) x.pasDoublon = l; }
   if (x.statut === 'a_publier') {
     const p = objetSimple(a.parcoursLot), c = objetSimple(p.cases), cases = {};
     (x.composants || []).forEach(id => {
@@ -2770,8 +2815,9 @@ function assainirBase(b, garderTech, seule) {
       derniereCopie: versDate(y.derniereCopie), synchroLe: Math.max(0, versEntier(y.synchroLe, 0)),
       generation: generationDe(y.generation), reconcilier: versBool(y.reconcilier), aNettoyer: versBool(y.aNettoyer) };
     /* Passage aux donnees 3 (v7.0) : une version plus ancienne a pu recevoir des lots de l'autre
-       appareil sans savoir les lire (pieces restees « en stock »). Le compte est relu une fois. */
-    if (versEntier(b.version, 1) < 3) N.sync.curseur = null;
+       appareil sans savoir les lire (pieces restees « en stock »). Le compte est relu une fois. De meme aux donnees 4
+       (v9.1) : la v9.0 laissait tomber pasDoublon des fiches recues. */
+    if (versEntier(b.version, 1) < 4) N.sync.curseur = null;
   }
   const ident = v => versTexte(v, 40) || uid();
   const objets = l => (Array.isArray(l) ? l : []).filter(x => x && typeof x === 'object' && !Array.isArray(x));
@@ -4176,16 +4222,35 @@ function memeArticlePossible(a, b) { return traitsProches(traitsDoublon(a), trai
 function noteTraits(x, y) {
   return partCommune(x.coul, y.coul) + partCommune(x.mots, y.mots) + (Math.abs(joursEntre(x.a.enLigneDepuis, y.a.enLigneDepuis) || 0) >= 30 ? 1 : 0);
 }
-/* Au-dela de cette note, une paire est annoncee sur l'accueil. Mesure sur les 601 annonces de Neela
+/* A partir de cette note, une paire est montree en premier (« Tres ressemblants ») ; toutes comptent sur l'accueil. Mesure sur les 601 annonces de Neela
    (11 doublons verifies a l'oeil) : 60 paires en tout, les 11 vraies comprises ; 29 a 2 ou plus, dont 10 vraies. */
-const DOUBLON_PROBABLE = 2, DOUBLONS_IGNORES_MAX = 1000, MOTIF_DOUBLON = 'Annonce en double';
+const DOUBLON_PROBABLE = 2, DOUBLONS_IGNORES_MAX = 1000, MOTIF_DOUBLON = 'Annonce en double', PAS_DOUBLON_MAX = 60;
 function clePaire(a, b) { return [a.id, b.id].sort().join('|'); }
 /* Un lot compose par l'appli n'est pas compare : ses pieces ne sont plus vendues seules. Deux
    deposants differents : deux articles differents. */
 function comparableDoublon(a) { return a.statut === 'en_stock' && !(a.composants && a.composants.length); }
 function deposantsDistincts(a, b) { return a.origine === 'depot' && b.origine === 'depot' && a.deposantId !== b.deposantId; }
-/* Paires du stock, les plus ressemblantes d'abord ; a = la plus ancienne mise en ligne. */
-function doublonsPossibles(articles, ignores) {
+/* « Garder les deux » (v9.1) : le choix est ecrit sur les DEUX fiches, il suit donc la synchronisation et la
+   sauvegarde, et survit si l'une des deux perd un conflit. Lire l'une ou l'autre suffit. */
+function sontDistincts(a, b) { return (a.pasDoublon || []).indexOf(b.id) >= 0 || (b.pasDoublon || []).indexOf(a.id) >= 0; }
+function marquerDistincts(a, b) {
+  [[a, b], [b, a]].forEach(p => { if ((p[0].pasDoublon || []).indexOf(p[1].id) < 0) p[0].pasDoublon = (p[0].pasDoublon || []).concat([p[1].id]).slice(-PAS_DOUBLON_MAX); });
+}
+function oublierDistincts(a, b) {
+  [[a, b], [b, a]].forEach(p => { const l = (p[0].pasDoublon || []).filter(x => x !== p[1].id); if (l.length) p[0].pasDoublon = l; else delete p[0].pasDoublon; });
+}
+/* Choix faits en v8.0, gardes dans les reglages de l'appareil : passes sur les fiches. Rend leur nombre. */
+function reprendreIgnores(base) {
+  const e = base.settings.doublonsEtat, l = e.ignores, par = {};
+  if (!l.length) return 0;
+  base.articles.forEach(a => { par[a.id] = a; });
+  l.forEach(k => { const p = String(k).split('|'); if (par[p[0]] && par[p[1]]) marquerDistincts(par[p[0]], par[p[1]]); });
+  e.ignores = [];
+  return l.length;
+}
+/* Paires du stock, les plus ressemblantes d'abord ; a = la plus ancienne mise en ligne. gardees : au
+   contraire, celles que Neela a deja ecartees. */
+function doublonsPossibles(articles, ignores, gardees) {
   const g = {}, vues = {}, r = [];
   (ignores || []).forEach(k => { vues[k] = 1; });
   articles.filter(comparableDoublon).forEach(a => { const x = traitsDoublon(a); if (x.cle) (g[x.cle] = g[x.cle] || []).push(x); });
@@ -4193,17 +4258,140 @@ function doublonsPossibles(articles, ignores) {
     const l = g[k].sort((x, y) => String(x.a.enLigneDepuis).localeCompare(String(y.a.enLigneDepuis)) || (x.a.creeLe || 0) - (y.a.creeLe || 0));
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
       const a = l[i].a, b = l[j].a, c = clePaire(a, b);
-      if (!vues[c] && !deposantsDistincts(a, b) && traitsProches(l[i], l[j])) r.push({ a: a, b: b, cle: c, note: noteTraits(l[i], l[j]) });
+      if (!!gardees === !!(vues[c] || sontDistincts(a, b)) && !deposantsDistincts(a, b) && traitsProches(l[i], l[j])) r.push({ a: a, b: b, cle: c, note: noteTraits(l[i], l[j]) });
     }
   });
   return r.sort((x, y) => y.note - x.note || String(y.b.enLigneDepuis).localeCompare(String(x.b.enLigneDepuis)));
 }
-/* Articles du stock qui ressemblent a celui qu'on est en train d'ajouter, 3 au plus. */
-function doublonsDe(neuf, articles) {
+/* Vendus dont un article ressemblant est encore en stock sans que Neela ait tranche (v9.5) : l'autre annonce est
+   peut-etre celle du meme article. Tout se deduit des fiches : rien a stocker, rien a synchroniser, et annuler la
+   vente suffit a faire disparaitre l'alerte. Une piece d'un lot vendu compte. L'autre annonce devait exister au
+   moment de la vente : un article rachete ensuite n'est pas un doublon. Ventes recentes d'abord. */
+function doublonsVendus(base, ignores) {
+  const g = {}, vues = {}, ventes = {}, dansLot = {}, r = [];
+  (ignores || []).forEach(k => { vues[k] = 1; });
+  base.ventes.forEach(v => { ventes[v.id] = v.creeLe || 0; });
+  base.articles.forEach(a => {
+    if (comparableDoublon(a)) { const k = cleDoublon(a); if (k) (g[k] = g[k] || []).push(a); }
+    else if (a.statut === 'vendu') (a.composants || []).forEach(id => { dansLot[id] = a; });
+  });
+  base.articles.forEach(s => {
+    const vente = s.statut === 'vendu' && !(s.composants && s.composants.length) ? s : s.statut === 'regroupe' ? dansLot[s.id] : null;
+    const l = vente && g[cleDoublon(s)];
+    if (!l) return;
+    const t = traitsDoublon(s), le = vente.venduLe, quand = ventes[vente.venteId] || Infinity;
+    l.forEach(a => {
+      const avant = a.enLigneDepuis && a.enLigneDepuis !== le ? a.enLigneDepuis < le : (a.creeLe || 0) <= quand, c = clePaire(s, a);
+      if (!avant || vues[c] || sontDistincts(s, a) || deposantsDistincts(s, a)) return;
+      const x = traitsDoublon(a);
+      if (traitsProches(t, x)) r.push({ vendu: s, reste: a, le: le, venteId: vente.venteId, cle: c, note: noteTraits(t, x) });
+    });
+  });
+  return r.sort((x, y) => String(y.le).localeCompare(String(x.le)) || y.note - x.note);
+}
+/* Articles du stock qui ressemblent a celui qu'on est en train d'ajouter, 3 au plus sauf si max est donne.
+   ecartes : identifiants deja juges differents par Neela. */
+function doublonsDe(neuf, articles, ecartes, max) {
   const t = traitsDoublon(neuf);
   if (!t.cle) return [];
-  return articles.filter(a => comparableDoublon(a) && !deposantsDistincts(a, neuf) && cleDoublon(a) === t.cle).map(traitsDoublon).filter(x => traitsProches(x, t))
-    .map(x => ({ a: x.a, n: noteTraits(x, t) })).sort((x, y) => y.n - x.n).slice(0, 3).map(x => x.a);
+  return articles.filter(a => comparableDoublon(a) && (ecartes || []).indexOf(a.id) < 0 && !deposantsDistincts(a, neuf) && cleDoublon(a) === t.cle).map(traitsDoublon).filter(x => traitsProches(x, t))
+    .map(x => ({ a: x.a, n: noteTraits(x, t) })).sort((x, y) => y.n - x.n).slice(0, max || 3).map(x => x.a);
+}
+
+/* ---- Recherche par photo (v9.0, cahier 6.12). L'assistant lit la photo, l'appli classe : tout ce qui
+   suit est du calcul sur l'appareil, refait a chaque critere corrige sans nouvel appel. */
+const RECHERCHE_PAS = 12, RECHERCHE_MAX = 48, RECHERCHE_LOTS = 6;
+const CATEGORIES_VOISINES = [['Pulls et gilets', 'Hauts et t-shirts', 'Manteaux et vestes'], ['Bodies', 'Pyjamas et grenouillères', 'Combinaisons'],
+  ['Pantalons et leggings', 'Shorts'], ['Robes et jupes', 'Ensembles', 'Combinaisons']].map(g => g.map(normaliserTexte));
+const MANCHES = { longues: 'manches longues', courtes: 'manches courtes', sans: 'sans manches' };
+function promptRecherche(n, listes) {
+  return 'Tu regardes ' + (n > 1 ? n + ' photos' : 'une photo') + ' d’un vêtement ou d’un objet pour enfant, pour le retrouver dans un stock. ' +
+    'Note seulement ce que tu vois, sans rien inventer.\n' +
+    'Réponds uniquement en JSON, en français, avec ces clés (vide si tu ne sais pas) : ' +
+    '{"type":"","categorie":"","couleurs":[],"motif":"","manches":"","texte":"","marque":"","taille":"","mots":[],"nombre":1}\n' +
+    '- type : la nature en un ou deux mots (body, gilet, robe, legging…).\n' +
+    '- categorie : une seule, recopiée de cette liste : ' + listes.categories.join(' ; ') + '.\n' +
+    '- couleurs : 3 au plus, la principale d’abord, en mots simples (blanc, bleu marine, rose…). Pas la couleur du fond.\n' +
+    '- motif : fleurs, rayures, pois, animal… vide si uni.\n' +
+    '- manches : longues, courtes, sans, ou vide.\n' +
+    '- texte : ce qui est imprimé ou brodé sur le vêtement, pas sur l’étiquette.\n' +
+    '- marque et taille : seulement si tu les lis sur l’étiquette ou le vêtement. Ne devine jamais. Taille parmi : ' + listes.tailles.join(' ; ') + '.\n' +
+    '- mots : 5 détails au plus, un mot chacun (col, boutons, capuche, volants, broderie…).\n' +
+    '- nombre : combien de vêtements différents sont visibles, une étiquette ne compte pas.';
+}
+/* Taille lue sur une etiquette (« 6M », « 6 mois / 67 cm », « 3A », « 86 cm ») ramenee a la liste, sinon vide. */
+const STATURES = [[50, 'Naissance'], [54, '1 mois'], [60, '3 mois'], [67, '6 mois'], [71, '9 mois'], [74, '12 mois'], [81, '18 mois'], [86, '24 mois'], [94, '3 ans'], [102, '4 ans'], [108, '5 ans'], [114, '6 ans'], [126, '8 ans'], [138, '10 ans'], [150, '12 ans']];
+function tailleLue(v, tailles) {
+  const k = normaliserTexte(versTexte(v, 40)), dans = x => tailles.find(l => normaliserTexte(l) === normaliserTexte(x)) || '';
+  if (!k) return '';
+  if (dans(k)) return dans(k);
+  if (/naissance|\bnb\b|newborn/.test(k)) return dans('Naissance');
+  let m = k.match(/\b(\d{1,2})\s*(?:mois|months?|m)(?![a-z])/);
+  if (m) return dans(+m[1] + ' mois');
+  m = k.match(/\b(\d{1,2})\s*(?:ans?|years?|yrs?|a|y)(?![a-z])/);
+  if (m) return +m[1] === 2 ? dans('24 mois') : dans(+m[1] + ' ans');
+  m = k.match(/\b(\d{2,3})\s*(?:cm)?$/);
+  if (!m || +m[1] < 48 || +m[1] > 155) return '';
+  return dans(STATURES.reduce((p, s) => Math.abs(s[0] - m[1]) < Math.abs(p[0] - m[1]) ? s : p)[1]);
+}
+/* Reponse de l'assistant -> lecture sure : rien n'est repris hors des cles attendues. */
+function validerLecture(o, listes, marques) {
+  o = objetSimple(o);
+  const t = (v, max) => (typeof v === 'string' || typeof v === 'number' ? versTexte(v, max) : '').replace(/\s+/g, ' ').trim();
+  const liste = (v, n, max) => dedoublonner((Array.isArray(v) ? v : t(v, 200).split(/[,;]/)).map(x => t(x, max)).filter(Boolean)).slice(0, n);
+  const cat = normaliserTexte(t(o.categorie, 80)), man = normaliserTexte(t(o.manches, 20)).split(' ')[0], marque = t(o.marque, 60);
+  return { type: t(o.type, 40), categorie: listes.categories.find(c => normaliserTexte(c) === cat) || '', couleurs: liste(o.couleurs, 3, 30), motif: t(o.motif, 40),
+    manches: MANCHES[man] ? man : '', texte: t(o.texte, 60), marque: /^(inconnue?|aucune|sans marque|non visible|illisible)$/.test(normaliserTexte(marque)) ? '' : rapprocherMarque(marque, marques || []),
+    taille: tailleLue(o.taille, listes.tailles), mots: liste(o.mots, 5, 20), nombre: Math.max(1, Math.min(99, versEntier(o.nombre, 1))) };
+}
+const MOTS_SANS_SENS = ['avec', 'les', 'des', 'une', 'sur', 'pour', 'dans', 'uni', 'unie', 'aux'];
+function motsRecherche(texte) {
+  return normaliserTexte(texte).split(/[^a-z0-9]+/).filter(m => m.length > 2 && MOTS_SANS_SENS.indexOf(m) < 0).map(m => m.replace(/[sx]$/, '')).filter((m, i, l) => l.indexOf(m) === i);
+}
+function cleMarque(m) { const k = normaliserTexte(m).replace(/[^a-z0-9]/g, ''); return k === 'sansmarque' ? '' : k; }
+/* Traits d'un article pour la recherche, calcules une fois et gardes par l'ecran. */
+function traitsRecherche(a) {
+  const x = traitsDoublon(a);
+  x.marque = cleMarque(a.marque); x.taille = normaliserTexte(a.taille); x.cat = normaliserTexte(a.categorie);
+  x.foin = {}; motsRecherche([a.titre, a.description, a.matiere].join(' ')).forEach(m => { x.foin[m] = 1; });
+  return x;
+}
+function traitsLecture(l) {
+  const x = traitsRecherche({ titre: [l.type, MANCHES[l.manches] || ''].join(' '), couleur: l.couleurs.join(', '), marque: l.marque, taille: l.taille, categorie: l.categorie });
+  x.cherches = motsRecherche([l.type, l.motif, l.texte, l.mots.join(' ')].concat(l.couleurs).join(' '));
+  return x;
+}
+/* Points d'un article (cahier 6.12.3) ; −1 = ecarte. Un lot n'est pas ecarte par sa categorie : il en melange. */
+function noteRecherche(q, x, lot) {
+  let n = 0;
+  if (q.cat) {
+    if (q.cat === x.cat) n += 4;
+    else if (CATEGORIES_VOISINES.some(g => g.indexOf(q.cat) >= 0 && g.indexOf(x.cat) >= 0)) n += 2;
+    else if (!lot) return -1;
+  }
+  if (q.marque && q.marque === x.marque) n += 4;
+  if (q.taille && q.taille === x.taille) n += 3;
+  n += 3 * partCommune(q.coul, x.coul) + Math.min(4, q.cherches.filter(m => x.foin[m]).length);
+  if (!lot && q.genres.some((g, i) => g.length && x.genres[i].length && !nbCommuns(g, x.genres[i]))) n -= 3;
+  return Math.max(0, n);
+}
+function lectureVide(l) { return !(l.type || l.categorie || l.couleurs.length || l.motif || l.manches || l.texte || l.marque || l.taille || l.mots.length); }
+/* traits : traitsRecherche de tous les articles. Rend { articles, lots }, les plus ressemblants d'abord.
+   lots : lots vendus tels quels et pieces deja reunies dans un lot, montres a part. */
+function chercherParLecture(l, traits, aussi) {
+  if (lectureVide(l)) return { articles: [], lots: [] };
+  const q = traitsLecture(l), r = { articles: [], lots: [] };
+  traits.forEach(x => {
+    const a = x.a, lot = a.nature === 'lot';
+    if (a.composants && a.composants.length) return;
+    if (a.statut !== 'en_stock' && a.statut !== 'regroupe' && !(aussi && (a.statut === 'vendu' || a.statut === 'retire'))) return;
+    const n = noteRecherche(q, x, lot);
+    /* Un lot ne sort que si sa description cite au moins deux des mots cherches. */
+    if (n <= 0 || lot && q.cherches.filter(m => x.foin[m]).length < 2) return;
+    (lot || a.statut === 'regroupe' ? r.lots : r.articles).push({ a: a, n: n });
+  });
+  const tri = (x, y) => y.n - x.n || String(x.a.enLigneDepuis).localeCompare(String(y.a.enLigneDepuis)) || (x.a.creeLe || 0) - (y.a.creeLe || 0);
+  return { articles: r.articles.sort(tri).slice(0, RECHERCHE_MAX).map(x => x.a), lots: r.lots.sort(tri).slice(0, RECHERCHE_LOTS).map(x => x.a) };
 }
 /* </METIER> */
 
@@ -4312,6 +4500,7 @@ function rendreAccueil() {
   h += '<div class="recherche-bloc"><label class="cn-surtitre" for="rech">Retrouver un article</label><div class="recherche"><input id="rech" class="cn-recherche" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
     'placeholder="' + (RECH.mode === 'num' ? 'Réf. 0427' : 'Réf. 0427, Petit Bateau, 6 mois…') + '" inputmode="' + (RECH.mode === 'num' ? 'numeric' : 'search') + '" value="' + esc(RECH.q) + '">' +
     '<button class="btn sec" data-act="clavier" aria-label="Changer de clavier">' + (RECH.mode === 'num' ? 'ABC' : '123') + '</button>' +
+    '<button class="btn sec" data-act="photoRecherche" aria-label="Chercher avec une photo">' + ico('photo') + '</button>' +
     '<button class="btn" data-act="chercher">OK</button></div></div><div id="resultats"></div>';
 
   /* À faire : une ligne seulement si elle a un objet. */
@@ -4319,6 +4508,12 @@ function rendreAccueil() {
      (reverser aux deposants, ranger), toujours sur fond peche ; puis la sauvegarde (peche seulement
      si 30 jours ou jamais faite) ; puis les invendus a relancer. */
   const faire = [];
+  /* Avant tout (v9.5) : un article semblable est vendu, l'autre annonce vend peut-etre du vide. */
+  const vides = new Set(doublonsApresVente().map(p => p.reste.id)).size;
+  if (vides) faire.push('<a href="#" class="cn-urgent" data-act="doublons">' + (vides > 1 ? vides + ' annonces à vérifier : ces articles sont peut-être déjà vendus' : '1 annonce à vérifier : l’article est peut-être déjà vendu') + '</a>');
+  /* Doublons d'abord (v9.2, decision de Guy) : un meme article achete deux fois mettrait Neela dans l'embarras. */
+  const doubles = doublonsStock().length;
+  if (doubles) faire.push('<a href="#" class="cn-urgent" data-act="doublons">' + doubles + ' doublon' + (doubles > 1 ? 's possibles' : ' possible') + ' à vérifier</a>');
   /* Synchronisation (v5.0) : ce qui demande Neela d'abord (pause, conflit, reference en double). */
   const sy = etatSync();
   if (sy && sy.urgent) faire.push('<a href="#" class="cn-urgent" data-act="reglages">' + esc(sy.texte) + '</a>');
@@ -4335,8 +4530,6 @@ function rendreAccueil() {
   const signalLots = nLots ? '<div class="lt-signal"><a href="#" data-act="lots">' + (nLots > 1 ? nLots + ' nouveaux lots possibles' : '1 nouveau lot possible') + '</a><button class="cn-btn-lien" data-act="lotsPlusTard">Plus tard</button></div>' : '';
   const lotsAvant = possibles.some(l => l.ageMax > S().lots.seuilLongue);
   if (signalLots && lotsAvant) faire.push(signalLots);
-  const doubles = doublonsStock().filter(p => p.note >= DOUBLON_PROBABLE).length;
-  if (doubles) faire.push('<a href="#" data-act="doublons">' + doubles + ' doublon' + (doubles > 1 ? 's possibles' : ' possible') + ' à vérifier</a>');
   if (rap) faire.push('<a href="#" data-act="exporter"' + (!S().lastExport || rap.jours >= 30 ? ' class="cn-urgent"' : '') + '>' +
     esc('Sauvegarde · ' + (S().lastExport ? rap.jours + ' jour' + (rap.jours > 1 ? 's' : '') + ' sans export' : 'jamais faite')) + '</a>');
   const relancer = invendusAnciens(DB, S().seuilInvendusJours, auj).filter(a => aRelancer(a, auj)).length;
@@ -4487,7 +4680,7 @@ function rendreInventaire() {
   const box = $('#v-inventaire');
   if (!box.querySelector('#rechStock')) box.innerHTML = '<div class="st-tete"><h1 class="cn-titre-page">Stock</h1><div class="st-tb"><button class="cn-btn-secondaire" data-act="lots">Lots suggérés</button><button class="cn-btn-secondaire" data-act="contenantNouveau">+ Contenant</button></div></div>' +
     '<div class="recherche st-recherche"><input id="rechStock" class="cn-recherche" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" ' +
-    'placeholder="Chercher : réf. 0427, Petit Bateau, 6 mois…" aria-label="Chercher un article" value="' + esc(INV.q) + '"></div><div id="stGrille"></div>';
+    'placeholder="Chercher : réf. 0427, Petit Bateau, 6 mois…" aria-label="Chercher un article" value="' + esc(INV.q) + '">' + '<button class="btn sec" data-act="photoRecherche" aria-label="Chercher avec une photo">' + ico('photo') + '</button></div><div id="stGrille"></div>';
   rendreGrilleStock();
 }
 function rendreGrilleStock() {
@@ -4733,7 +4926,7 @@ function haut() { return PILE[PILE.length - 1] || null; }
 const LATERALES = ['venteDetail'];
 /* Pages (v4.6) : ouvertes depuis une vue (pas depuis une feuille), elles couvrent la zone de
    contenu sous l'auvent, sans voile ; la barre laterale et les onglets restent utilisables. */
-const PAGES = ['fiche', 'nouvel', 'reglages', 'bienvenue', 'lots', 'lotParcours', 'doublons'];
+const PAGES = ['fiche', 'nouvel', 'reglages', 'bienvenue', 'lots', 'lotParcours', 'doublons', 'photoRecherche'];
 /* Pages plein ecran (v4.13) : ni barre laterale ni onglets tant qu'elles sont ouvertes. */
 const PLEIN_ECRAN = ['bienvenue'];
 const MQ_PAYSAGE = window.matchMedia('(min-width: 1024px)');
@@ -5497,13 +5690,36 @@ function nvApercu(e) {
   if (e.ia && e.ia.aVerifier && e.ia.aVerifier.length) h += '<div class="note"><b>À vérifier : ' + esc(e.ia.aVerifier.join(', ')) + '.</b> Une ligne par pièce, c’est plus clair pour l’acheteur.</div>';
   return h;
 }
-/* Doublons (v8.0) : alerte avant d'enregistrer ; toucher un article ouvre sa fiche par-dessus. */
+/* Doublons (v8.0) : alerte avant d'enregistrer ; toucher un article ouvre sa fiche par-dessus.
+   La saisie est lue comme creerArticle l'enregistrera, sinon une paire pourrait n'apparaitre qu'apres. */
+function nvRessemblants(e, max) {
+  return doublonsDe(Object.assign({}, e, { nbPieces: e.nature === 'lot' ? parseInt(e.nbPieces, 10) || 0 : 1,
+    marque: rapprocherMarque(e.marque || '', marquesConnues()), deposantId: e.origine === 'depot' ? e.deposantId : '' }), DB.articles, e.distincts, max);
+}
 function nvDoublons(e) {
-  const l = doublonsDe(Object.assign({}, e, { nbPieces: e.nature === 'lot' ? parseInt(e.nbPieces, 10) || 0 : 1 }), DB.articles);
+  const l = nvRessemblants(e);
   if (!l.length) return '';
   return '<div class="db-alerte"><b>Tu as peut-être déjà cet article dans ton stock.</b>' +
     '<ul class="lt-pieces lt-liens">' + l.map(a => lignePieceLot(a, '<span class="lt-prix">' + esc(euros(a.prixAffiche)) + '</span>').replace('<li class="lt-p">', '<li class="lt-p" data-act="fiche" data-id="' + esc(a.id) + '">')).join('') + '</ul>' +
-    '<div class="cn-mini">Si c’est un deuxième exemplaire, tu peux l’enregistrer.</div></div>';
+    '<div class="cn-mini">Tu pourras comparer les fiches au moment d’enregistrer.</div></div>';
+}
+/* Comparaison (v9.4) : « Enregistrer » l'ouvre tant qu'un article ressemblant n'est pas tranche, un a la fois. */
+function nvComparer(e, l) {
+  const a = l[0], c = contenantDe(a.contenantId), u = urlMini(a), ph = e.photos && e.photos[0];
+  const lignes = (x, plus) => '<div class="lt-t">' + esc(x.titre || '(sans titre)') + '</div><div class="cn-mini">' +
+    plus.concat([x.couleur, x.etat, x.matiere, x.genre]).filter(Boolean).map(esc).join('<br>') + '</div>' + (x.description ? '<div class="cn-mini db-desc">' + esc(x.description) + '</div>' : '');
+  return '<div class="nv-tete"><button class="cn-btn-icone" data-act="nvCompRetour" aria-label="Retour à l’annonce">' + ico('retour') + '</button><h1 class="cn-titre-page">Le même article ?</h1></div>' +
+    '<div class="lt"><section class="lt-carte db-comparer"><div class="cn-surtitre">' + esc([a.marque, a.taille].join(' · ')) + (l.length > 1 ? ' · encore ' + l.length + ' à comparer' : '') + '</div>' +
+    /* Les reponses sous la question : toujours a l'ecran, quelle que soit la longueur des fiches. */
+    '<div class="db-choix"><button class="cn-btn-secondaire" data-act="nvMeme" data-id="' + esc(a.id) + '">C’est le même</button>' +
+    '<button class="cn-btn-secondaire" data-act="nvDistinct" data-id="' + esc(a.id) + '">J’en ai deux</button></div><div class="db-paire">' +
+    '<div class="db-art"><div class="cn-etiquette">Nouveau</div><div>' + (ph ? '<img class="db-photo" src="' + esc(ph.grande || ph.vignette) + '" alt="Photo du nouvel article">' : '<div class="db-photo cn-mini">pas de photo</div>') +
+    lignes(e, [euros(lireEuros(e.prixAffiche) || 0)]) + '</div></div>' +
+    '<div class="db-art"><div class="cn-etiquette">Déjà en stock</div><div class="db-voir" data-act="fiche" data-id="' + esc(a.id) + '">' + (u ? '<img class="db-photo" src="' + esc(u) + '" alt="Photo de l’article ' + esc(a.ref) + '">' : '<div class="db-photo cn-mini">pas de photo</div>') +
+    lignes(a, [a.ref + ' · ' + euros(a.prixAffiche), 'En ligne le ' + dateLisible(a.enLigneDepuis), c ? 'Contenant ' + numeroAffiche(c.numero) : 'À ranger']) + '</div>' +
+    '<button class="cn-btn-lien" data-act="fiche" data-id="' + esc(a.id) + '">Voir la fiche</button>' +
+    (a.lienVinted ? '<a class="cn-btn-lien" href="' + esc(a.lienVinted) + '" target="_blank" rel="noopener noreferrer">Voir sur Vinted</a>' : '') + '</div></div>' +
+    '</section></div>';
 }
 function nvFin(e) {
   if (!e.annonce || e.edition && e.enCours) return '';
@@ -5538,10 +5754,11 @@ FEUILLES.nouvel = {
       deposantId: deposantDe(S().dernierDeposantId) && !deposantDe(S().dernierDeposantId).archive ? S().dernierDeposantId : '',
       prixAchat: '', aideTotal: '', aideNb: '', texte: '', erreur: '', erreurD: '', erreurF: '', enCours: false, ia: null, photos: [], photosLues: false, phase: '', dictee: false,
       titre: '', description: '', categorie: '', taille: '', genre: '', etat: '', marque: '', couleur: '', matiere: '',
-      prixAffiche: '', prixApplique: 0, contenantId: '', contenantChoisi: false, enLigneDepuis: aujourdhui(), annonce: false, edition: false, fait: '', lien: '' });
+      prixAffiche: '', prixApplique: 0, contenantId: '', contenantChoisi: false, enLigneDepuis: aujourdhui(), annonce: false, edition: false, fait: '', lien: '', distincts: [], comparer: false });
   },
   corps: e => {
     if (e.fait) return nvFait(e);
+    if (e.comparer) { const l = nvRessemblants(e, 99); if (l.length) return nvComparer(e, l); e.comparer = false; }
     /* Les erreurs de la redaction (rediger) arrivent dans e.erreur : on les montre sous la description. */
     if (e.erreur) e.erreurD = e.erreur;
     e.erreur = '';
@@ -5575,6 +5792,7 @@ FEUILLES.nouvel = {
     }
   }
 };
+function nvHaut() { const s = haut(), bd = s && s.el.querySelector('.sh-bd'); if (bd) bd.scrollTop = 0; }
 /* Controles avant enregistrement, dans l'ordre des sections ; renvoie le message ou ''. */
 function nvErreurs(e) {
   if (e.nature === 'lot' && !(parseInt(e.nbPieces, 10) >= 2)) return 'Un lot compte au moins 2 pièces (01).';
@@ -5659,7 +5877,26 @@ function doublonsStock() {
   if (DOUBLONS_CALCULES.cle !== ECRITURES) { DOUBLONS_CALCULES.cle = ECRITURES; DOUBLONS_CALCULES.liste = doublonsPossibles(DB.articles, S().doublonsEtat.ignores); }
   return DOUBLONS_CALCULES.liste;
 }
-function carteDoublon(p) {
+const VENDUS_CALCULES = { cle: -1, liste: [] };
+function doublonsApresVente() {
+  if (VENDUS_CALCULES.cle !== ECRITURES) { VENDUS_CALCULES.cle = ECRITURES; VENDUS_CALCULES.liste = doublonsVendus(DB, S().doublonsEtat.ignores); }
+  return VENDUS_CALCULES.liste;
+}
+function carteVendu(p) {
+  const piece = (a, titre, detail, liens) => {
+    const u = urlMini(a), id = esc(a.id);
+    return '<div class="db-art"><div class="cn-etiquette">' + titre + '</div><div class="db-voir" data-act="fiche" data-id="' + id + '">' + (u ? '<img class="db-photo" src="' + esc(u) + '" alt="Photo de l’article ' + esc(a.ref) + '">' : '<div class="db-photo cn-mini">pas de photo</div>') +
+      '<div class="lt-t">' + esc(a.titre || '(sans titre)') + '</div><div class="cn-mini">' + detail.map(esc).join('<br>') + '</div></div>' + liens + '</div>';
+  };
+  const v = p.vendu, a = p.reste, c = contenantDe(a.contenantId);
+  return '<section class="lt-carte"><div class="cn-surtitre">' + esc([a.marque, a.taille].join(' · ')) + '</div>' +
+    '<div class="db-choix"><button class="cn-btn-secondaire" data-act="doublonRetirer" data-id="' + esc(a.id) + '" data-x="' + esc(v.id) + '">Retirer ' + esc(a.ref) + '</button>' +
+    '<button class="cn-btn-secondaire" data-act="doublonGarder" data-x="' + esc(p.cle) + '">Garder ' + esc(a.ref) + '</button></div>' +
+    '<div class="db-paire">' + piece(v, 'Vendu', [v.ref, 'Vendu le ' + dateLisible(p.le)], '') +
+    piece(a, 'Encore en ligne', [a.ref + ' · ' + euros(a.prixAffiche), 'En ligne le ' + dateLisible(a.enLigneDepuis), c ? 'Contenant ' + numeroAffiche(c.numero) : 'À ranger'],
+      a.lienVinted ? '<a class="cn-btn-lien" href="' + esc(a.lienVinted) + '" target="_blank" rel="noopener noreferrer">Voir sur Vinted</a>' : '') + '</div></section>';
+}
+function carteDoublon(p, gardee) {
   const piece = (a, autre) => {
     const u = urlMini(a), c = contenantDe(a.contenantId), id = esc(a.id);
     return '<div class="db-art"><div class="db-voir" data-act="fiche" data-id="' + id + '">' + (u ? '<img class="db-photo" src="' + esc(u) + '" alt="" loading="lazy" decoding="async">' : '<div class="db-photo cn-mini">pas de photo</div>') +
@@ -5668,22 +5905,136 @@ function carteDoublon(p) {
       '<button class="cn-btn-secondaire" data-act="doublonRetirer" data-id="' + id + '" data-x="' + esc(autre.id) + '">Retirer ' + esc(a.ref) + '</button></div>';
   };
   return '<section class="lt-carte"><div class="cn-surtitre">' + esc([p.a.marque, p.a.taille].join(' · ')) + '</div><div class="db-paire">' + piece(p.a, p.b) + piece(p.b, p.a) + '</div>' +
-    '<button class="cn-btn-principal db-garder" data-act="doublonGarder" data-x="' + esc(p.cle) + '">Garder les deux</button></section>';
+    (gardee ? '<button class="cn-btn-secondaire db-garder" data-act="doublonRemettre" data-x="' + esc(p.cle) + '">Vérifier à nouveau</button>'
+      : '<button class="cn-btn-principal db-garder" data-act="doublonGarder" data-x="' + esc(p.cle) + '">Garder les deux</button>') + '</section>';
+}
+/* Paires ecartees : repliees en bas de page, pour revenir sur un « Garder les deux » touche par erreur. */
+function pairesGardees(g, e) {
+  if (!g.length) return '';
+  return '<div class="cn-surtitre lt-st">Déjà vérifiés · ' + g.length + '</div>' + (e.gardees ? '<div class="lt-cartes">' + g.map(p => carteDoublon(p, true)).join('') + '</div>'
+    : '<button class="cn-btn-secondaire" data-act="doublonsGardees">Les revoir</button>');
 }
 FEUILLES.doublons = {
   titre: () => 'Doublons possibles',
-  init: e => { e.tout = false; },
+  init: e => { e.gardees = false; },
   corps: (e, s) => {
-    const l = doublonsStock(), forts = l.filter(p => p.note >= DOUBLON_PROBABLE), autres = l.filter(p => p.note < DOUBLON_PROBABLE);
+    const g = doublonsPossibles(DB.articles, S().doublonsEtat.ignores, true), l = doublonsStock(), forts = l.filter(p => p.note >= DOUBLON_PROBABLE), autres = l.filter(p => p.note < DOUBLON_PROBABLE);
     let h = '<div class="nv-tete">' + (s && s.page ? '<button class="cn-btn-icone" data-act="fermer" aria-label="Retour">' + ico('retour') + '</button>' : '') + '<h1 class="cn-titre-page">Doublons possibles</h1></div><div class="lt">';
-    if (!l.length) return h + videDA('Aucun doublon possible', 'L’appli compare la marque, la taille, la catégorie, la couleur et le titre de tes articles en stock.') + '</div>';
-    h += '<p class="cn-petit">Ces articles se ressemblent. Regarde combien tu en as : si tu n’en as qu’un, retire une des deux annonces, ici et sur Vinted. Si ce sont deux articles, garde les deux.</p>';
-    if (forts.length) h += '<div class="cn-surtitre lt-st">Très ressemblants · ' + forts.length + '</div><div class="lt-cartes">' + forts.map(carteDoublon).join('') + '</div>';
-    if (autres.length) h += '<div class="cn-surtitre lt-st">Moins probables · ' + autres.length + '</div>' + (e.tout || !forts.length ? '<div class="lt-cartes">' + autres.map(carteDoublon).join('') + '</div>'
-      : '<button class="cn-btn-secondaire" data-act="doublonsTout">Les afficher</button>');
-    return h + '</div>';
+    const vd = doublonsApresVente();
+    if (vd.length) h += '<div class="cn-surtitre lt-st">Déjà vendus ? · ' + vd.length + '</div><p class="cn-petit">Un article semblable est vendu. Si tu n’en avais qu’un, retire l’autre annonce, ici et sur Vinted. S’il t’en reste un, garde-la.</p><div class="lt-cartes">' + vd.map(carteVendu).join('') + '</div>';
+    if (!l.length && vd.length) return h + pairesGardees(g, e) + '</div>';
+    if (!l.length) return h + videDA('Aucun doublon possible', 'L’appli compare la marque, la taille, la catégorie, la couleur et le titre de tes articles en stock.') + pairesGardees(g, e) + '</div>';
+    h += '<p class="cn-petit' + (vd.length ? ' lt-st' : '') + '">Ces articles se ressemblent. Regarde combien tu en as : si tu n’en as qu’un, retire une des deux annonces, ici et sur Vinted. Si ce sont deux articles, garde les deux : l’appli ne te reposera plus la question.</p>';
+    if (forts.length) h += '<div class="cn-surtitre lt-st">Très ressemblants · ' + forts.length + '</div><div class="lt-cartes">' + forts.map(p => carteDoublon(p)).join('') + '</div>';
+    if (autres.length) h += '<div class="cn-surtitre lt-st">Moins probables · ' + autres.length + '</div>' + '<div class="lt-cartes">' + autres.map(p => carteDoublon(p)).join('') + '</div>';
+    return h + pairesGardees(g, e) + '</div>';
   }
 };
+/* ---- Recherche par photo (v9.0, cahier 6.12). Lecture par l'assistant, classement dans le bloc metier.
+   Les photos vivent dans la page ouverte et partent avec elle. e.lu : lecture ; e.sans : criteres enleves. */
+const TRAITS_CALCULES = { cle: -1, liste: [] };
+function traitsStock() {
+  if (TRAITS_CALCULES.cle !== ECRITURES) { TRAITS_CALCULES.cle = ECRITURES; TRAITS_CALCULES.liste = DB.articles.map(traitsRecherche); }
+  return TRAITS_CALCULES.liste;
+}
+function lectureActive(e) {
+  const l = e.lu, garde = (k, v) => e.sans[k] ? (Array.isArray(v) ? [] : '') : v;
+  return { type: garde('type', l.type), categorie: e.categorie, taille: e.taille, couleurs: l.couleurs.filter(c => !e.sans['c:' + c]), motif: garde('motif', l.motif),
+    manches: garde('manches', l.manches), texte: garde('texte', l.texte), marque: garde('marque', l.marque), mots: l.mots.filter(m => !e.sans['m:' + m]) };
+}
+function rpPuces(e) {
+  const l = e.lu, p = [];
+  if (l.type) p.push(['type', l.type]);
+  l.couleurs.forEach(c => p.push(['c:' + c, c]));
+  if (l.marque) p.push(['marque', l.marque]);
+  if (l.motif) p.push(['motif', l.motif]);
+  if (l.manches) p.push(['manches', MANCHES[l.manches]]);
+  if (l.texte) p.push(['texte', '« ' + l.texte + ' »']);
+  l.mots.forEach(m => p.push(['m:' + m, m]));
+  return p.length ? '<div class="rp-puces">' + p.map(x => '<button class="rp-puce" data-act="rpPuce" data-x="' + esc(x[0]) + '" aria-pressed="' + !e.sans[x[0]] + '">' + esc(x[1]) + '</button>').join('') + '</div>' : '';
+}
+function rpLieu(a) {
+  if (a.statut === 'vendu') return 'Vendu';
+  if (a.statut === 'retire') return 'Retiré';
+  const c = contenantDe(a.contenantId);
+  return c ? 'Contenant ' + numeroAffiche(c.numero) : 'À ranger';
+}
+function rpArticle(a) {
+  const u = urlMini(a);
+  return '<button class="rp-art" data-act="fiche" data-id="' + esc(a.id) + '">' + (u ? '<img class="db-photo" src="' + esc(u) + '" alt="" loading="lazy" decoding="async">' : '<span class="db-photo rp-sans cn-mini">pas de photo</span>') +
+    '<span class="lt-t">' + esc(a.titre || '(sans titre)') + '</span><span class="cn-mini">' + esc([a.ref, a.taille, euros(prixLigne(a))].filter(Boolean).join(' · ')) + '</span><span class="cn-mini">' + esc(rpLieu(a)) + '</span></button>';
+}
+function rpLigne(a, sous) { return lignePieceLot(a, '<span class="lt-prix">' + esc(euros(prixLigne(a))) + '</span>', sous).replace('<li class="lt-p">', '<li class="lt-p" data-act="fiche" data-id="' + esc(a.id) + '">'); }
+function rpResultats(e) {
+  const l = lectureActive(e), L = S().listes;
+  let h = '<div class="cn-surtitre lt-st">' + (e.vide ? 'À remplir' : 'Ce que ' + esc(nomAssociee(S())) + ' a vu') + '</div>';
+  if (e.vide) h += '<div class="note">Je ne vois pas bien le vêtement. Choisis la catégorie et la taille, ou reprends la photo.</div>';
+  if (e.lu.nombre > 1) h += '<div class="note">Il y a plusieurs vêtements sur la photo. Photographie un seul vêtement à la fois, le résultat sera plus sûr.</div>';
+  h += rpPuces(e) + (e.vide ? '' : '<div class="cn-mini lt-aide">Quelque chose est faux ? Touche-le pour l’enlever.</div>');
+  h += '<div class="rp-listes"><label class="cn-champ"><span>Catégorie</span>' + selectListe('categorie', L.categories, e.categorie, 'Toutes') + '</label>' +
+    '<label class="cn-champ"><span>Taille</span>' + selectListe('taille', L.tailles, e.taille, 'Toutes') + '</label></div>' +
+    '<button class="lp-case rp-aussi" data-act="rpAussi" role="checkbox" aria-checked="' + !!e.aussi + '"><span class="dep-coche" aria-checked="' + !!e.aussi + '"></span>Aussi les vendus et les retirés</button>';
+  if (lectureVide(l)) return h;
+  const r = chercherParLecture(l, traitsStock(), e.aussi), montres = r.articles.slice(0, e.n);
+  if (montres.length) {
+    h += '<div class="cn-surtitre lt-st">Les plus ressemblants</div>';
+    h += MINI.size ? '<div class="rp-grille">' + montres.map(rpArticle).join('') + '</div>'
+      : '<ul class="lt-pieces lt-liens">' + montres.map(a => rpLigne(a, [a.ref, a.taille, rpLieu(a)].filter(Boolean).join(' · '))).join('') + '</ul>' +
+        '<div class="cn-mini lt-aide">Aucune petite photo sur cet appareil. Pour en avoir, importe dans les réglages une sauvegarde faite sur l’appareil qui les a.</div>';
+    if (r.articles.length > e.n) h += '<button class="cn-btn-secondaire" data-act="rpSuite">Voir la suite</button>';
+  } else if (!r.lots.length) h += videDA('Rien trouvé', 'Enlève un critère, ou change la catégorie ou la taille.');
+  if (r.lots.length) h += '<div class="cn-surtitre lt-st">Peut-être dans un lot</div><ul class="lt-pieces lt-liens">' + r.lots.map(a => {
+    const lot = a.statut === 'regroupe' ? DB.articles.find(x => (x.composants || []).indexOf(a.id) >= 0) : null;
+    return rpLigne(a, a.ref + (lot ? ' · dans le lot ' + lot.ref : a.nature === 'lot' ? ' · lot de ' + a.nbPieces : ''));
+  }).join('') + '</ul>';
+  return h + '<div class="rp-ajout"><div class="cn-petit">Il n’est pas dans la liste ?</div><button class="cn-btn-secondaire" data-act="rpAjouter">Ajouter cet article</button></div>';
+}
+FEUILLES.photoRecherche = {
+  titre: () => 'Chercher par photo',
+  init: e => { Object.assign(e, { photos: [], photosLues: false, enCours: false, attente: 0, annuler: false, erreur: '', lu: null, vide: false, sans: {}, categorie: '', taille: '', aussi: false, n: RECHERCHE_PAS }); },
+  corps: (e, s) => {
+    let h = '<div class="nv-tete">' + (s && s.page ? '<button class="cn-btn-icone" data-act="fermer" aria-label="Retour">' + ico('retour') + '</button>' : '') + '<h1 class="cn-titre-page">Chercher par photo</h1></div><div class="lt">';
+    if (!S().apiKey) return h + '<div class="note">' + esc(nomAssociee(S())) + ' a besoin de la clé Groq pour regarder une photo : ajoute-la dans les réglages. Sans elle, cherche avec la marque ou la taille.</div>' +
+      '<div class="rp-boutons"><button class="cn-btn-principal" data-act="rpEcrire">Chercher avec des mots</button><button class="cn-btn-secondaire" data-act="rpReglages">Ouvrir les réglages</button></div></div>';
+    if (!e.lu) h += '<p class="cn-petit">Photographie le vêtement à plat, puis son étiquette : avec la marque et la taille, l’appli le trouve bien plus vite.</p>';
+    h += '<div class="photos rp-photos">' + e.photos.map((p, i) => '<div class="vignette"><img src="' + esc(p.vignette) + '" alt="Photo ' + (i + 1) + '">' +
+      (e.enCours ? '' : '<button class="lien" data-act="photoRetirer" data-i="' + i + '" aria-label="Retirer la photo ' + (i + 1) + '">' + ico('fermer') + '</button>') + '</div>').join('') +
+      (e.photos.length < MAX_PHOTOS && !e.enCours ? '<button class="cn-btn-secondaire" data-act="photoAjouter">' + ico('photo') + ' ' + (e.photos.length ? 'Ajouter l’étiquette' : 'Prendre ou choisir une photo') + '</button>' : '') + '</div>';
+    h += erreurHtml(e.erreur);
+    if (e.enCours) h += noteAssistant(e, 'regarde la photo…');
+    else if (e.photos.length && !e.photosLues) h += '<button class="cn-btn-principal rp-ok" data-act="rpChercher">' + (e.erreur ? 'Réessayer' : e.lu ? 'Chercher à nouveau' : 'Chercher') + '</button>';
+    if (e.lu && !e.enCours) h += rpResultats(e);
+    return h + '</div>';
+  },
+  saisie: (s, k, el, ev) => { if (ev === 'change') { s.etat.n = RECHERCHE_PAS; redessiner(); } }
+};
+/* Les messages de groqAppel parlent de l'annonce a remplir : ici, l'autre moyen est la recherche ecrite. */
+function erreurRecherche(err) {
+  const nom = nomAssociee(S()), type = err && err.type;
+  if (type === 'reseau') return 'Pas de connexion internet. Tu peux chercher avec la référence, la marque ou la taille.';
+  if (type === 'json') return nom + ' n’a pas réussi à lire la photo. Réessaie, ou prends-la avec plus de lumière.';
+  if (type === 'cle') return 'La clé Groq est refusée. Vérifie-la dans les réglages.';
+  if (type === 'quota') {
+    const v = S().verrous[modeleDe('vision')];
+    return nom + (v && v.parJour ? ' a atteint sa limite du jour. Retour demain ; en attendant, cherche avec la marque ou la taille.'
+      : ' fait une pause. Réessaie dans ' + Math.max(1, err.secondes || 60) + ' s, ou cherche avec la marque ou la taille.');
+  }
+  return nom + ' ne répond pas. Réessaie, ou cherche avec la marque ou la taille.';
+}
+async function chercherPhoto() {
+  const s = haut(), e = s.etat;
+  if (e.enCours || !e.photos.length) return;
+  e.enCours = true; e.erreur = ''; redessiner();
+  try {
+    const r = await envoyerAvecAttente(s, () => ({ body: construireDemandeRecherche(e) }), 'recherche photo');
+    if (r) {
+      const l = validerLecture(r.brut, S().listes, marquesConnues());
+      Object.assign(e, { lu: l, vide: lectureVide(l), photosLues: true, sans: {}, categorie: l.categorie, taille: l.taille, n: RECHERCHE_PAS });
+    } else if (haut() === s) toast('Recherche annulée');
+  } catch (err) { e.erreur = erreurRecherche(err); }
+  e.enCours = false;
+  if (haut() === s) redessiner();
+}
 /* Composer ou modifier un lot : retirer une piece, en ajouter une du meme groupe. */
 FEUILLES.lotModifier = {
   titre: () => 'Composer le lot',
@@ -6004,7 +6355,8 @@ FEUILLES.venteFaite = {
     const groupes = {};
     v.articleIds.map(articleDe).filter(Boolean).forEach(a => { const k = contenantDe(a.contenantId) ? a.contenantId : ''; (groupes[k] = groupes[k] || []).push(a); });
     const cles = Object.keys(groupes).sort((x, y) => x === '' ? 1 : y === '' ? -1 : comparerNumeros(contenantDe(x), contenantDe(y)));
-    return cles.map(k => {
+    const vd = doublonsApresVente().filter(p => p.venteId === v.id);
+    return (vd.length ? '<div class="db-alerte vf-alerte"><b>' + (vd.length > 1 ? 'Des articles semblables sont encore en ligne.' : 'Un article semblable est encore en ligne.') + '</b><div class="cn-mini">Si tu n’en avais qu’un, retire l’autre annonce maintenant, ici et sur Vinted. S’il t’en reste un, garde-la.</div></div><div class="lt-cartes vf-cartes">' + vd.map(carteVendu).join('') + '</div>' : '') + cles.map(k => {
       const c = contenantDe(k);
       return '<div class="prendre"><small>À prendre dans :</small><b>' + (c ? 'contenant ' + esc(numeroAffiche(c.numero)) : 'contenant inconnu') + '</b></div>' +
         '<ul class="liste carte">' + groupes[k].map(a => '<li><span class="ref">' + esc(a.ref) + '</span>' + imgMini(a) + '<div class="grow">' + esc(a.titre) + '<div class="petit doux">' + esc(a.taille) + '</div></div></li>').join('') + '</ul>';
@@ -6835,6 +7187,8 @@ function synchroniser() {
       await assurerBloc();
       if (SYN().aNettoyer) await nettoyerAncienne();
       await copieDuJour();
+      /* Apres la reception seulement : avant, ces fiches changees ici feraient de faux conflits. */
+      reprendreIgnores(DB);
       SY.horsLigne = false; SYN().synchroLe = Date.now(); save(true);
       apresReception(bilan);
     } catch (e) { traiterErreurSync(e); }
@@ -7573,14 +7927,32 @@ const ACTIONS = {
   /* Lots (v7.0) */
   lots: () => ouvrir('lots'),
   doublons: () => ouvrir('doublons'),
-  doublonsTout: () => { haut().etat.tout = true; redessiner(); },
-  doublonGarder: el => { S().doublonsEtat.ignores = S().doublonsEtat.ignores.concat([el.dataset.x]).slice(-DOUBLONS_IGNORES_MAX); save(); redessiner(); toast('Les deux sont gardés'); },
+  photoRecherche: () => ouvrir('photoRecherche'),
+  rpChercher: () => { chercherPhoto(); },
+  rpPuce: el => { const e = haut().etat, k = el.dataset.x; if (e.sans[k]) delete e.sans[k]; else e.sans[k] = 1; e.n = RECHERCHE_PAS; redessiner(); },
+  rpAussi: () => { const e = haut().etat; e.aussi = !e.aussi; e.n = RECHERCHE_PAS; redessiner(); },
+  rpSuite: () => { haut().etat.n += RECHERCHE_PAS; redessiner(); },
+  rpEcrire: () => { fermerTout(); const i = $(ONGLET === 'inventaire' ? '#rechStock' : '#rech'); if (i) i.focus(); },
+  rpReglages: () => { fermer(1); CLIC_DANS_FEUILLE = false; ouvrir('reglages'); },
+  rpAjouter: () => { const ph = haut().etat.photos; fermer(1); CLIC_DANS_FEUILLE = false; ouvrir('nouvel').etat.photos = ph; redessiner(); },
+  doublonsGardees: () => { haut().etat.gardees = true; redessiner(); },
+  doublonGarder: el => {
+    const p = el.dataset.x.split('|').map(articleDe);
+    if (p[0] && p[1]) { marquerDistincts(p[0], p[1]); if (save()) toast('C’est retenu : cette paire ne te sera plus signalée'); }
+    redessiner();
+  },
+  doublonRemettre: el => {
+    const p = el.dataset.x.split('|').map(articleDe);
+    S().doublonsEtat.ignores = S().doublonsEtat.ignores.filter(k => k !== el.dataset.x);
+    if (p[0] && p[1]) oublierDistincts(p[0], p[1]);
+    save(); redessiner(); toast('La paire est de nouveau à vérifier');
+  },
   /* Le retrait garde l'article dans l'appli : sa fiche permet de l'annuler. */
   doublonRetirer: el => {
     const a = articleDe(el.dataset.id), b = articleDe(el.dataset.x);
     if (!a || a.statut !== 'en_stock') return redessiner();
-    if (!confirm('Retirer ' + a.ref + ' du stock ?' + (b ? ' ' + b.ref + ' reste en vente.' : '') + ' Pense à supprimer aussi l’annonce ' + a.ref + ' sur Vinted.')) return;
-    Object.assign(a, { statut: 'retire', retraitMotif: MOTIF_DOUBLON, retraitPrecision: b ? 'gardé : ' + b.ref : '', retireLe: aujourdhui() });
+    if (!confirm('Retirer ' + a.ref + ' du stock ?' + (b ? ' ' + b.ref + (b.statut === 'en_stock' ? ' reste en vente.' : ' est vendu.') : '') + ' Pense à supprimer aussi l’annonce ' + a.ref + ' sur Vinted.')) return;
+    Object.assign(a, { statut: 'retire', retraitMotif: MOTIF_DOUBLON, retraitPrecision: b ? (b.statut === 'en_stock' ? 'gardé : ' : 'vendu : ') + b.ref : '', retireLe: aujourdhui() });
     save(); const ml = apresSortiePieces([a.id]); redessiner(); toast(ml || a.ref + ' est retiré. Supprime aussi son annonce sur Vinted.', 5000);
   },
   lotsPlusTard: () => { S().lotsEtat.plusTardJusqua = Date.now() + JOURS_PLUS_TARD * 86400000; save(); rendreVues(); toast('D’accord, on en reparle dans une semaine'); },
@@ -7768,13 +8140,25 @@ const ACTIONS = {
     const e = haut().etat;
     e.erreurF = nvErreurs(e);
     if (e.erreurF) return redessiner();
+    if (nvRessemblants(e).length) { e.comparer = true; redessiner(); return nvHaut(); }
+    e.comparer = false;
     e.contenantId = nvContenantId(e);
-    const a = creerArticle(e, false);
+    const a = creerArticle(e, false), autres = e.distincts.map(articleDe).filter(Boolean);
+    if (autres.length) { autres.forEach(b => marquerDistincts(a, b)); save(); }
     if (e.photos && e.photos[0]) miniGarder(a.id, e.photos[0].mini);
     e.fait = a.id;
     copier(texteAnnonce(a), 'Annonce');
     redessiner();
-    const bd = haut().el.querySelector('.sh-bd'); if (bd) bd.scrollTop = 0;
+    nvHaut();
+  },
+  nvCompRetour: () => { haut().etat.comparer = false; redessiner(); nvHaut(); },
+  nvDistinct: el => { const e = haut().etat; if (e.distincts.indexOf(el.dataset.id) < 0) e.distincts.push(el.dataset.id); ACTIONS.nvEnregistrer(); },
+  nvMeme: el => {
+    const b = articleDe(el.dataset.id);
+    if (!b) return redessiner();
+    if (!confirm('Ne pas ajouter ce nouvel article ? ' + b.ref + ' reste dans ton stock, ce que tu viens d’écrire est effacé.')) return;
+    fermer(1); CLIC_DANS_FEUILLE = false; ouvrir('fiche', { id: b.id });
+    toast('Rien n’a été ajouté : voici l’article que tu as déjà', 4000);
   },
   nouvelIA: () => rediger(false),
   dicteeDemarrer: el => dicteeDemarrer(el.dataset.cible === 'asso' ? ASSO_CIBLE : null),
@@ -7917,7 +8301,10 @@ const ACTIONS = {
     });
     DB.ventes.push(v); save();
     const ml = apresSortiePieces(v.articleIds);
-    if (v.articleIds.length === 1) {
+    /* v9.5 : une autre annonce a peut-etre le meme article ; l'ecran de la vente le montre, meme pour un seul article. */
+    const semblable = doublonsApresVente().some(p => p.venteId === v.id);
+    if (v.articleIds.length === 1 && semblable) { fermer(1); ouvrir('venteFaite', { venteId: v.id }); if (ml) toast(ml, 5000); }
+    else if (v.articleIds.length === 1) {
       /* Un seul article : on revient a ce qu'il y avait dessous (la fiche, avec son bandeau). */
       const c = contenantDe(articleDe(v.articleIds[0]).contenantId);
       fermer(1); toast(ml || (c ? 'Vendu. Contenant ' + numeroAffiche(c.numero) + '.' : 'Vendu.'), ml ? 5000 : 4000);
@@ -8275,7 +8662,7 @@ $('#fichierPhoto').addEventListener('change', async ev => {
   const f = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   const s = haut();
-  if (!f || !s || s.type !== 'nouvel' || s.etat.photos.length >= MAX_PHOTOS) return;
+  if (!f || !s || (s.type !== 'nouvel' && s.type !== 'photoRecherche') || s.etat.photos.length >= MAX_PHOTOS) return;
   try {
     const img = await chargerImage(f);
     /* 1024 px : la definition suffit a lire une etiquette, et le cout en jetons du modele
@@ -8294,6 +8681,7 @@ DB = chargerBase();
    dans la file). Le premier passage a lieu a l'ouverture ; puis au retour dans l'appli, au retour
    du reseau, et 3 s apres chaque changement. */
 if (SYN().actif) SY.memo = instantaneSync(DB);
+else if (reprendreIgnores(DB)) save(true);
 window.addEventListener('online', () => { SY.horsLigne = false; synchroniser(); });
 
 /* Manifeste genere a la volee (Android et Chrome ; iOS lit les balises apple-*). */
