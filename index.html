@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9HrppQalUgtfVme0zwMnTeN8MOJ009vTWw2y+wc8/fo='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RiinlJXLAHiWUT2RlyGAvnQc3d5dtwW2Jaar0ew3rqo='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v7.4</title>
+<title>Chez Nini v7.5</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1142,11 +1142,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '7.4';
+const VERSION = '7.5';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '7.5', titre: 'La liste reste où tu es',
+    texte: 'Quand tu choisis plusieurs articles dans ton stock, la liste ne remonte plus toute seule en haut à chaque article touché, que tu tiennes ton iPad debout ou que tu sois sur ton téléphone.' },
   { v: '7.4', titre: 'L’assistant porte son nom partout',
     texte: 'Le nom que tu as choisi pour l’assistant dans les réglages s’affiche maintenant aussi quand tu ajoutes un article ou prépares un lot. C’est bien le même assistant qui écrit tes annonces et qui te conseille.' },
   { v: '7.3', titre: 'Tes articles en photo',
@@ -4140,6 +4142,14 @@ function rendreVues() {
    redessin et remise apres ; la hauteur disponible part du haut de la grille. */
 function lireDefil(box) { const m = {}; box.querySelectorAll('[data-defil]').forEach(e => { m[e.dataset.defil] = e.scrollTop; }); return m; }
 function remettreDefil(box, m) { box.querySelectorAll('[data-defil]').forEach(e => { if (m[e.dataset.defil]) e.scrollTop = m[e.dataset.defil]; }); }
+/* Une seule colonne (portrait, telephone) : c'est le corps qui defile (v7.5). Avec les regles
+   @container, WebKit mesure d'abord `main` avec un contenu neuf encore vide : la page raccourcit
+   un instant et le defilement retombe a 0. Toute vue se redessine donc par ici. */
+function poserVue(box, html) {
+  const y = document.body.scrollTop;
+  box.innerHTML = html;
+  if (y && document.body.scrollTop !== y) document.body.scrollTop = y;  /* la lecture force la mise en page complete */
+}
 function enHaut() { document.body.scrollTop = 0; }
 function majHauteurColonnes() {
   const el = $('.vue:not(.hidden) .accueil, .vue:not(.hidden) .stock');
@@ -4266,7 +4276,7 @@ function rendreAccueil() {
   if (ventes.length) h += '<section class="acc-ventes"><div class="cn-surtitre acc-st">Dernières ventes</div><ul class="acc-liste">' + ventes.map(a => ligneAccueil(a, true)).join('') + '</ul></section>';
 
   const defil = lireDefil(box);
-  box.innerHTML = h + '</div></div>';
+  poserVue(box, h + '</div></div>');
   remettreDefil(box, defil);
   afficherResultats(false);
   if (motDuJourAFaire()) demanderMotDuJour();
@@ -4421,7 +4431,7 @@ function rendreGrilleStock() {
   h += '</div><div class="st-detail" data-defil="d">' + (q ? detailRecherche(q, rechercher(q, DB.articles.filter(garde), MAX_RECH_STOCK).resultats) : montre ? detailStock(montre, parC[montre] || []) : '') + '</div></div>';
   if (!DB.articles.length && actifs.length) h += '<div class="acc-vide"><div class="cn-titre-bloc">Aucun article pour l’instant</div><div class="cn-petit">Ajoute ton premier article, il apparaîtra ici.</div></div>';
   const defil = lireDefil(box);
-  box.innerHTML = h;
+  poserVue(box, h);
   remettreDefil(box, defil);
   majHauteurColonnes();
 }
@@ -4432,7 +4442,7 @@ function rendreVentes() {
   const box = $('#v-ventes');
   let h = '<div class="vt-tete"><h1 class="cn-titre-page">Ventes</h1><div class="cn-segments vt-vue">' +
     [['stats', 'Chiffres'], ['colis', 'Colis']].map(x => '<button data-act="ventesVue" data-v="' + x[0] + '" aria-pressed="' + (VTS.vue === x[0]) + '">' + x[1] + '</button>').join('') + '</div></div>';
-  box.innerHTML = h + (VTS.vue === 'colis' ? listeColis() : vueStats());
+  poserVue(box, h + (VTS.vue === 'colis' ? listeColis() : vueStats()));
 }
 function listeColis() {
   const l = DB.ventes.slice().sort((a, b) => b.creeLe - a.creeLe);
@@ -4576,7 +4586,7 @@ function rendreDepot() {
   if (arch.length) h += '<details class="st-archives"' + (arch.some(d => d.id === montre) ? ' open' : '') + '><summary class="cn-surtitre">Déposants archivés (' + arch.length + ')</summary><ul class="st-liste">' + arch.map(ligne).join('') + '</ul></details>';
   h += '</div><div class="st-detail" data-defil="d">' + (montre ? detailDepot(deposantDe(montre)) : '') + '</div></div>';
   const defil = lireDefil(box);
-  box.innerHTML = h;
+  poserVue(box, h);
   remettreDefil(box, defil);
 }
 function detailDepot(d) {
@@ -4866,7 +4876,7 @@ function rendreAssociee() {
     ? '<button class="cn-btn-secondaire nv-dicte-on" data-act="dicteeStop">' + ico('stop') + 'Arrêter</button><span id="duree-dictee" class="nv-duree">' + formatDuree(0) + ' / ' + formatDuree(DUREE_MAX_DICTEE) + '</span><button class="cn-btn-lien" data-act="dicteeAnnuler">Annuler</button>'
     : '<button class="cn-btn-secondaire" data-act="dicteeDemarrer" data-cible="asso"' + (S().apiKey && !ASSO.enCours ? '' : ' disabled') + '>' + ico('micro') + 'Dicter</button>';
   h += '<button class="cn-btn-principal" data-act="assoEnvoyer"' + (S().apiKey && !ASSO.enCours && !ASSO.dictee ? '' : ' disabled') + '>Envoyer</button></div></div>' + zoneVinted();
-  box.innerHTML = h + '</div>';
+  poserVue(box, h + '</div>');
   if (ASSO.defiler) { ASSO.defiler = false; requestAnimationFrame(() => { document.body.scrollTop = document.body.scrollHeight; }); }
 }
 
