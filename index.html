@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vuVvuHu9vW+a8h5SWl219R8mToWLAAPh14uW3ROa3HE='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cwyIQkvIYtIZJdal9XbwmVXJ3rUMkvCpCdlBj3rEz7w='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v9.6</title>
+<title>Chez Nini v9.8</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -704,6 +704,7 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 .fi-st { margin-top: 18px; }
 .fi-deplacer { margin-top: 18px; display: none; }
 .fi-d { padding: 18px var(--cn-marge) 0; display: flex; flex-direction: column; gap: 14px; }
+.fi-origine { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 14px; }
 .fi-d { max-width: calc(680px + 2 * var(--cn-marge)); }  
 .fi-titre { margin: 0; }
 .fi-det { color: var(--cn-encre-2); margin-top: -8px; }
@@ -723,11 +724,11 @@ button.cn-action { width: 100%; margin: 24px 0 0; text-align: left; }
 .fi-seul { padding: calc(18px + var(--cn-festons)) var(--cn-marge); }
 
 @media (min-width: 1024px) {
-  .fiche { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 24px; align-items: start; }
-  .fiche .fi-hero { position: sticky; top: 0; padding-top: 18px; min-height: calc(100dvh - var(--cn-auvent) - env(safe-area-inset-top, 0px) - var(--cn-festons) - 64px); }
-  .fi-deplacer { display: block; margin-top: auto; padding-top: 24px; }
-  .fi-compact { display: none; }
-  .fi-d { padding: 0; max-width: none; }
+  .sheet.page .fiche { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 24px; align-items: start; }
+  .sheet.page .fiche .fi-hero { position: sticky; top: 0; padding-top: 18px; min-height: calc(100dvh - var(--cn-auvent) - env(safe-area-inset-top, 0px) - var(--cn-festons) - 64px); }
+  .sheet.page .fi-deplacer { display: block; margin-top: auto; padding-top: 24px; }
+  .sheet.page .fi-compact { display: none; }
+  .sheet.page .fi-d { padding: 0; max-width: none; }
 }
 
 
@@ -1180,11 +1181,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '9.6';
+const VERSION = '9.8';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '9.7', titre: 'Corrige l’origine d’un article',
+    texte: 'Tu t’es trompée entre don, achat et dépôt, ou de déposant ? Ouvre la fiche de l’article et touche « Corriger » à côté de l’origine. Ça marche aussi si l’article est déjà vendu : l’appli recalcule ce que tu dois à chacun.' },
   { v: '9.5', titre: 'Vendu ? Pense à l’autre annonce',
     texte: 'Quand tu vends un article qui en a peut-être un autre pareil en ligne, l’appli te le montre tout de suite. S’il n’y en avait qu’un, retire l’autre annonce avant que quelqu’un l’achète. S’il t’en reste un, garde-la : l’appli n’en parlera plus.' },
   { v: '9.4', titre: 'Compare avant d’enregistrer',
@@ -1788,6 +1791,28 @@ function soldeDeposant(deposantId, base) {
   return e.articles.reduce((s, a) => s + a.montantDu, 0) + e.regularisations.reduce((s, r) => s + r.montant, 0);
 }
 
+/* Corrige l'origine d'un article, quel que soit son statut (v9.7). o : { origine, deposant, prixAchat }.
+   Le taux reste fige tant que le deposant ne change pas ; un nouveau deposant fige SON taux du moment (4.1).
+   Vendu : la somme due est recalculee. Deja reglee : rien n'est efface, l'ancien deposant recoit une
+   regularisation negative (comme pour une vente annulee) et la nouvelle somme reste a verser.
+   Un lot compose entraine ses pieces : un lot n'a jamais qu'une origine (4.3). */
+/* Un lot defait garde la liste de ses anciennes pieces : elles sont libres, il ne les entraine plus. */
+function piecesEntrainees(base, a) {
+  return (a.composants || []).map(id => base.articles.find(x => x.id === id)).filter(x => x && (a.statut === 'a_publier' || x.lotId === a.id));
+}
+function origineChange(a, o) { return a.origine !== o.origine || (o.origine === 'depot' && a.deposantId !== o.deposant.id); }
+function corrigerOrigine(base, a, o, id, auj) {
+  const depot = o.origine === 'depot', change = origineChange(a, o), taux = !depot ? 0 : change ? o.deposant.taux : a.tauxReverse;
+  if (change && a.reglementId && a.montantDu > 0)
+    base.regularisations.push({ id: id, deposantId: a.deposantId, date: auj, montant: -a.montantDu, articleId: a.id, venteId: a.venteId || '', reglementId: '', demo: !!a.demo });
+  const pieces = piecesEntrainees(base, a);
+  const achat = o.origine === 'achat' ? o.prixAchat || 0 : 0, parts = repartirProrata(achat, pieces.map(x => x.prixAchat));
+  const poser = (x, prix) => Object.assign(x, { origine: o.origine, deposantId: depot ? o.deposant.id : '', tauxReverse: taux, prixAchat: prix });
+  poser(a, achat); pieces.forEach((x, i) => poser(x, parts[i]));
+  if (change && a.statut === 'vendu') Object.assign(a, { montantDu: depot ? montantDu(a.prixVente, taux) : 0, reglementId: '' });
+  return change;
+}
+
 /* ---- 4.7 Reglements, phase 2 (v3.2). Un reglement fige ses lignes a l'enregistrement :
    une vente annulee ensuite efface le prix de l'article, l'historique ne doit pas le perdre. */
 function titreCourt(t) { const x = String(t || '').replace(/\s+/g, ' ').trim(); return x.length > 42 ? x.slice(0, 41).trim() + '…' : x; }
@@ -1816,7 +1841,7 @@ function dateEnClair(iso) {
 }
 const MODE_EN_CLAIR = { 'Espèces': 'en espèces', 'Virement': 'par virement', 'Wero': 'par Wero', 'PayPal': 'par PayPal' };
 function ligneRecap(l) { return '• ' + l.ref + ' ' + l.titre + ' — vendu ' + euros(l.prixVente) + ' × ' + l.taux + ' % = ' + euros(l.montant); }
-function deductionRecap(x) { return '• Vente annulée' + (x.ref ? ' (réf. ' + x.ref + ')' : '') + ', déjà versée : ' + euros(x.montant); }
+function deductionRecap(x) { return '• Vente annulée ou corrigée' + (x.ref ? ' (réf. ' + x.ref + ')' : '') + ', déjà versée : ' + euros(x.montant); }
 /* Texte envoye au deposant apres un reglement. */
 function recapReglement(nom, r, base) {
   const dt = detailReglement(r, base);
@@ -4896,7 +4921,7 @@ function detailDepot(d) {
     h += '<ul class="dep-lignes">' +
       nr.articles.map(a => '<li>' + coche(a.id) + '<div class="grow" data-act="fiche" data-id="' + esc(a.id) + '"><div class="trunc">' + esc(a.titre || '(sans titre)') + '</div>' +
         '<div class="cn-mini">' + esc(a.ref + ' · ' + dateLongue(a.venduLe) + ' · vendu ' + euros(a.prixVente) + ' · ' + a.tauxReverse + ' %') + '</div></div><b class="dep-part">' + esc(euros(a.montantDu)) + '</b></li>').join('') +
-      nr.regularisations.map(x => { const a = articleDe(x.articleId); return '<li>' + coche(x.id) + '<div class="grow"><div class="trunc">Vente annulée' + (a ? ' · ' + esc(a.ref) : '') + '</div>' +
+      nr.regularisations.map(x => { const a = articleDe(x.articleId); return '<li>' + coche(x.id) + '<div class="grow"><div class="trunc">Vente annulée ou corrigée' + (a ? ' · ' + esc(a.ref) : '') + '</div>' +
         '<div class="cn-mini">' + esc(dateLongue(x.date)) + ' · déjà versée, à déduire</div></div><b class="dep-part">' + esc(euros(x.montant)) + '</b></li>'; }).join('') + '</ul>';
     const tot = nr.articles.filter(a => DEP.coches[a.id]).reduce((t2, a) => t2 + a.montantDu, 0) + nr.regularisations.filter(x => DEP.coches[x.id]).reduce((t2, x) => t2 + x.montant, 0);
     const n = nr.articles.filter(a => DEP.coches[a.id]).length + nr.regularisations.filter(x => DEP.coches[x.id]).length;
@@ -5010,7 +5035,7 @@ function selectContenant(cle, valeur) {
   return '<select data-k="' + cle + '">' + optionsHtml(l, valeur || '', 'Aucun (à ranger)') + '</select>';
 }
 function selectDeposant(cle, valeur) {
-  const l = deposantsActifs().map(d => ({ v: d.id, l: d.nom + ' (' + d.taux + ' %)' }));
+  const actuel = deposantDe(valeur), l = deposantsActifs().concat(actuel && actuel.archive ? [actuel] : []).map(d => ({ v: d.id, l: d.nom + ' (' + d.taux + ' %)' }));
   return '<select data-k="' + cle + '">' + optionsHtml(l, valeur || '', 'Choisir…') + '</select>';
 }
 function compteur(id, n) { return '<div class="compteur" id="' + id + '">' + n + ' caractère' + (n > 1 ? 's' : '') + '</div>'; }
@@ -5063,6 +5088,43 @@ function saisieAideAchat(s, k) {
     s.etat.prixAchat = centimesVersSaisie(Math.round(t / n));
     const i = s.el.querySelector('[data-k="prixAchat"]'); if (i) i.value = s.etat.prixAchat;
   }
+}
+/* Correction de l'origine (v9.7), commune a « Corriger » et a « Modifier ». */
+function origineSaisie(e) { return { origine: e.origine, deposant: e.origine === 'depot' ? deposantDe(e.deposantId) : null, prixAchat: e.origine === 'achat' ? lireEuros(e.prixAchat) || 0 : 0 }; }
+function etatOrigine(a) {
+  return { origine: a.origine, deposantId: a.deposantId, prixAchat: centimesVersSaisie(a.prixAchat), nature: a.nature, tauxFige: a.tauxReverse,
+    deposantInitial: a.deposantId, origineInitiale: a.origine, erreur: '' };
+}
+/* Une piece d'un lot ne change pas seule : le lot melangerait deux origines. */
+function blocageOrigine(a) {
+  const lot = lotDeLaPiece(a);
+  if (!lot) return '';
+  return lot.statut === 'a_publier' ? 'Cet article est dans le lot ' + lot.ref + ', en préparation. Pour changer son origine, abandonne d’abord ce lot.'
+    : 'Cet article fait partie du lot ' + lot.ref + '. Corrige l’origine sur la fiche du lot : elle changera pour toutes ses pièces.';
+}
+function corpsOrigine(a, e) {
+  const b = blocageOrigine(a);
+  if (b) return '<div class="note">' + esc(b) + '</div>';
+  let h = champsOrigine(e);
+  const o = origineSaisie(e);
+  const np = piecesEntrainees(DB, a).length;
+  if (np) h += '<div class="petit doux">Les ' + np + ' pièces du lot changent aussi.</div>';
+  if ((o.origine !== 'depot' || o.deposant) && a.statut === 'vendu' && origineChange(a, o)) {
+    const avant = deposantDe(a.deposantId), l = [];
+    if (a.reglementId && a.montantDu > 0) l.push(euros(a.montantDu) + ' déjà versés à ' + (avant ? avant.nom : 'l’ancien déposant') + ' seront déduits de son prochain règlement.');
+    else if (a.montantDu > 0) l.push('Tu ne devras plus ' + euros(a.montantDu) + ' à ' + (avant ? avant.nom : 'l’ancien déposant') + '.');
+    if (o.deposant) l.push('Tu devras ' + euros(montantDu(a.prixVente, o.deposant.taux)) + ' à ' + o.deposant.nom + '.');
+    if (l.length) h += '<div class="note"><b>Article vendu ' + esc(euros(a.prixVente)) + '.</b> ' + esc(l.join(' ')) + '</div>';
+  }
+  return h;
+}
+/* false : Neela a renonce. */
+function enregistrerOrigine(a, e) {
+  const o = origineSaisie(e), avant = deposantDe(a.deposantId);
+  if (a.reglementId && a.montantDu > 0 && origineChange(a, o) &&
+    !confirm('Tu as déjà versé ' + euros(a.montantDu) + ' à ' + (avant ? avant.nom : 'l’ancien déposant') + ' pour cet article. Cette somme sera déduite de son prochain règlement. Corriger ?')) return false;
+  corrigerOrigine(DB, a, o, uid(), aujourdhui());
+  return true;
 }
 /* Controle commun de l'origine. Renvoie un message d'erreur ou ''. */
 function erreurOrigine(e) {
@@ -5358,7 +5420,7 @@ FEUILLES.fiche = {
     const puce = a.origine === 'don' ? '<span class="cn-puce cn-puce--sauge">Don</span>'
       : a.origine === 'achat' ? '<span class="cn-puce cn-puce--peche">Achat · payé ' + esc(euros(a.prixAchat)) + '</span>'
       : '<span class="cn-puce cn-puce--ciel">' + esc('Dépôt · ' + (d ? d.nom : 'déposant inconnu') + ' · ' + a.tauxReverse + ' %') + '</span>';
-    h += '<div class="fi-lignes"><div class="cn-ligne"><span>Origine</span>' + puce + '</div>';
+    h += '<div class="fi-lignes"><div class="cn-ligne"><span>Origine</span><span class="fi-origine">' + puce + '<button class="cn-btn-lien" data-act="origine" data-id="' + id + '">Corriger</button></span></div>';
     if (a.origine === 'depot' && a.statut === 'vendu') h += '<div class="cn-ligne"><span>Part du déposant</span><span><b>' + esc(euros(a.montantDu)) + '</b> ' +
       (a.reglementId ? '<span class="cn-puce cn-puce--lavande">réglée</span>' : '<span class="cn-puce cn-puce--peche">à verser</span>') + '</span></div>';
     h += '<div class="cn-ligne"><span>Prix affiché</span><span class="cn-montant">' + esc(euros(a.prixAffiche)) + '</span></div>';
@@ -6243,14 +6305,24 @@ function ficheLot(a) {
 }
 
 /* ---- Modifier un article */
+FEUILLES.origine = {
+  titre: () => 'Origine',
+  init: e => { const a = articleDe(e.id); if (a) Object.assign(e, etatOrigine(a)); },
+  corps: e => {
+    const a = articleDe(e.id);
+    if (!a) return '<div class="note">Cet article n’existe plus.</div>';
+    return '<div class="petit doux">' + esc(a.ref + ' · ' + (a.titre || '(sans titre)')) + '</div>' + corpsOrigine(a, e) + erreurHtml(e.erreur) +
+      (blocageOrigine(a) ? '' : '<button class="btn large" data-act="origineEnregistrer">Enregistrer</button>');
+  },
+  saisie: (s, k, el, ev) => { saisieAideAchat(s, k); if (k === 'deposantId' && ev === 'change') redessiner(); }
+};
 FEUILLES.modifier = {
   titre: () => 'Modifier',
   init: e => {
     const a = articleDe(e.id);
-    ['titre', 'description', 'categorie', 'taille', 'genre', 'etat', 'marque', 'couleur', 'matiere', 'origine', 'deposantId', 'enLigneDepuis', 'lienVinted', 'notes', 'nature']
+    ['titre', 'description', 'categorie', 'taille', 'genre', 'etat', 'marque', 'couleur', 'matiere', 'enLigneDepuis', 'lienVinted', 'notes', 'nature']
       .forEach(k => { e[k] = a[k]; });
-    Object.assign(e, { nbPieces: String(a.nbPieces), prixAffiche: centimesVersSaisie(a.prixAffiche), prixAchat: centimesVersSaisie(a.prixAchat),
-      tauxFige: a.tauxReverse, deposantInitial: a.deposantId, origineInitiale: a.origine, erreur: '' });
+    Object.assign(e, etatOrigine(a), { nbPieces: String(a.nbPieces), prixAffiche: centimesVersSaisie(a.prixAffiche) });
   },
   corps: e => {
     const a = articleDe(e.id);
@@ -6261,9 +6333,7 @@ FEUILLES.modifier = {
     if (a.nature === 'lot' && !a.composants) h += champ('Nombre de pièces', entree('nbPieces', e.nbPieces, 'inputmode="numeric"'));
     h += champ('Lien de l’annonce Vinted', entree('lienVinted', e.lienVinted, 'type="url" inputmode="url"'));
     h += champ('Notes', '<textarea data-k="notes" rows="2">' + esc(e.notes) + '</textarea>');
-    if (a.composants) h += '<div class="petit doux" style="margin-top:12px">L’origine et le nombre de pièces viennent des pièces du lot.</div>';
-    else if (!a.dejaVendu && a.statut === 'en_stock') h += '<h2 style="margin-top:18px">Origine</h2>' + champsOrigine(e);
-    else h += '<div class="petit doux" style="margin-top:12px">L’origine d’un article déjà vendu ne se modifie plus.</div>';
+    h += '<h2 style="margin-top:18px">Origine</h2>' + corpsOrigine(a, e);
     h += erreurHtml(e.erreur) + '<button class="btn large" data-act="modifierEnregistrer">Enregistrer</button>';
     return h;
   },
@@ -6556,7 +6626,7 @@ FEUILLES.deposantDetail = {
       h += '<div class="carte"><h2>Non réglé</h2><ul class="liste">' +
         nr.articles.map(a => '<li data-act="fiche" data-id="' + esc(a.id) + '"><span class="ref">' + esc(a.ref) + '</span><div class="grow"><div class="trunc">' + esc(a.titre) + '</div>' +
           '<div class="petit doux">' + esc(dateLisible(a.venduLe) + ' · vendu ' + euros(a.prixVente) + ' · ' + a.tauxReverse + ' %') + '</div></div><b>' + esc(euros(a.montantDu)) + '</b></li>').join('') +
-        nr.regularisations.map(r => { const a = articleDe(r.articleId); return '<li><div class="grow">Vente annulée' + (a ? ' · réf. ' + esc(a.ref) : '') + '<div class="petit doux">' + esc(dateLisible(r.date)) + ' · déjà versée, à déduire</div></div><b>' + esc(euros(r.montant)) + '</b></li>'; }).join('') +
+        nr.regularisations.map(r => { const a = articleDe(r.articleId); return '<li><div class="grow">Vente annulée ou corrigée' + (a ? ' · réf. ' + esc(a.ref) : '') + '<div class="petit doux">' + esc(dateLisible(r.date)) + ' · déjà versée, à déduire</div></div><b>' + esc(euros(r.montant)) + '</b></li>'; }).join('') +
         '</ul></div><button class="btn grand" data-act="reglement" data-id="' + esc(d.id) + '">Enregistrer un règlement</button>';
     } else h += '<div class="note">Rien à régler pour l’instant.</div>';
     h += '<button class="btn sec large" data-act="partagerPoint" data-id="' + esc(d.id) + '">Partager le point avec ' + esc(d.nom) + '</button>';
@@ -6582,7 +6652,7 @@ FEUILLES.reglementDetail = {
     h += '<div class="carte"><ul class="liste">' +
       dt.lignes.map(l => '<li' + (articleDe(l.articleId) ? ' data-act="fiche" data-id="' + esc(l.articleId) + '"' : '') + '><span class="ref">' + esc(l.ref) + '</span><div class="grow"><div class="trunc">' + esc(l.titre) + '</div>' +
         '<div class="petit doux">' + esc('vendu ' + euros(l.prixVente) + ' × ' + l.taux + ' %') + '</div></div><b>' + esc(euros(l.montant)) + '</b></li>').join('') +
-      dt.deductions.map(x => '<li><div class="grow">Vente annulée' + (x.ref ? ' · réf. ' + esc(x.ref) : '') + '<div class="petit doux">déjà versée, déduite</div></div><b>' + esc(euros(x.montant)) + '</b></li>').join('') +
+      dt.deductions.map(x => '<li><div class="grow">Vente annulée ou corrigée' + (x.ref ? ' · réf. ' + esc(x.ref) : '') + '<div class="petit doux">déjà versée, déduite</div></div><b>' + esc(euros(x.montant)) + '</b></li>').join('') +
       '</ul>' + (dt.complet ? '' : '<div class="petit doux">Détail incomplet : ce règlement date d’avant la v3.2 et certaines ventes ont été modifiées depuis.</div>') + '</div>';
     h += '<button class="btn ' + (e.nouveau ? 'grand' : 'sec large') + '" data-act="partagerReglement" data-id="' + esc(r.id) + '">Partager le récapitulatif' + (d ? ' avec ' + esc(d.nom) : '') + '</button>';
     if (e.nouveau) h += '<button class="btn sec large" data-act="fermer">Terminé</button>';
@@ -6605,7 +6675,7 @@ FEUILLES.reglement = {
     let h = '<div class="carte"><ul class="liste">' +
       nr.articles.map(a => '<li><input type="checkbox" data-k="coches.' + esc(a.id) + '"' + (e.coches[a.id] ? ' checked' : '') + '><div class="grow"><div class="trunc">' + esc(a.ref + ' · ' + a.titre) + '</div>' +
         '<div class="petit doux">' + esc(euros(a.prixVente) + ' × ' + a.tauxReverse + ' %') + '</div></div><b>' + esc(euros(a.montantDu)) + '</b></li>').join('') +
-      nr.regularisations.map(r => '<li><input type="checkbox" data-k="coches.' + esc(r.id) + '"' + (e.coches[r.id] ? ' checked' : '') + '><div class="grow">Vente annulée, déjà versée</div><b>' + esc(euros(r.montant)) + '</b></li>').join('') +
+      nr.regularisations.map(r => '<li><input type="checkbox" data-k="coches.' + esc(r.id) + '"' + (e.coches[r.id] ? ' checked' : '') + '><div class="grow">Vente annulée ou corrigée, déjà versée</div><b>' + esc(euros(r.montant)) + '</b></li>').join('') +
       '</ul></div><div class="prendre"><small>Montant du règlement</small><b id="total-regl">' + esc(euros(totalReglement(e))) + '</b></div>' +
       '<div class="boutons"><div>' + champ('Date', entree('date', e.date, 'type="date"')) + '</div>' +
       '<div>' + champ('Mode (facultatif)', '<select data-k="mode">' + optionsHtml(MODES_PAIEMENT, e.mode, '—') + '</select>') + '</div></div>' +
@@ -8243,29 +8313,30 @@ const ACTIONS = {
     Object.assign(a, { statut: 'retire', retraitMotif: e.motif, retraitPrecision: String(e.precision || '').trim(), retireLe: aujourdhui() });
     save(); const ml = apresSortiePieces([a.id]); fermer(1); toast(ml || 'Article retiré', ml ? 5000 : undefined);
   },
+  origine: el => ouvrir('origine', { id: el.dataset.id }),
+  origineEnregistrer: () => {
+    const e = haut().etat, a = articleDe(e.id);
+    e.erreur = !a || blocageOrigine(a) ? '' : erreurOrigine(e);
+    if (!a || blocageOrigine(a) || e.erreur) return redessiner();
+    if (!enregistrerOrigine(a, e)) return;
+    save(); fermer(1); redessiner(); toast('Origine corrigée');
+  },
   modifierEnregistrer: () => {
     const e = haut().etat, a = articleDe(e.id);
     if (!String(e.titre || '').trim()) { e.erreur = 'Le titre ne peut pas être vide.'; return redessiner(); }
     const p = lireEuros(e.prixAffiche);
     if (a.statut === 'en_stock' && !(p > 0)) { e.erreur = 'Indique le prix affiché.'; return redessiner(); }
     if (!versDate(e.enLigneDepuis)) { e.erreur = 'Indique la date de mise en ligne.'; return redessiner(); }
-    const origineModifiable = !a.dejaVendu && a.statut === 'en_stock' && !a.composants;
+    const origineModifiable = !blocageOrigine(a);
     if (origineModifiable) { const m = erreurOrigine(e); if (m) { e.erreur = m; return redessiner(); } }
     const lien = String(e.lienVinted || '').trim();
     if (lien && !/^https:\/\//i.test(lien)) { e.erreur = 'Le lien doit commencer par https://'; return redessiner(); }
+    if (origineModifiable && !enregistrerOrigine(a, e)) return;
     Object.assign(a, { titre: e.titre.trim(), description: String(e.description || '').trim(), categorie: e.categorie || '', taille: e.taille || '',
       genre: e.genre || '', etat: e.etat || '', marque: rapprocherMarque(e.marque || '', marquesConnues()), couleur: String(e.couleur || '').trim(),
       matiere: String(e.matiere || '').trim(), enLigneDepuis: e.enLigneDepuis, lienVinted: lien, notes: String(e.notes || '') });
     if (a.nature === 'lot' && !a.composants) a.nbPieces = borner(parseInt(e.nbPieces, 10) || a.nbPieces, 2, 999);
     if (a.statut === 'en_stock' && p !== a.prixAffiche) { a.prixAffiche = p; a.historiquePrix.push({ date: aujourdhui(), prix: p }); }
-    if (origineModifiable) {
-      /* Le taux reste fige tant que le deposant ne change pas ; un nouveau deposant
-         fige SON taux du moment (spec 4.1). */
-      const d = e.origine === 'depot' ? deposantDe(e.deposantId) : null;
-      if (d && (a.origine !== 'depot' || a.deposantId !== d.id)) a.tauxReverse = d.taux;
-      a.origine = e.origine; a.deposantId = d ? d.id : ''; if (!d) a.tauxReverse = 0;
-      a.prixAchat = e.origine === 'achat' ? (lireEuros(e.prixAchat) || 0) : 0;
-    }
     save(); fermer(1); toast('Modifications enregistrées');
   },
 
@@ -8340,7 +8411,7 @@ const ACTIONS = {
       const d = { id: uid(), nom: nom, taux: +t, archive: false, creeLe: Date.now(), demo: false };
       DB.deposants.push(d);
       const dessous = PILE[PILE.length - 2];
-      if (dessous && (dessous.type === 'nouvel' || dessous.type === 'modifier') && dessous.etat.origine === 'depot') dessous.etat.deposantId = d.id;
+      if (dessous && ['nouvel', 'modifier', 'origine'].indexOf(dessous.type) >= 0 && dessous.etat.origine === 'depot') dessous.etat.deposantId = d.id;
     }
     save(); fermer(1); toast('Déposant enregistré');
   },
