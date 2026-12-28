@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cwyIQkvIYtIZJdal9XbwmVXJ3rUMkvCpCdlBj3rEz7w='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3Nc0TI2zJfL5B9bVKUIVTGSAI5XTEr6jIw50yYnxZ4s='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v9.8</title>
+<title>Chez Nini v9.9</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1181,11 +1181,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '9.8';
+const VERSION = '9.9';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '9.9', titre: 'Des marques mieux comprises',
+    texte: 'Quand tu dictes, l’appli reconnaît mieux les marques, même mal entendues : « Jacques Haddy » devient Jacadi. Si elle ne connaît pas une marque, elle te le signale sous l’annonce et te propose les plus proches : touche la bonne, tout se corrige.' },
   { v: '9.7', titre: 'Corrige l’origine d’un article',
     texte: 'Tu t’es trompée entre don, achat et dépôt, ou de déposant ? Ouvre la fiche de l’article et touche « Corriger » à côté de l’origine. Ça marche aussi si l’article est déjà vendu : l’appli recalcule ce que tu dois à chacun.' },
   { v: '9.5', titre: 'Vendu ? Pense à l’autre annonce',
@@ -1601,7 +1603,7 @@ async function groqTranscrire(blob, duree) {
   fd.append('language', 'fr');
   fd.append('response_format', 'json');
   fd.append('temperature', '0');
-  fd.append('prompt', promptDictee(marquesConnues()));
+  fd.append('prompt', promptDictee(marquesFrequentes(DB.articles)));
   let res;
   try { res = await fetch(GROQ + '/audio/transcriptions', { method: 'POST', headers: { 'Authorization': 'Bearer ' + cle }, body: fd }); }
   catch (e) {
@@ -2645,7 +2647,8 @@ const MARQUES_REFERENCE = [
   ['Monoprix', 'Bout’Chou'], ['Decathlon', 'Kipsta', 'Quechua'], ['Calvin Klein'], ['Hugo Boss', 'Boss'],
   ['Le Coq Sportif'], ['Napapijri'], ['The North Face'], ['Columbia'], ['Quiksilver'], ['Roxy'], ['Billabong'],
   ['Moncler'], ['Little Marc Jacobs'], ['Zadig et Voltaire', 'Zadig & Voltaire'], ['Liu Jo'], ['Tommy Jeans'],
-  ['Gap'], ['Mango'], ['Puma'], ['Converse'], ['Vans'], ['Guess'], ['Tex'], ['Chipie'], ['Sucre d’Orge'], ['Aster']
+  ['Gap'], ['Mango'], ['Puma'], ['Converse'], ['Vans'], ['Guess'], ['Tex'], ['Chipie'], ['Sucre d’Orge'], ['Aster'],
+  ['Zeeman'], ['Lulu Castagnette'], ['La Compagnie des Petits'], ['Mes Petits Cailloux'], ['Kimbaloo'], ['Clayeux']
 ];
 /* Noms qui sont aussi des mots courants (« motif puma », « petite chipie ») : ils aident
    Whisper a les ecrire, mais l'appli ne les repere jamais seule. */
@@ -2697,7 +2700,10 @@ function appliquerMarqueReperee(p, reperee) {
 /* Indice donne a Whisper : il ecrit mieux les mots et marques qu'il a lus juste avant. */
 function promptDictee(marques) {
   const vus = {}, l = [];
-  (marques || []).concat(MARQUES_REFERENCE.map(e => e[0])).forEach(m => {
+  /* En alternance : l'indice est court, aucune des deux listes ne doit chasser l'autre (v9.9). */
+  const ref = MARQUES_REFERENCE.map(e => e[0]), melange = [];
+  for (let i = 0; i < Math.max(ref.length, (marques || []).length); i++) melange.push((marques || [])[i], ref[i]);
+  melange.forEach(m => {
     const t = String(m || '').trim(), k = t.toLowerCase();
     if (t && !vus[k]) { vus[k] = true; l.push(t); }
   });
@@ -2709,7 +2715,87 @@ function promptDictee(marques) {
 /* Marques que la dictee ecrit autrement (v6.10, vues chez Neela et Guy). */
 const MARQUES_ENTENDUES = [[/\bjacques[\s-]+(?:adi[et]?|a[\s-]+dit)(?![a-zà-ÿ])/gi, 'Jacadi'], [/\bjacad(?:ie|y|it)(?![a-zà-ÿ])/gi, 'Jacadi'],
   [/\bo?ukaïdi(?![a-zà-ÿ])|\bo?ukaidi(?![a-zà-ÿ])/gi, 'Okaïdi']];
-function corrigerMarquesEntendues(t) { return MARQUES_ENTENDUES.reduce((x, m) => x.replace(m[0], m[1]), String(t || '')); }
+function corrigerMarquesEntendues(t) { return corrigerAuSon(MARQUES_ENTENDUES.reduce((x, m) => x.replace(m[0], m[1]), String(t || ''))); }
+/* ---- Marques reconnues au son (v9.9, « Jacques Haddy » pour Jacadi). Un mot devient sa prononciation
+   approchee en francais ; les mots d'une suite sont colles : jak + adi = jakadi. */
+function sonDuMot(m) {
+  let s = String(m || '').toLowerCase().replace(/œ/g, 'e').replace(/([aou])ï/g, '$1_i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z_]/g, '');
+  s = s.replace(/ph/g, 'f').replace(/s?ch/g, 'S').replace(/qu|ck|q/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k')
+    .replace(/g(?=[eiy])/g, 'j').replace(/gu(?=[eiy])/g, 'g').replace(/w/g, 'v').replace(/h/g, '')
+    .replace(/eau|au/g, 'o').replace(/ou|oo/g, 'U').replace(/ai|ei/g, 'e').replace(/y/g, 'i').replace(/z/g, 's').replace(/_/g, '');
+  if (s === 'dix' || s === 'six') return s;   // « Jacques a dix ans » n'est pas Jacadi
+  if (s.length > 2) s = s.replace(/(?:er|ez)$/, 'e_').replace(/([^aeiouU_])es?$/, '$1_').replace(/([aeiouU])[tdpsx]+$/, '$1').replace(/([rn])[tdps]+$/, '$1').replace(/_/g, '');
+  return s.replace(/(.)\1+/g, '$1');
+}
+function sonDe(x) { return (String(x || '').match(/[A-Za-zÀ-ÖØ-öø-ÿœŒ]+/g) || []).map(sonDuMot).join('').replace(/(.)\1+/g, '$1'); }
+/* Autres facons de dire une marque ; le nom ecrit est toujours le premier. */
+const MARQUES_SONS = [['Vertbaudet', 'Vert Baudet'], ['Kiabi', 'Quiabi'], ['Sergent Major', 'Sergent Majeur'], ['Zeeman', 'Zeman', 'Zimane'], ['Jacadi', 'Jaccadi']];
+const SONS_MARQUES = (() => {
+  const amb = MARQUES_AMBIGUES.map(m => motsMarque(m).join('')), m = {};
+  MARQUES_REFERENCE.forEach(e => e.forEach(v => { if (amb.indexOf(motsMarque(v).join('')) < 0 && !/[&0-9]/.test(v)) { const s = sonDe(v); if (s.length >= 5 && !m[s]) m[s] = v; } }));
+  MARQUES_SONS.forEach(e => e.forEach(v => { const s = sonDe(v); if (s.length >= 5 && !m[s]) m[s] = e[0]; }));
+  return m;
+})();
+/* Remplace une suite de 1 a 6 mots qui sonne exactement comme une marque de reference. Un nom deja
+   ecrit avec les bonnes lettres n'est pas touche, ni une suite coupee par une virgule ou un point. */
+function corrigerAuSon(texte) {
+  const t = String(texte || ''), mots = [], re = /[A-Za-zÀ-ÖØ-öø-ÿœŒ]+/g;
+  let x, sortie = '', fin = 0;
+  while ((x = re.exec(t))) mots.push({ a: x.index, b: x.index + x[0].length, s: sonDuMot(x[0]) });
+  for (let i = 0; i < mots.length; i++) {
+    let s = '', trouve = null;
+    for (let j = i; j < mots.length && j < i + 6; j++) {
+      if (j > i && !/^[ \-'’]{1,2}$/.test(t.slice(mots[j - 1].b, mots[j].a))) break;
+      s = (s + mots[j].s).replace(/(.)\1+/g, '$1');
+      if (s.length > 24) break;
+      if (Object.prototype.hasOwnProperty.call(SONS_MARQUES, s)) trouve = { j: j, nom: SONS_MARQUES[s] };
+    }
+    if (!trouve) continue;
+    const a = mots[i].a, b = mots[trouve.j].b;
+    if (motsMarque(t.slice(a, b)).join('') !== motsMarque(trouve.nom).join('')) { sortie += t.slice(fin, a) + trouve.nom; fin = b; }
+    i = trouve.j;
+  }
+  return sortie + t.slice(fin);
+}
+/* Remplace un nom de marque partout dans l'annonce : titre, description, champ marque. */
+function remplacerMarque(p, avant, apres) {
+  const q = Object.assign({}, p, { marque: apres }), mots = String(avant || '').trim().split(/\s+/).map(m => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!mots[0]) return q;
+  const re = new RegExp('(^|[^A-Za-zÀ-ÖØ-öø-ÿ0-9])' + mots.join('\\s+') + '(?![A-Za-zÀ-ÖØ-öø-ÿ0-9])', 'gi');
+  ['titre', 'description'].forEach(k => { q[k] = String(p[k] || '').replace(re, (m, d) => d + apres); });
+  return q;
+}
+/* La marque ecrite par l'IA, si elle sonne comme une marque de reference. */
+function corrigerMarqueAnnonce(p) {
+  const m = String(p.marque || '').trim(), n = corrigerAuSon(m);
+  if (!m || n === m || !Object.keys(SONS_MARQUES).some(k => SONS_MARQUES[k] === n)) return p;
+  return Object.assign(remplacerMarque(p, m, n), { corrections: (p.corrections || []).concat('marque « ' + m + ' » corrigée en ' + n) });
+}
+function ecartSons(a, b) {
+  let l = Array.from({ length: b.length + 1 }, (x, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const n = [i];
+    for (let j = 1; j <= b.length; j++) n[j] = Math.min(n[j - 1] + 1, l[j] + 1, l[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    l = n;
+  }
+  return l[b.length];
+}
+/* null si la marque est vide ou connue (reference ou stock de Neela) ; sinon les deux plus proches au son. */
+function marqueAVerifier(marque, marquesNeela) {
+  const cle = x => motsMarque(x).join(''), k = cle(marque), s = sonDe(marque), noms = [];
+  if (!k) return null;
+  MARQUES_REFERENCE.forEach(e => e.forEach(v => noms.push(v))); (marquesNeela || []).forEach(v => { if (!noms.some(n => cle(n) === cle(v))) noms.push(v); });
+  if (noms.some(n => cle(n) === k)) return null;   // une marque du stock mal ecrite (« Verbaudet ») n'est pas proposee
+  const max = Math.max(1, Math.floor(s.length / 3));
+  const proches = s.length < 4 ? [] : noms.map(n => ({ n: n, d: ecartSons(s, sonDe(n)) })).filter(x => sonDe(x.n).length >= 3 && x.d <= max && corrigerAuSon(x.n) === x.n).sort((a, b) => a.d - b.d).slice(0, 2).map(x => x.n);
+  return { marque: String(marque).trim(), proches: proches };
+}
+/* Marques des articles, de la plus frequente a la plus rare. */
+function marquesFrequentes(articles) {
+  const n = {}, nom = {};
+  articles.forEach(a => { const k = normaliserTexte(a.marque); if (k) { n[k] = (n[k] || 0) + 1; nom[k] = nom[k] || a.marque; } });
+  return Object.keys(n).sort((a, b) => n[b] - n[a] || (a < b ? -1 : 1)).map(k => nom[k]);
+}
 function nettoyerDictee(t) { return corrigerMarquesEntendues(t).replace(/\s+/g, ' ').trim().slice(0, 2000); }
 /* Ajoute la dictee a la suite du texte de Neela, avant le constat des photos s'il y en a un. */
 function ajouterDictee(texte, dictee) {
@@ -5750,6 +5836,9 @@ function nvApercu(e) {
   if (p && p.releve) h += '<div class="cn-mini nv-aide"><b>Relevé au minimum rentable</b> : prix payé ' + esc(euros(lireEuros(e.prixAchat) || 0)) + ' + 1 €.</div>';
   h += nvConseil(e);
   if (p && p.horsMarche) h += '<div class="note">Attention : c’est au-dessus de ce qui se vend sur Vinted pour cet article. La vente risque d’être lente.</div>';
+  const mv = marqueAVerifier(e.marque, marquesConnues());
+  if (mv) h += '<div class="note"><b>Marque à vérifier : « ' + esc(mv.marque) + ' ».</b> ' + (mv.proches.length ? 'Pour la corriger, touche : ' +
+    mv.proches.map(m => '<button class="cn-btn-lien" data-act="nvMarque" data-v="' + esc(m) + '">' + esc(m) + '</button>').join(' · ') : 'Elle n’est pas encore dans ton stock : vérifie son orthographe.') + '</div>';
   if (e.ia && e.ia.corrections && e.ia.corrections.length) h += '<div class="note">Retouches automatiques : ' + esc(e.ia.corrections.join(', ')) + '. Relis l’annonce avant de l’enregistrer.</div>';
   if (e.ia && e.ia.aVerifier && e.ia.aVerifier.length) h += '<div class="note"><b>À vérifier : ' + esc(e.ia.aVerifier.join(', ')) + '.</b> Une ligne par pièce, c’est plus clair pour l’acheteur.</div>';
   return h;
@@ -8194,6 +8283,7 @@ const ACTIONS = {
   },
 
   /* Nouvel article */
+  nvMarque: el => { const e = haut().etat; Object.assign(e, remplacerMarque({ titre: e.titre, description: e.description, marque: e.marque }, e.marque, el.dataset.v)); redessiner(); toast('Marque corrigée : ' + el.dataset.v); },
   nouvelSuivant: () => {
     const e = haut().etat;
     e.erreurN = '';
@@ -8616,6 +8706,7 @@ async function rediger(regen) {
   const aLire = !regen && e.photos.length > 0 && !e.photosLues;
   e.erreurD = ''; e.erreurF = '';
   if (!String(e.texte || '').trim() && !aLire && !(regen && String(e.description || '').trim())) { e.erreur = 'Décris d’abord l’article en quelques mots, ou ajoute une photo.'; return redessiner(); }
+  e.texte = corrigerMarquesEntendues(e.texte);   // aussi pour le micro du clavier
   e.enCours = true; e.erreur = ''; e.phase = aLire ? 'photos' : 'annonce'; redessiner();
   const annule = () => { e.enCours = false; e.phase = ''; if (haut() === s) { toast('Envoi annulé'); redessiner(); } };
   try {
@@ -8638,6 +8729,7 @@ async function rediger(regen) {
     if (!r) return annule();
     const brut = r.brut, faits = r.d.faits;
     let p = appliquerMarqueReperee(imposerFaits(validerPropositionIA(brut, S().listes, e.nature === 'lot' ? { nb: Math.max(2, parseInt(e.nbPieces, 10) || 2) } : null), faits), r.d.reperee);
+    if (!faits.marque) p = corrigerMarqueAnnonce(p);
     p.marque = rapprocherMarque(p.marque, marquesConnues());
     p.prix = prixAvecComparables(p.prix, comparablesAppris(segmentPour(segmentsAppris(DB.articles, aujourdhui()), { categorie: p.categorie, taille: p.taille, marque: p.marque, nature: e.nature })));
     if (e.origine === 'achat') p.prix = appliquerPlancher(p.prix, lireEuros(e.prixAchat) || 0);
