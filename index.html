@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3Nc0TI2zJfL5B9bVKUIVTGSAI5XTEr6jIw50yYnxZ4s='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i2FXW8sCOyZhDz/YCWoVXCEf+LdI3SIA1Nt5Q0Z2UYo='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v9.9</title>
+<title>Chez Nini v10.0</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -955,6 +955,7 @@ div.db-photo { display: flex; align-items: center; justify-content: center; aspe
 .cn-petit + .lt-cartes { margin-top: 14px; }
 .db-comparer .db-photo { max-height: 38vh; }
 .db-desc { white-space: pre-line; margin-top: 8px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.vp-info { margin-top: 10px; }
 .db-choix { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .db-choix > button { width: 100%; padding: 0 6px; }
 .db-alerte { background: var(--cn-peche); padding: 12px 14px; }
@@ -1171,6 +1172,7 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
 <div id="sheets"></div>
 <div id="toast" class="hidden"></div>
 <input type="file" id="fichierImport" accept="application/json,.json" class="offscreen">
+<input type="file" id="fichierVentes" accept="application/json,.json" class="offscreen">
 <input type="file" id="fichierPhoto" accept="image/*" class="offscreen">
 <script>
 'use strict';
@@ -1181,11 +1183,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '9.9';
+const VERSION = '10.0';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '10.0', titre: 'Tes anciennes ventes dans l’appli',
+    texte: 'Tu peux ajouter tes ventes Vinted d’avant l’appli, avec le fichier que Guy t’envoie : Réglages, puis « Ajouter des ventes passées ». Tes articles, tes contenants et tes ventes déjà notées restent comme ils sont. Si un article semble être encore dans ton stock, l’appli te demande avant de le marquer vendu.' },
   { v: '9.9', titre: 'Des marques mieux comprises',
     texte: 'Quand tu dictes, l’appli reconnaît mieux les marques, même mal entendues : « Jacques Haddy » devient Jacadi. Si elle ne connaît pas une marque, elle te le signale sous l’annonce et te propose les plus proches : touche la bonne, tout se corrige.' },
   { v: '9.7', titre: 'Corrige l’origine d’un article',
@@ -2015,7 +2019,7 @@ function contenantPropose(taille, base) {
    Les ventes sont comptees a partir des ventes enregistrees, sans compteur separe. */
 function rappelExport(maintenant, settings, base) {
   if (!base.articles.length || maintenant < (settings.remindAfter || 0)) return null;
-  const debut = settings.lastExport || base.articles.reduce((m, a) => Math.min(m, a.creeLe || maintenant), maintenant);
+  const debut = settings.lastExport || base.articles.reduce((m, a) => estPasse(a.id) ? m : Math.min(m, a.creeLe || maintenant), maintenant);
   const jours = Math.floor((maintenant - debut) / 86400000);
   const ventes = base.ventes.reduce((n, v) => n + (v.creeLe > (settings.lastExport || 0) ? v.articleIds.length : 0), 0);
   return (jours >= 7 || ventes >= 20) ? { jours: jours, ventes: ventes } : null;
@@ -3765,7 +3769,7 @@ function tableauDeBord(base, settings, auj, maintenant) {
     x.nb++; x.total += a.prixVente;
   });
   const i12 = indicateurs(base, b12);
-  const depuis = j => base.articles.filter(a => (a.creeLe || 0) >= maintenant - j * 86400000).length;
+  const depuis = j => base.articles.filter(a => !estPasse(a.id) && (a.creeLe || 0) >= maintenant - j * 86400000).length;
   const axes = f => ({ categorie: f('categorie'), taille: f('taille'), marque: f('marque') });
   return {
     date: auj, seuil: seuil,
@@ -4379,7 +4383,8 @@ function doublonsPossibles(articles, ignores, gardees) {
 /* Vendus dont un article ressemblant est encore en stock sans que Neela ait tranche (v9.5) : l'autre annonce est
    peut-etre celle du meme article. Tout se deduit des fiches : rien a stocker, rien a synchroniser, et annuler la
    vente suffit a faire disparaitre l'alerte. Une piece d'un lot vendu compte. L'autre annonce devait exister au
-   moment de la vente : un article rachete ensuite n'est pas un doublon. Ventes recentes d'abord. */
+   moment de la vente : un article rachete ensuite n'est pas un doublon. Ventes recentes d'abord.
+   Une vente passee (v10.0) n'alerte jamais : Neela a deja repondu en l'ajoutant. */
 function doublonsVendus(base, ignores) {
   const g = {}, vues = {}, ventes = {}, dansLot = {}, r = [];
   (ignores || []).forEach(k => { vues[k] = 1; });
@@ -4390,7 +4395,7 @@ function doublonsVendus(base, ignores) {
   });
   base.articles.forEach(s => {
     const vente = s.statut === 'vendu' && !(s.composants && s.composants.length) ? s : s.statut === 'regroupe' ? dansLot[s.id] : null;
-    const l = vente && g[cleDoublon(s)];
+    const l = vente && !estPasse(vente.venteId) && g[cleDoublon(s)];
     if (!l) return;
     const t = traitsDoublon(s), le = vente.venduLe, quand = ventes[vente.venteId] || Infinity;
     l.forEach(a => {
@@ -4505,6 +4510,112 @@ function chercherParLecture(l, traits, aussi) {
   });
   const tri = (x, y) => y.n - x.n || String(x.a.enLigneDepuis).localeCompare(String(y.a.enLigneDepuis)) || (x.a.creeLe || 0) - (y.a.creeLe || 0);
   return { articles: r.articles.sort(tri).slice(0, RECHERCHE_MAX).map(x => x.a), lots: r.lots.sort(tri).slice(0, RECHERCHE_LOTS).map(x => x.a) };
+}
+/* ---- Ventes passees (v10.0, cahier 18). Un fichier fabrique par Guy s'AJOUTE a la base, sans rien remplacer.
+   Identifiants stables (passe-<numero de vente>) : ils reconnaissent une vente deja ajoutee, et distinguent
+   une vente passee d'une vente saisie (uid() ne contient jamais de tiret). */
+const PREFIXE_PASSE = 'passe-', TYPE_PASSE = 'chez-nini-ventes-passees', MAX_PASSE = 3000;
+function estPasse(id) { return String(id || '').indexOf(PREFIXE_PASSE) === 0; }
+function numeroAnnonce(lien) { const m = /\/items\/(\d+)/.exec(String(lien || '')); return m ? m[1] : ''; }
+/* Controle complet : un seul defaut et tout le fichier est refuse (null). L'origine et le statut ne sont jamais lus. */
+function lireVentesPassees(brut, auj) {
+  const f = objetSimple(brut), vus = {};
+  if (f.type !== TYPE_PASSE || f.format !== 1 || !Array.isArray(f.ventes) || !f.ventes.length || f.ventes.length > MAX_PASSE) return null;
+  const jour = d => versDate(d) && isoDe(versUtc(d)) === d && d <= auj, entier = n => typeof n === 'number' && n >= 0 && n % 1 === 0;
+  const ventes = [];
+  for (let i = 0; i < f.ventes.length; i++) {
+    const v = objetSimple(f.ventes[i]), l = Array.isArray(v.articles) ? v.articles.map(objetSimple) : [];
+    if (!/^passe-\d{1,20}$/.test(v.id) || vus[v.id] || !jour(v.date) || !entier(v.total) || !l.length || l.length > 200) return null;
+    vus[v.id] = 1;
+    if (l.some(a => !entier(a.prixVente)) || l.reduce((t, a) => t + a.prixVente, 0) !== v.total) return null;
+    const articles = [];
+    for (let j = 0; j < l.length; j++) {
+      const a = l[j], id = String(a.id), prix = entier(a.prixAffiche) ? a.prixAffiche : 0, ligne = jour(a.enLigneDepuis) && a.enLigneDepuis <= v.date ? a.enLigneDepuis : '';
+      if (id.indexOf(v.id + '-') !== 0 || !/^\d{1,3}$/.test(id.slice(v.id.length + 1)) || vus[id]) return null;
+      vus[id] = 1;
+      const annonce = /^\d{1,20}$/.test(a.annonce) ? a.annonce : '';
+      articles.push({ annonce: annonce, possibles: versListe(a.annoncesPossibles, x => /^\d{1,20}$/.test(x) ? String(x) : ''),
+        fiche: assainirFiche('articles', { id: id, ref: '0', nature: a.nature, nbPieces: a.nbPieces, titre: a.titre, description: a.description, categorie: a.categorie,
+          taille: a.taille, genre: a.genre, marque: a.marque, couleur: a.couleur, matiere: a.matiere, etat: a.etat, origine: 'don', prixAffiche: prix,
+          historiquePrix: prix && ligne ? [{ date: ligne, prix: prix }] : [], lienVinted: annonce ? 'https://www.vinted.fr/items/' + annonce : '', enLigneDepuis: ligne,
+          statut: 'vendu', dejaVendu: true, venteId: v.id, venduLe: v.date, prixVente: a.prixVente, creeLe: versUtc(v.date) + 43200000 }) });
+    }
+    ventes.push({ id: v.id, date: v.date, total: v.total, articles: articles });
+  }
+  return { libelle: versTexte(f.libelle, 80) || 'Ventes passées', ventes: ventes };
+}
+/* Article du stock qui pourrait etre celui de la vente : meme annonce Vinted ; ou, sans lien, meme titre,
+   taille et marque compatibles, deja en ligne le jour de la vente. */
+function stockPossible(x, date, a) {
+  const n = numeroAnnonce(a.lienVinted), t = normaliserTexte(x.fiche.titre).trim();
+  if (n) return n === x.annonce || x.possibles.indexOf(n) >= 0;
+  const proche = (p, q) => !p || !q || normaliserTexte(p).trim() === normaliserTexte(q).trim();
+  return !!t && t === normaliserTexte(a.titre).trim() && !!a.enLigneDepuis && a.enLigneDepuis <= date && proche(x.fiche.taille, a.taille) && proche(x.fiche.marque, a.marque);
+}
+/* Ce que l'ajout ferait, sans rien changer. limite : date de la premiere vente saisie dans l'appli ; a partir
+   de ce jour, les ventes de Neela font foi. doutes : articles a confirmer, avec leurs candidats en stock. */
+function preparerVentesPassees(base, f) {
+  const ids = {}, vendues = {}, stock = [], p = { ajouter: [], deja: 0, apres: 0, limite: '', doutes: [], nbArticles: 0, total: 0, debut: '', fin: '' };
+  base.ventes.forEach(v => {
+    ids[v.id] = 1;
+    if (!v.demo && !v.annulee && v.date && !estPasse(v.id) && (!p.limite || v.date < p.limite)) p.limite = v.date;
+  });
+  base.articles.forEach(a => {
+    ids[a.id] = 1;
+    const n = numeroAnnonce(a.lienVinted);
+    if (a.statut === 'vendu' && n) vendues[n] = 1;
+    if (a.statut === 'en_stock' && !a.demo) stock.push(a);
+  });
+  f.ventes.forEach(v => {
+    if (ids[v.id] || v.articles.some(x => ids[x.fiche.id] || vendues[x.annonce])) { p.deja++; return; }
+    if (p.limite && v.date >= p.limite) { p.apres++; return; }
+    p.ajouter.push(v); p.nbArticles += v.articles.length; p.total += v.total;
+    if (!p.debut || v.date < p.debut) p.debut = v.date;
+    if (v.date > p.fin) p.fin = v.date;
+    v.articles.forEach(x => {
+      const c = stock.filter(a => stockPossible(x, v.date, a));
+      if (c.length) p.doutes.push({ id: x.fiche.id, fiche: x.fiche, candidats: c.map(a => a.id) });
+    });
+  });
+  return p;
+}
+/* Questions avec leurs candidats encore libres : un article du stock ne peut servir qu'une fois.
+   choix : { id de l'article vendu : id de l'article en stock, ou 'aucun' }. */
+function doutesRestants(p, choix) {
+  const pris = {};
+  p.doutes.forEach(d => { if (d.candidats.indexOf(choix[d.id]) >= 0 && !pris[choix[d.id]]) pris[choix[d.id]] = d.id; });
+  return p.doutes.map(d => {
+    const c = d.candidats.filter(id => !pris[id] || pris[id] === d.id), r = choix[d.id];
+    return { id: d.id, fiche: d.fiche, candidats: c, reponse: r === 'aucun' || (c.indexOf(r) >= 0 && pris[r] === d.id) ? r : c.length ? '' : 'aucun' };
+  });
+}
+/* Ajoute pour de bon. Renvoie null s'il reste une question ; sinon le bilan et annuler(), qui remet la base
+   exactement comme avant (ecriture impossible). Aucune autre fiche n'est touchee. */
+function ajouterVentesPassees(base, f, choix) {
+  const p = preparerVentesPassees(base, f), reponses = {}, parId = {}, avant = [];
+  const doutes = doutesRestants(p, choix || {});
+  if (doutes.some(d => !d.reponse)) return null;
+  doutes.forEach(d => { reponses[d.id] = d.reponse; });
+  base.articles.forEach(a => { parId[a.id] = a; });
+  const s = base.settings, compteur = s.prochainNumeroRef, nA = base.articles.length, nV = base.ventes.length;
+  p.ajouter.forEach(v => {
+    const articleIds = v.articles.map(x => {
+      const a = parId[reponses[x.fiche.id]];
+      if (a) {
+        avant.push({ a: a, copie: Object.assign({}, a) });
+        Object.assign(a, { statut: 'vendu', dejaVendu: true, venteId: v.id, venduLe: v.date, prixVente: x.fiche.prixVente,
+          montantDu: a.origine === 'depot' ? montantDu(x.fiche.prixVente, a.tauxReverse) : 0, reglementId: '' });
+        return a.id;
+      }
+      base.articles.push(Object.assign({}, x.fiche, { historiquePrix: x.fiche.historiquePrix.map(h => Object.assign({}, h)), ref: formaterReference(s.prochainNumeroRef++) }));
+      return x.fiche.id;
+    });
+    base.ventes.push({ id: v.id, date: v.date, creeLe: versUtc(v.date) + 43200000, total: v.total, articleIds: articleIds, retours: [], annulee: false, demo: false });
+  });
+  return { ventes: p.ajouter.length, articles: base.articles.length - nA, retrouves: avant.length, total: p.total, annuler: () => {
+    base.articles.length = nA; base.ventes.length = nV; s.prochainNumeroRef = compteur;
+    avant.forEach(x => { Object.keys(x.a).forEach(k => { delete x.a[k]; }); Object.assign(x.a, x.copie); });
+  } };
 }
 /* </METIER> */
 
@@ -4651,7 +4762,7 @@ function rendreAccueil() {
   if (!DB.contenants.length) faire.push('<a href="#" data-act="onglet" data-x="inventaire">Crée tes contenants, avec le numéro de leur étiquette</a>');
   if (faire.length) h += '<section class="acc-faire"><div class="cn-surtitre acc-st">À faire</div><nav class="cn-afaire">' + faire.join('') + '</nav></section>';
 
-  const ajouts = DB.articles.filter(a => a.statut !== 'regroupe' && a.statut !== 'a_publier').sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0)).slice(0, 5);
+  const ajouts = DB.articles.filter(a => a.statut !== 'regroupe' && a.statut !== 'a_publier' && !estPasse(a.id)).sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0)).slice(0, 5);
   h += '<section class="acc-ajouts"><div class="cn-surtitre acc-st">Derniers ajouts</div>' +
     (ajouts.length ? '<ul class="acc-liste">' + ajouts.map(a => ligneAccueil(a, false)).join('') + '</ul>'
       : videDA('Aucun article pour l’instant', 'Ajoute ton premier article, il apparaîtra ici.')) + '</section>';
@@ -5509,7 +5620,7 @@ FEUILLES.fiche = {
     h += '<div class="fi-lignes"><div class="cn-ligne"><span>Origine</span><span class="fi-origine">' + puce + '<button class="cn-btn-lien" data-act="origine" data-id="' + id + '">Corriger</button></span></div>';
     if (a.origine === 'depot' && a.statut === 'vendu') h += '<div class="cn-ligne"><span>Part du déposant</span><span><b>' + esc(euros(a.montantDu)) + '</b> ' +
       (a.reglementId ? '<span class="cn-puce cn-puce--lavande">réglée</span>' : '<span class="cn-puce cn-puce--peche">à verser</span>') + '</span></div>';
-    h += '<div class="cn-ligne"><span>Prix affiché</span><span class="cn-montant">' + esc(euros(a.prixAffiche)) + '</span></div>';
+    h += '<div class="cn-ligne"><span>Prix affiché</span><span class="cn-montant">' + esc(estPasse(a.id) && !a.prixAffiche ? '—' : euros(a.prixAffiche)) + '</span></div>';
     h += '<div class="cn-ligne"><span>Lien Vinted</span>' + (a.lienVinted
       ? '<a class="cn-btn-lien" href="' + esc(a.lienVinted) + '" target="_blank" rel="noopener noreferrer">Ouvrir l’annonce</a>'
       : '<button class="cn-btn-lien" data-act="modifier" data-id="' + id + '">Ajouter le lien</button>') + '</div>';
@@ -6829,6 +6940,65 @@ FEUILLES.importer = {
   }
 };
 
+/* ---- Ajouter des ventes passees (v10.0, cahier 18) : apercu, questions, puis ajout. Rien n'est remplace. */
+FEUILLES.ventesPassees = {
+  titre: () => 'Ajouter des ventes passées',
+  init: e => { e.choix = {}; e.enCours = false; e.erreur = ''; },
+  corps: e => {
+    const p = preparerVentesPassees(DB, e.fichier), doutes = doutesRestants(p, e.choix), attend = doutes.filter(d => !d.reponse).length;
+    const pl = (n, mot) => nombreFr(n) + ' ' + mot + (n > 1 ? 's' : ''), att = e.enCours ? ' disabled' : '';
+    let h = '<div class="carte"><div><b>' + esc(e.fichier.libelle) + '</b></div>' + (p.ajouter.length
+      ? '<div>' + pl(p.ajouter.length, 'vente') + ' · ' + pl(p.nbArticles, 'article') + ' · ' + esc(euros(p.total)) + '</div><div>Du ' + esc(dateLisible(p.debut)) + ' au ' + esc(dateLisible(p.fin)) + '</div>'
+      : '<div>Aucune vente à ajouter</div>') + '</div>';
+    if (p.deja) h += '<div class="cn-petit vp-info">' + pl(p.deja, 'vente') + ' déjà dans l’appli : rien à refaire.</div>';
+    if (p.apres) h += '<div class="cn-petit vp-info">' + pl(p.apres, 'vente') + ' à partir du ' + esc(dateLisible(p.limite)) + ', jour de ta première vente notée ici : ' + (p.apres > 1 ? 'elles ne sont pas ajoutées' : 'elle n’est pas ajoutée') + '.</div>';
+    if (!p.ajouter.length) return h + erreurHtml(e.erreur) + '<button class="btn grand" data-act="fermer">Fermer</button>';
+    if (doutes.length) h += '<div class="cn-surtitre lt-st">À vérifier · ' + doutes.length + '</div><p class="cn-petit">' + (doutes.length > 1 ? 'Ces articles vendus ressemblent' : 'Cet article vendu ressemble') + ' à ton stock. Si c’est le même, sa fiche passe en vendu.</p><div class="lt-cartes">' + doutes.map(d => carteDoutePasse(d, att)).join('') + '</div>';
+    h += '<div class="note">Ces ventes s’ajoutent à tes données. Tes autres articles, tes contenants et tes réglages ne changent pas. Une copie de sécurité est gardée 30 jours sur cet appareil.</div>' + erreurHtml(e.erreur) +
+      '<button class="btn grand" data-act="vpAjouter"' + (attend || e.enCours ? ' disabled' : '') + '>Ajouter ces ventes</button>';
+    if (attend) h += '<div class="cn-mini vp-info">Réponds d’abord à ' + (attend > 1 ? 'ces ' + attend + ' questions' : 'la question') + ' au-dessus.</div>';
+    if (e.enCours) h += '<div class="cn-chargement"></div><div class="cn-mini">' + (SYN().actif ? 'Synchronisation, puis ajout des ventes…' : 'Ajout des ventes…') + '</div>';
+    return h;
+  }
+};
+function carteDoutePasse(d, att) {
+  const f = d.fiche, id = esc(d.id), choisi = d.reponse && d.reponse !== 'aucun' ? articleDe(d.reponse) : null;
+  let h = '<section class="lt-carte"><div class="cn-etiquette">Vendu le ' + esc(dateLisible(f.venduLe)) + ' · ' + esc(euros(f.prixVente)) + '</div><div class="lt-t">' + esc(f.titre || '(sans titre)') + '</div><div class="cn-mini">' +
+    esc([f.marque, f.taille].filter(Boolean).join(' · ') || 'Marque et taille inconnues') + '</div>';
+  if (d.reponse) return h + '<div class="cn-petit vp-info">' + (choisi ? 'C’est ' + esc(choisi.ref) + ' : il passe en vendu.' : 'Aucun de ton stock : une fiche vendue est ajoutée.') + '</div>' +
+    (d.candidats.length ? '<button class="cn-btn-lien" data-act="vpChanger" data-id="' + id + '"' + att + '>Changer</button>' : '') + '</section>';
+  h += '<div class="db-paire">' + d.candidats.map(articleDe).filter(Boolean).map(a => {
+    const u = urlMini(a), c = contenantDe(a.contenantId);
+    return '<div class="db-art"><div>' + (u ? '<img class="db-photo" src="' + esc(u) + '" alt="Photo de l’article ' + esc(a.ref) + '">' : '<div class="db-photo cn-mini">pas de photo</div>') +
+      '<div class="lt-t">' + esc(a.titre || '(sans titre)') + '</div><div class="cn-mini">' + [a.ref + ' · ' + euros(a.prixAffiche), [a.marque, a.taille].filter(Boolean).join(' · '), c ? 'Contenant ' + numeroAffiche(c.numero) : 'À ranger'].filter(Boolean).map(esc).join('<br>') + '</div></div>' +
+      '<button class="cn-btn-secondaire" data-act="vpChoisir" data-id="' + id + '" data-x="' + esc(a.id) + '"' + att + '>C’est lui</button></div>';
+  }).join('') + '</div><button class="cn-btn-secondaire db-garder" data-act="vpChoisir" data-id="' + id + '" data-x="aucun"' + att + '>Aucun</button></section>';
+  return h;
+}
+/* Synchronisation active : recevoir l'autre appareil, puis reserver en ligne toutes les references, avant
+   d'ajouter. Le calcul final et l'ajout se font d'un seul trait : rien ne peut changer entre les deux. */
+async function ajouterPassees(e) {
+  const reseau = 'Il faut internet et une synchronisation qui marche pour ajouter ces ventes. Rien n’a été changé.';
+  if (SYN().actif) {
+    const debut = Date.now();
+    await synchroniser();
+    if (SYN().pauseCode || SYN().synchroLe < debut) return reseau;
+    const manque = () => SYN().finBloc - S().prochainNumeroRef < preparerVentesPassees(DB, e.fichier).nbArticles;
+    try { for (let i = 0; i < 3 && manque(); i++) await assurerBloc(preparerVentesPassees(DB, e.fichier).nbArticles); } catch (err) { return reseau; }
+    if (manque()) return reseau;
+  }
+  try { await coffreEcrire('copies', Date.now(), JSON.stringify(copieExport())); }
+  catch (err) {
+    if (Date.now() - (S().lastExport || 0) > 3600000) return 'La copie de sécurité est impossible sur cet appareil. Rien n’a été changé. Touche d’abord « Sauvegarder » dans les réglages, puis recommence.';
+  }
+  if (!haut() || haut().etat !== e) return null;
+  if (SYN().actif && SYN().finBloc - S().prochainNumeroRef < preparerVentesPassees(DB, e.fichier).nbArticles) return reseau;
+  const r = ajouterVentesPassees(DB, e.fichier, e.choix);
+  if (!r) return 'Ton stock vient de changer : réponds aux questions au-dessus, puis recommence.';
+  if (!save(true)) { r.annuler(); return 'Ajout impossible : le stockage de cet appareil est plein ou indisponible. Rien n’a été changé. Préviens Guy.'; }
+  return r;
+}
+
 /* ---- Reglages (spec 6.7) */
 /* ---- Reglages (DA 8.7, v4.12) : une page, une colonne de 680 px au plus, logo centre en haut,
    une section par sujet (surtitre et filet). Memes actions qu'avant. */
@@ -6908,7 +7078,11 @@ FEUILLES.reglages = {
     h += rgSection('Sauvegarde',
       '<div class="rg-boutons"><button class="cn-btn-principal" data-act="exporter">Sauvegarder</button><button class="cn-btn-secondaire" data-act="importer">Importer</button></div>' +
       '<div class="cn-mini rg-aide">' + esc(S().lastExport ? 'Dernière sauvegarde : ' + dateLisible(dateLocale(S().lastExport)) + '.' : 'Aucune sauvegarde pour l’instant.') +
-      ' Enregistre le fichier dans Fichiers ou iCloud Drive. Il ne contient pas la clé Groq.</div>');
+      ' Enregistre le fichier dans Fichiers ou iCloud Drive. Il ne contient pas la clé Groq.</div>' +
+      '<div class="rg-boutons"><button class="cn-btn-secondaire" data-act="vpFichier">Ajouter des ventes passées</button></div>' +
+      '<div class="cn-mini rg-aide">Ajoute les ventes d’un fichier à tes données, sans rien remplacer.</div>' +
+      (e.copiesLocales.length ? '<div class="cn-mini rg-aide">Copies de sécurité de cet appareil, faites avant un grand changement et gardées 30 jours :</div><div class="rg-boutons">' +
+        e.copiesLocales.map(k => '<button class="cn-btn-lien" data-act="syncCopieLocale" data-x="' + k + '">' + esc(dateLisible(dateLocale(k)) + ' à ' + heureFr(k)) + '</button>').join('') + '</div>' : ''));
     const demo = DB.articles.some(a => a.demo) || DB.contenants.some(c => c.demo);
     h += rgSection('Données de démonstration',
       '<div class="cn-mini rg-aide">Pour essayer l’appli sans vraies données. Possible seulement quand l’appli ne contient aucun article.</div>' +
@@ -7225,14 +7399,16 @@ function apresReception(bilan) {
 /* ---- Compteur de references : un bloc de 10 numeros reserve d'avance (metier : reserverBloc).
    L'ecriture est conditionnee a l'heure de mise a jour lue : si un autre appareil a reserve
    entre-temps, on relit et on recommence. Sans compteur en ligne : apres la plus grande ref. */
-async function assurerBloc() {
-  if (!besoinBloc(S().prochainNumeroRef, SYN().finBloc)) return;
+/* n (v10.0) : nombre de references voulues d'un coup, pour les ventes passees. */
+async function assurerBloc(n) {
+  const assez = () => n ? SYN().finBloc - S().prochainNumeroRef >= n : !besoinBloc(S().prochainNumeroRef, SYN().finBloc);
+  if (assez()) return;
   for (let essai = 0; essai < 3; essai++) {
     let doc = null, distant = 0;
     try { doc = await fbDonnees(cheminCompte() + '/compteur/references'); } catch (e) { if (e.code !== 'absent') throw e; }
     if (doc) { try { distant = versEntier(JSON.parse(await dechiffrer(lireChampFb(doc, 'donnees'), 'compteur')).prochain, 0); } catch (e) { distant = 0; } }
     else distant = compteurApresImport(1, 1, DB.articles.map(a => a.ref));
-    const b = reserverBloc(distant, S().prochainNumeroRef, SYN().finBloc);
+    const b = reserverBloc(distant, S().prochainNumeroRef, SYN().finBloc, n ? n + BLOC_REFS : 0);
     const donnees = await chiffrer(JSON.stringify({ prochain: b.fin }), 'compteur');
     try {
       await fbDonnees(':commit', { writes: [{ update: { name: nomDoc('/compteur/references'), fields: { donnees: fbTexte(donnees) } },
@@ -7689,8 +7865,6 @@ function rgSync(e) {
       '<div class="rg-boutons">' + (y.pauseCode ? '' : '<button class="cn-btn-lien" data-act="syncPhrase">Changer de phrase secrète</button>') +
       '<button class="cn-btn-lien" data-act="syncDeconnecter">Se déconnecter de cet appareil</button></div>';
   }
-  if (e.copiesLocales && e.copiesLocales.length) h += '<div class="cn-mini rg-aide">Données de cet appareil d’avant la synchronisation, gardées 30 jours :</div><div class="rg-boutons">' +
-    e.copiesLocales.map(k => '<button class="cn-btn-lien" data-act="syncCopieLocale" data-x="' + k + '">' + esc(dateLisible(dateLocale(k)) + ' à ' + heureFr(k)) + '</button>').join('') + '</div>';
   if (!y.actif) h += '<details class="rg-details"' + (configure ? '' : ' open') + '><summary class="cn-mini">Réglage du projet (Guy)</summary>' +
     '<label class="cn-champ"><span>Identifiant du projet Firebase</span>' + entree('fbProjet', e.fbProjet, 'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"') + '</label>' +
     '<label class="cn-champ"><span>Clé web du projet</span>' + entree('fbCle', e.fbCle, 'type="password" autocomplete="off" autocapitalize="off" spellcheck="false"') + '</label>' +
@@ -8416,7 +8590,7 @@ const ACTIONS = {
     if (!String(e.titre || '').trim()) { e.erreur = 'Le titre ne peut pas être vide.'; return redessiner(); }
     const p = lireEuros(e.prixAffiche);
     if (a.statut === 'en_stock' && !(p > 0)) { e.erreur = 'Indique le prix affiché.'; return redessiner(); }
-    if (!versDate(e.enLigneDepuis)) { e.erreur = 'Indique la date de mise en ligne.'; return redessiner(); }
+    if (!versDate(e.enLigneDepuis) && (e.enLigneDepuis || !estPasse(a.id))) { e.erreur = 'Indique la date de mise en ligne.'; return redessiner(); }
     const origineModifiable = !blocageOrigine(a);
     if (origineModifiable) { const m = erreurOrigine(e); if (m) { e.erreur = m; return redessiner(); } }
     const lien = String(e.lienVinted || '').trim();
@@ -8579,6 +8753,20 @@ const ACTIONS = {
     const n = parseInt(haut().etat.seuil, 10);
     if (!(n >= 1 && n <= 3650)) { toast('Indique un nombre de jours entre 1 et 3650'); return; }
     S().seuilInvendusJours = n; save(); toast('Seuil enregistré');
+  },
+  vpFichier: () => { const i = $('#fichierVentes'); i.value = ''; i.click(); },
+  vpChoisir: el => { const e = haut().etat; if (e.enCours) return; e.choix[el.dataset.id] = el.dataset.x; e.erreur = ''; redessiner(); },
+  vpChanger: el => { const e = haut().etat; if (e.enCours) return; delete e.choix[el.dataset.id]; redessiner(); },
+  vpAjouter: async () => {
+    const e = haut().etat;
+    if (e.enCours) return;
+    e.enCours = true; e.erreur = ''; redessiner();
+    let r;
+    try { r = await ajouterPassees(e); } catch (err) { console.error(err); r = 'Ajout impossible. Rien n’a été changé.'; }
+    e.enCours = false;
+    if (r === null) return;
+    if (typeof r === 'string') { e.erreur = r; if (haut() && haut().etat === e) redessiner(); else toast(r, 5000); return; }
+    fermerTout(); toast(nombreFr(r.ventes) + ' vente' + (r.ventes > 1 ? 's ajoutées' : ' ajoutée') + ' à tes données', 4000);
   },
   importer: () => { const i = $('#fichierImport'); i.value = ''; i.click(); },
   importConfirmer: () => {
@@ -8816,10 +9004,27 @@ $('#fichierImport').addEventListener('change', ev => {
   r.onload = () => {
     let brut = null;
     try { brut = JSON.parse(String(r.result)); } catch (e) { brut = null; }
+    if (brut && brut.type === TYPE_PASSE) { toast('Ce fichier contient des ventes passées : utilise « Ajouter des ventes passées ».', 5000); return; }
     if (!brut || typeof brut !== 'object' || !Array.isArray(brut.articles)) { toast('Ce fichier n’est pas une sauvegarde de l’appli.', 4000); return; }
     const res = assainirBase(brut, false);
     ouvrir('importer', { nom: f.name, res: res, mini: miniDuFichier(brut, res.base.articles) });
   };
+  r.readAsText(f);
+});
+
+$('#fichierVentes').addEventListener('change', ev => {
+  const f = ev.target.files && ev.target.files[0];
+  if (!f) return;
+  const refus = 'Ce fichier n’est pas un fichier de ventes passées, ou il est abîmé. Rien n’a été changé.';
+  if (f.size > 5 * 1024 * 1024) { toast(refus, 5000); return; }
+  const r = new FileReader();
+  r.onload = () => {
+    let lu = null;
+    try { lu = lireVentesPassees(JSON.parse(String(r.result)), aujourdhui()); } catch (e) { lu = null; }
+    if (!lu) { toast(refus, 5000); return; }
+    ouvrir('ventesPassees', { fichier: lu });
+  };
+  r.onerror = () => toast(refus, 5000);
   r.readAsText(f);
 });
 
