@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i2FXW8sCOyZhDz/YCWoVXCEf+LdI3SIA1Nt5Q0Z2UYo='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kpTSfKa5l8OawamJe+JrGV2xY2Saq+50YNO/bKQZaJs='; style-src 'unsafe-inline'; img-src data: blob:; manifest-src blob: data:; connect-src 'self' https://api.groq.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chez Nini v10.0</title>
+<title>Chez Nini v10.1</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -960,6 +960,8 @@ div.db-photo { display: flex; align-items: center; justify-content: center; aspe
 .db-choix > button { width: 100%; padding: 0 6px; }
 .db-alerte { background: var(--cn-peche); padding: 12px 14px; }
 .db-alerte .lt-pieces { margin: 8px 0; }
+.nv-interdit { margin-bottom: 12px; }
+.nv-interdit p { margin: 6px 0; }
 .recherche .btn svg { width: 20px; height: 20px; }
 .photos.rp-photos { margin-top: 18px; gap: 16px; }
 .rp-photos .cn-btn-secondaire { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; }
@@ -1183,11 +1185,13 @@ table.parts input { padding: 8px 0; width: 92px; text-align: right; }
    est partagee avec Coach : jamais 'coach.v1', et jamais de lecture d'une autre cle.
    Le chargement lui-meme a lieu au demarrage (section 6), une fois les fonctions
    metier definies : c'est `assainirBase()` qui le valide, comme un import. */
-const VERSION = '10.0';
+const VERSION = '10.1';
 /* Quoi de neuf (v4.16) : pour chaque version qui change quelque chose pour Neela, une note en
    mots simples (tutoiement, sans jargon). Les versions purement techniques n'en ont pas, et la
    fenetre ne s'ouvre pas pour elles. Ajouter la nouvelle note EN TETE a chaque livraison. */
 const NOUVEAUTES = [
+  { v: '10.1', titre: 'Les articles interdits sur Vinted',
+    texte: 'Lait infantile, nourriture, médicaments, thermomètres, couteaux… Vinted les interdit et peut bloquer ton compte. L’appli les reconnaît et refuse maintenant de créer l’annonce, en te disant pourquoi. Si elle se trompe, précise le titre.' },
   { v: '10.0', titre: 'Tes anciennes ventes dans l’appli',
     texte: 'Tu peux ajouter tes ventes Vinted d’avant l’appli, avec le fichier que Guy t’envoie : Réglages, puis « Ajouter des ventes passées ». Tes articles, tes contenants et tes ventes déjà notées restent comme ils sont. Si un article semble être encore dans ton stock, l’appli te demande avant de le marquer vendu.' },
   { v: '9.9', titre: 'Des marques mieux comprises',
@@ -4617,6 +4621,59 @@ function ajouterVentesPassees(base, f, choix) {
     avant.forEach(x => { Object.keys(x.a).forEach(k => { delete x.a[k]; }); Object.assign(x.a, x.copie); });
   } };
 }
+/* ---- Articles interdits par Vinted (v10.1, cahier 6.13). Regles lues le 1er janvier 2027 sur
+   vinted.fr/catalog-rules ; seules celles que Neela peut rencontrer sont reprises. Lecture du titre, et du
+   debut du texte dicte, sans assistant ni reseau.
+   bloque : rien n'est redige ni enregistre ; sinon, simple rappel d'une condition.
+   Un vetement, un jouet ou un accessoire nomme AVANT le mot repere leve le doute (« Body creme »,
+   « Doseur de lait »), sauf pour les regles marquees « toujours ». */
+const RE_PERMIS_AVANT = new RegExp('\\b(?:' + ['bod(?:y|ies|ys)', 'pyjamas?', 'grenouilleres?', 't-?shirts?', 'tee-?shirts?', 'hauts?', 'tops?', 'pulls?', 'gilets?', 'sweats?', 'robes?', 'jupes?',
+  'pantalons?', 'jeans?', 'joggings?', 'leggings?', 'shorts?', 'bloomers?', 'salopettes?', 'combi\\w*', 'ensembles?', 'vestes?', 'manteaux?', 'doudounes?', 'blousons?', 'chemis\\w*', 'blouses?', 'maillots?',
+  'chaussures?', 'chaussons?', 'chaussettes?', 'baskets?', 'bottes?', 'bonnets?', 'chapeaux?', 'casquettes?', 'echarpes?', 'gants?', 'moufles?', 'bavoirs?', 'langes?', 'gigoteuses?', 'turbulettes?', 'couvertures?', 'plaids?', 'draps?',
+  'housses?', 'coussins?', 'sacs?', 'trousses?', 'pochettes? de rangement', 'etuis?', 'porte', 'range', 'rangements?', 'protege', 'support', 'biberons?', 'tetines?', 'gourdes?', 'tasses?', 'assiettes?', 'bols?', 'doseurs?', 'tire', 'chauffe', 'sterilis\\w*',
+  'moules?', 'casques?', 'sieges?', 'remorques?', 'paniers?', 'livres?', 'imagiers?', 'bd', 'dvd', 'puzzles?', 'jeux?', 'jouets?', 'peluches?', 'doudous?', 'hochets?', 'poupees?', 'figurines?', 'dinettes?', 'playmobil', 'lego', 'barbie',
+  'deguisements?', 'costumes?', 'stickers?', 'affiches?', 'posters?', 'cadres?', 'mallettes?', 'coffrets? (?:de )?(?:docteur|medecin|veterinaire)'].join('|') + ')\\b');
+const EMBALLAGE = '(?:^|\\b(?:boites?|paquets?|sachets?|tablettes?|pots?|bouteilles?|briques?|lots? de \\d+|lots? de|\\d+) (?:de |d.)?)';
+const REGLES_INTERDITS = [
+  { cle: 'sante', re: /\b(?:medicaments?|thermometres?(?!.*\bbain\b)|tensiometres?|oxymetres?|stethoscopes?|glucometres?|doliprane|efferalgan|paracetamol|ibuprofene|advil|nurofen|antibiotiques?|homeopathi\w*|sirops?|vitamines?|probiotiques?|complements? alimentaires?|seringues?|pansements?|compresses?|nebuliseurs?|aerosols?|inhalateurs?|chambres? d.inhalation|serum phy\w*|tests? de grossesse|tests? covid|bequilles?|attelles?)\b/,
+    regle: 'Vinted n’accepte ni les médicaments, ni les vitamines, ni les appareils médicaux comme les thermomètres.' },
+  { cle: 'aliment', re: new RegExp('\\b(?:laits? (?:infantiles?|maternises?|en poudre|en brique|de croissance|de suite|(?:1er|premier|2e|2eme|deuxieme|3e|3eme|troisieme) age|pour bebes?|bebes?|gallia|guigoz|nidal|modilac|novalac|picot|nan|hipp|babybio|bledi\\w*)|bledilait|bledina|guigoz|modilac|novalac|cereales? (?:infantiles?|bebes?|pour bebes?)|petits? pots? (?:pour )?(?:bebes?|de legumes|de fruits|bledi\\w*|hipp|babybio)|nourriture|alimentation infantile|boissons?)\\b|' +
+      EMBALLAGE + '(?:laits?|gallia|chocolats?|bonbons?|biscuits?|gateaux?|compotes?|cereales?|cafe|the|infusions?|confitures?|miel|jus)\\b(?! (?:en (?:bois|tissu|feutrine|plastique)|a (?:la main|jouer)|corps|corporel|demaquillant|de toilette|north))'),
+    regle: 'Vinted interdit toute nourriture et toute boisson, même neuve et fermée : lait infantile, céréales, petits pots, bonbons…' },
+  { cle: 'tabac', re: /\b(?:cigarettes?|cigares?|tabac|vapoteuses?|e-?liquides?|chicha|narguile)\b/, regle: 'Vinted interdit le tabac et les cigarettes électroniques.' },
+  { cle: 'lame', re: /\b(?:couteaux?(?! a beurre)|cutters?|canifs?|opinel|machettes?|haches?|epees?|rasoirs?(?! electrique)|lames? de rasoir|tasers?|bombes? lacrymogenes?|carabines?|airsoft)\b(?!.* (?:en mousse|en bois|en plastique|jouet))/,
+    regle: 'Vinted interdit les couteaux, les lames, les rasoirs manuels et les armes, même décoratifs.' },
+  { cle: 'velo', re: /\bvelos?\b(?!.*\b(?:miniature|jouet|poupee|barbie|playmobil)\b)/, regle: 'Vinted interdit les vélos.' },
+  { cle: 'bon', re: /\b(?:cartes? cadeaux?|cheques? cadeaux?|bons? (?:d.achat|de reduction|cadeaux?)|coupons? de reduction|billets? (?:de |d.)(?:concert|spectacle|entree|train|parc)|places? de (?:concert|spectacle|cinema)|calendriers? de l.avent|pochettes? surprises?|cartes? sim)\b/,
+    regle: 'Vinted interdit les cartes cadeau, les bons, les billets, les calendriers de l’Avent et les pochettes surprises.' },
+  { cle: 'echantillon', re: /\b(?:echantillons?|testeurs?)\b/, regle: 'Vinted interdit les échantillons et les testeurs.' },
+  { cle: 'contrefacon', toujours: true, re: /\b(?:contrefacons?|repliques?|(?:faux|fausse) (?:sac |polo |pull |basket )?(?:nike|adidas|gucci|lacoste|vuitton|chanel|dior|jacadi|ralph lauren|burberry))\b/, regle: 'Vinted interdit les contrefaçons et les imitations de marque.' },
+  { cle: 'fourrure', toujours: true, re: /\b(?:vraie|veritable) fourrure\b|\bfourrure (?:veritable|naturelle|animale|de (?:lapin|renard|vison))\b/, regle: 'Vinted interdit la fourrure animale. La fausse fourrure est permise.' },
+  /* Permis sous condition. neuf : bloque des que l'etat est connu et n'est pas neuf. */
+  { cle: 'cosmetique', condition: true, neuf: true, re: /\b(?:cremes? (?:hydratantes?|visage|solaires?|corps|mains|de change|pour le change|lavantes?|nourrissantes?|bebes?|mustela)|cremes? solaires?|shampo+ings?|gels? (?:lavant|douche)|eaux? (?:de toilette|de parfum|nettoyante|micellaire)|parfums?|maquillages?|rouges? a levres|mascaras?|vernis a ongles|laits? (?:corps|corporel|de toilette|demaquillant)|lotions?|savons?|liniments?|talc|mustela)\b/,
+    regle: 'Vinted n’accepte les cosmétiques que neufs, jamais ouverts.' },
+  { cle: 'bain', condition: true, re: /\bthermometres?.*\bbain\b/, regle: 'Vinted interdit les thermomètres médicaux. Précise bien « de bain » dans le titre et dans le texte.' },
+  { cle: 'mouche', condition: true, re: /\b(?:mouche[- ]bebes?|aspirateurs? nasa\w+)\b/, regle: 'Vinted ne l’accepte que neuf, dans son emballage, et sans pile ni moteur.' },
+  { cle: 'literie', condition: true, re: /\b(?:sur-?matelas|matelas(?! a langer)|couettes?|duvets?)\b/, regle: 'Vinted n’accepte les matelas et les couettes que pour les enfants. Un surmatelas doit être neuf, avec son étiquette.' }
+];
+/* -> null, ou { cle, bloque, mot, regle }. Le titre compte d'abord, puis le debut du texte. */
+function articleInterdit(titre, texte, etat) {
+  const lire = (v, max) => normaliserTexte(v).replace(/[’‘`]/g, '\'').slice(0, max);
+  /* Le mot tel que Neela l'a ecrit, accents compris, quand les deux textes se superposent. */
+  const mot = (v, t, m) => { const o = String(v).normalize('NFC').replace(/\s+/g, ' ').trim(); return (normaliserTexte(o).length === o.length ? o.slice(m.index, m.index + m[0].length) : m[0]).toLowerCase().trim(); };
+  let doux = null;
+  for (const [v, max] of [[titre, 200], [texte, 90]]) {
+    const t = lire(v, max);
+    for (const r of REGLES_INTERDITS) {
+      const m = t && r.re.exec(t);
+      if (!m || !r.toujours && RE_PERMIS_AVANT.test(t.slice(0, m.index))) continue;
+      const use = ETATS.indexOf(etat) > 1, x = { cle: r.cle, bloque: !r.condition || !!r.neuf && use, mot: mot(v, t, m), regle: r.regle };
+      if (x.bloque) return x;
+      doux = doux || x;
+    }
+  }
+  return doux;
+}
 /* </METIER> */
 
 /* =========================================================================
@@ -5985,9 +6042,21 @@ function nvComparer(e, l) {
     (a.lienVinted ? '<a class="cn-btn-lien" href="' + esc(a.lienVinted) + '" target="_blank" rel="noopener noreferrer">Voir sur Vinted</a>' : '') + '</div></div>' +
     '</section></div>';
 }
+/* Articles interdits (v10.1) : lu sur ce qui est a l'ecran ; « Enregistrer » relit, car une frappe ne redessine pas. */
+const LIEN_REGLES_VINTED = 'https://www.vinted.fr/catalog-rules';
+function interditDe(e) { return articleInterdit(e.titre, e.texte, e.etat); }
+function texteInterdit(x) { return 'Annonce refusée. ' + x.regle + ' Mot repéré : « ' + x.mot + ' ». Si l’appli se trompe, précise ce que c’est.'; }
+function nvInterdit(e) {
+  const x = interditDe(e);
+  if (!x) return '';
+  return '<div class="db-alerte nv-interdit" role="alert"><b>' + (x.bloque ? 'Vinted interdit cet article : ne le mets pas en vente.' : 'À vérifier avant de mettre en vente.') + '</b>' +
+    '<p class="cn-petit">' + esc(x.regle) + (x.bloque ? ' Ton compte peut être bloqué.' : '') + '</p>' +
+    '<div class="cn-mini">Mot repéré : « ' + esc(x.mot) + ' ».' + (x.bloque ? ' Si l’appli se trompe, précise le titre ou le texte.' : '') + '</div>' +
+    '<a class="cn-btn-lien" href="' + LIEN_REGLES_VINTED + '" target="_blank" rel="noopener noreferrer">Voir les règles de Vinted</a></div>';
+}
 function nvFin(e) {
   if (!e.annonce || e.edition && e.enCours) return '';
-  return '<div class="nv-fin">' + nvDoublons(e) + erreurHtml(e.erreurF) +
+  return '<div class="nv-fin">' + nvInterdit(e) + nvDoublons(e) + erreurHtml(e.erreurF) +
     '<button class="cn-btn-principal" data-act="nvEnregistrer"' + (e.enCours ? ' disabled' : '') + '>Enregistrer et copier</button>' +
     (e.edition ? '' : '<button class="cn-btn-secondaire" data-act="nvModifier"' + (e.enCours ? ' disabled' : '') + '>Modifier</button>') + '</div>';
 }
@@ -8476,6 +8545,8 @@ const ACTIONS = {
     const e = haut().etat;
     e.erreurF = nvErreurs(e);
     if (e.erreurF) return redessiner();
+    const interdit = interditDe(e);
+    if (interdit && interdit.bloque) { redessiner(); toast('Rien n’est enregistré : Vinted interdit cet article', 5000); return; }
     if (nvRessemblants(e).length) { e.comparer = true; redessiner(); return nvHaut(); }
     e.comparer = false;
     e.contenantId = nvContenantId(e);
@@ -8534,8 +8605,8 @@ const ACTIONS = {
   iaAnnuler: () => { haut().etat.annuler = true; },
   nouvelEncore: () => { fermer(1); CLIC_DANS_FEUILLE = false; ouvrir('nouvel'); },
 
-  copierAnnonce: el => { const a = articleDe(el.dataset.id); copier(texteAnnonce(a), 'Annonce'); },
-  copierTitre: el => copier(articleDe(el.dataset.id).titre, 'Titre'),
+  copierAnnonce: el => { const a = articleDe(el.dataset.id); if (!copieInterdite(a)) copier(texteAnnonce(a), 'Annonce'); },
+  copierTitre: el => { const a = articleDe(el.dataset.id); if (!copieInterdite(a)) copier(a.titre, 'Titre'); },
   copierRef: el => copier(articleDe(el.dataset.id).ref, 'Référence'),
 
   /* Fiche */
@@ -8595,6 +8666,9 @@ const ACTIONS = {
     if (origineModifiable) { const m = erreurOrigine(e); if (m) { e.erreur = m; return redessiner(); } }
     const lien = String(e.lienVinted || '').trim();
     if (lien && !/^https:\/\//i.test(lien)) { e.erreur = 'Le lien doit commencer par https://'; return redessiner(); }
+    /* Seulement si c'est cette correction qui rend l'article interdit : une fiche ancienne garde ses autres corrections. */
+    const interdit = a.statut === 'en_stock' && articleInterdit(e.titre, '', e.etat), avant = interdit && articleInterdit(a.titre, '', a.etat);
+    if (interdit && interdit.bloque && !(avant && avant.bloque)) { e.erreur = texteInterdit(interdit); return redessiner(); }
     if (origineModifiable && !enregistrerOrigine(a, e)) return;
     Object.assign(a, { titre: e.titre.trim(), description: String(e.description || '').trim(), categorie: e.categorie || '', taille: e.taille || '',
       genre: e.genre || '', etat: e.etat || '', marque: rapprocherMarque(e.marque || '', marquesConnues()), couleur: String(e.couleur || '').trim(),
@@ -8895,6 +8969,8 @@ async function rediger(regen) {
   e.erreurD = ''; e.erreurF = '';
   if (!String(e.texte || '').trim() && !aLire && !(regen && String(e.description || '').trim())) { e.erreur = 'Décris d’abord l’article en quelques mots, ou ajoute une photo.'; return redessiner(); }
   e.texte = corrigerMarquesEntendues(e.texte);   // aussi pour le micro du clavier
+  const interdit = regen ? interditDe(e) : articleInterdit('', e.texte, '');
+  if (interdit && interdit.bloque) { e.erreur = texteInterdit(interdit); return redessiner(); }
   e.enCours = true; e.erreur = ''; e.phase = aLire ? 'photos' : 'annonce'; redessiner();
   const annule = () => { e.enCours = false; e.phase = ''; if (haut() === s) { toast('Envoi annulé'); redessiner(); } };
   try {
@@ -8934,6 +9010,13 @@ async function rediger(regen) {
   if (haut() === s) redessiner();
 }
 
+/* Une fiche deja en stock (ancien import, titre corrige) ne se recopie pas vers Vinted si elle est interdite. */
+function copieInterdite(a) {
+  const x = articleInterdit(a.titre, '', a.etat);
+  if (!x || !x.bloque) return false;
+  toast('Vinted interdit cet article (« ' + x.mot + ' ») : l’annonce n’est pas copiée', 5000);
+  return true;
+}
 function ajouterRapide() {
   const s = haut(), e = s.etat;
   e.erreur = '';
@@ -8942,6 +9025,8 @@ function ajouterRapide() {
   else if (!(p > 0)) e.erreur = 'Indique le prix affiché.';
   else e.erreur = erreurOrigine(e);
   if (!e.erreur && !versDate(e.enLigneDepuis)) e.erreur = 'Indique la date de mise en ligne.';
+  const interdit = articleInterdit(e.titre, '', '');
+  if (!e.erreur && interdit && interdit.bloque) e.erreur = texteInterdit(interdit) + ' S’il est déjà en ligne, supprime son annonce.';
   if (e.erreur) return redessiner();
   const a = creerArticle(Object.assign({}, e, { nature: 'article' }), true);
   e.ajoutes.push(a.id);
